@@ -50,3 +50,6 @@ scratch/screenshots/*.png
 # OS
 .DS_Store
 Thumbs.db
+
+# Scratch directory
+scratch/

@@ -6,55 +6,63 @@ export async function proxy(request: NextRequest) {
     request,
   })
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const supabaseAnonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)!
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+  const rawKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    ''
 
-  const supabase = createServerClient(
-    supabaseUrl || '',
-    supabaseAnonKey || '',
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet, headers) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
-          supabaseResponse = NextResponse.next({
-            request,
-          })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-          if (headers) {
-            Object.entries(headers).forEach(([key, value]) =>
-              supabaseResponse.headers.set(key, value)
-            )
-          }
-        },
+  const supabaseUrl = rawUrl.trim().replace(/\/+$/, '')
+  const supabaseAnonKey = rawKey.trim()
+
+  // Gracefully proceed if Supabase credentials are not yet configured
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return supabaseResponse
+  }
+
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll()
       },
-    }
-  )
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+        supabaseResponse = NextResponse.next({
+          request,
+        })
+        cookiesToSet.forEach(({ name, value, options }) =>
+          supabaseResponse.cookies.set(name, value, options)
+        )
+      },
+    },
+  })
 
-  // Refresh auth session
+  // IMPORTANT: getUser() securely validates token and refreshes expired sessions
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
   const { pathname } = request.nextUrl
 
-  // Protected routes: redirect unauthenticated users to /login
-  if (pathname.startsWith('/dashboard') && !user) {
+  // Protected dashboard routes
+  const isDashboardRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  const isLoginRoute = pathname === '/login'
+
+  // 1. Unauthenticated users trying to access dashboard routes are redirected to login with next param
+  if (!user && isDashboardRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    url.searchParams.set('next', pathname)
     return NextResponse.redirect(url)
   }
 
-  // Auth routes: redirect authenticated users to /dashboard
-  if (pathname === '/login' && user) {
+  // 2. Already-authenticated users visiting /login are redirected to dashboard to prevent re-login loops
+  if (user && isLoginRoute) {
+    const nextParam = request.nextUrl.searchParams.get('next')
+    const destination = nextParam && nextParam.startsWith('/') ? nextParam : '/dashboard'
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = destination
+    url.searchParams.delete('next')
     return NextResponse.redirect(url)
   }
 
@@ -63,6 +71,13 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    /*
+     * Match all request paths except:
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     * - images, fonts, icons (svg, png, jpg, jpeg, gif, webp, woff, woff2)
+     */
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2)$).*)',
   ],
 }

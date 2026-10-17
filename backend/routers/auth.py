@@ -240,6 +240,50 @@ async def grant_token(request: Request, grant_type: Optional[str] = Query(None))
             }
         })
 
+    # PKCE authorization code exchange (for magic link and recovery callbacks)
+    if g_type == "pkce":
+        auth_code = body.get("auth_code")
+        if not auth_code or auth_code not in MAGIC_TOKENS:
+            return JSONResponse(
+                status_code=400,
+                content={"error": "invalid_grant", "error_description": "Invalid or expired authorization code"}
+            )
+
+        token_info = MAGIC_TOKENS.pop(auth_code, None) or {}
+        email = token_info.get("email", "user@familyhealth.app")
+        users = load_users()
+        user_record = users.get(email)
+        user_id = user_record["id"] if user_record else f"usr_{abs(hash(email)) & 0xffffffff:08x}-4000-8000-000000000000"
+        metadata = user_record.get("user_metadata", {"email": email}) if user_record else {"email": email}
+
+        access_token = generate_jwt(user_id, email, metadata=metadata)
+        refresh_token = f"ref_{abs(hash(user_id + str(time.time()))) & 0xffffffff:08x}"
+        USER_SESSIONS[access_token] = {
+            "id": user_id,
+            "email": email,
+            "role": "authenticated",
+            "metadata": metadata
+        }
+
+        return JSONResponse(status_code=200, content={
+            "access_token": access_token,
+            "token_type": "bearer",
+            "expires_in": 2592000,
+            "refresh_token": refresh_token,
+            "user": {
+                "id": user_id,
+                "aud": "authenticated",
+                "role": "authenticated",
+                "email": email,
+                "email_confirmed_at": "2026-09-01T00:00:00Z",
+                "app_metadata": {"provider": "email", "providers": ["email"]},
+                "user_metadata": metadata,
+                "identities": [],
+                "created_at": "2026-09-01T00:00:00Z",
+                "updated_at": "2026-10-11T10:00:00Z"
+            }
+        })
+
     # Refresh token grant
     email = body.get("email", "pandeyrohan130@gmail.com")
     user_id = f"usr_{abs(hash(email)) & 0xffffffff:08x}-4000-8000-000000000000"
@@ -351,7 +395,12 @@ async def recover_password(request: Request):
         "created_at": time.time()
     }
 
-    reset_url = f"http://localhost:3000/reset-password?token={token_str}"
+    origin = request.headers.get("origin") or os.getenv("FRONTEND_URL") or "http://localhost:3000"
+    redirect_to = body.get("redirectTo")
+    if redirect_to:
+        reset_url = f"{redirect_to}&code={token_str}" if "?" in redirect_to else f"{redirect_to}?code={token_str}"
+    else:
+        reset_url = f"{origin}/auth/callback?code={token_str}&next=/reset-password"
 
     print(f"\n========================================================")
     print(f"[AUTH] Password reset requested for {email}:")
@@ -434,7 +483,11 @@ async def send_otp(req: Request):
         "created_at": time.time()
     }
 
-    magic_link_url = f"http://localhost:8080/auth/v1/verify?token={token_str}&type=magiclink&redirect_to={redirect_to}"
+    origin = req.headers.get("origin") or os.getenv("FRONTEND_URL") or "http://localhost:3000"
+    if redirect_to:
+        magic_link_url = f"{redirect_to}&code={token_str}" if "?" in redirect_to else f"{redirect_to}?code={token_str}"
+    else:
+        magic_link_url = f"{origin}/auth/callback?code={token_str}&next=/dashboard"
 
     print(f"\n========================================================")
     print(f"[AUTH] Magic link generated for {email}:")

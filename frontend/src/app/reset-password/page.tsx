@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  HeartPulse,
   Lock,
   Eye,
   EyeOff,
@@ -12,9 +11,13 @@ import {
   AlertCircle,
   ArrowRight,
   Sparkles,
+  Loader2,
+  KeyRound,
 } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
 
-function ResetPasswordForm() {
+function ResetPasswordFormContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const token = searchParams.get('token')
 
@@ -42,20 +45,50 @@ function ResetPasswordForm() {
     setLoading(true)
 
     try {
-      const res = await fetch('http://localhost:8080/auth/v1/user', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, reset_token: token }),
+      // 1. Primary standard flow: Supabase session established via /auth/callback
+      const { data, error: updateError } = await supabase.auth.updateUser({
+        password,
       })
 
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data.message || data.error || 'Failed to update password')
+      if (!updateError && data.user) {
+        setSuccess(true)
+        return
       }
 
-      setSuccess(true)
+      // 2. Fallback: If session not detected but token parameter is present (e.g. direct mock token)
+      if (token) {
+        const backendUrl =
+          process.env.NEXT_PUBLIC_FASTAPI_URL ||
+          process.env.NEXT_PUBLIC_BACKEND_URL ||
+          'http://localhost:8000'
+        const res = await fetch(`${backendUrl}/auth/v1/user`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password, reset_token: token }),
+        })
+
+        if (res.ok) {
+          setSuccess(true)
+          return
+        }
+
+        const errData = await res.json().catch(() => ({}))
+        throw new Error(errData.message || errData.error || 'Failed to update password with recovery token')
+      }
+
+      if (updateError) {
+        throw updateError
+      }
+
+      throw new Error(
+        'No active password recovery session detected. Please request a fresh reset link from the Sign In page.'
+      )
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update password'
+      console.error('Password reset failure:', err)
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unable to update password. Your recovery link may have expired.'
       setError(msg)
     } finally {
       setLoading(false)
@@ -66,13 +99,13 @@ function ResetPasswordForm() {
     <div className="w-full max-w-md space-y-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 sm:p-10 rounded-3xl shadow-xl">
       <div className="text-center space-y-2">
         <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
-          <Lock className="h-6 w-6" />
+          <KeyRound className="h-6 w-6" />
         </div>
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-          Reset Your Password
+          Set New Password
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Create a new secure password for your Family Health Vault.
+          Create a new, secure password for your Family Health account.
         </p>
       </div>
 
@@ -83,7 +116,7 @@ function ResetPasswordForm() {
             <div>
               <p className="font-semibold">Password successfully updated!</p>
               <p className="mt-1 text-slate-600 dark:text-slate-400">
-                You can now log in to your account with your new credentials.
+                Your credentials have been securely refreshed. You may now proceed to sign in with your new password.
               </p>
             </div>
           </div>
@@ -98,15 +131,19 @@ function ResetPasswordForm() {
       ) : (
         <form onSubmit={handleResetSubmit} className="space-y-5">
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              New Password
+            <label
+              htmlFor="new-password"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              New Password (Min. 6 characters)
             </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
               <input
+                id="new-password"
                 type={showPassword ? 'text' : 'password'}
                 required
-                placeholder="At least 6 characters"
+                placeholder="Enter new secure password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
@@ -122,12 +159,16 @@ function ResetPasswordForm() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="confirm-password"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Confirm New Password
             </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
               <input
+                id="confirm-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="Re-enter new password"
@@ -147,24 +188,26 @@ function ResetPasswordForm() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+            disabled={loading || !password || !confirmPassword}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
           >
             {loading ? (
               <span className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 animate-spin" /> Updating Password...
+                <Loader2 className="h-4 w-4 animate-spin" /> Updating Password...
               </span>
             ) : (
-              <span>Update Password &amp; Continue</span>
+              <span className="flex items-center gap-2">
+                Save New Password <ArrowRight className="h-4 w-4" />
+              </span>
             )}
           </button>
 
           <div className="text-center pt-2">
             <Link
               href="/login"
-              className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+              className="text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition-colors"
             >
-              Back to Sign In
+              Remembered your credentials? Back to Sign In
             </Link>
           </div>
         </form>
@@ -175,20 +218,15 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center items-center p-6 font-sans text-slate-900 dark:text-slate-100">
-      <div className="flex items-center gap-3 mb-8">
-        <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 shadow-lg shadow-emerald-500/30 flex items-center justify-center">
-          <div className="h-full w-full bg-slate-950/40 rounded-[14px] flex items-center justify-center backdrop-blur-sm">
-            <HeartPulse className="h-6 w-6 text-emerald-300" />
+    <main className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] flex items-center justify-center p-4 sm:p-6 font-sans">
+      <Suspense
+        fallback={
+          <div className="w-full max-w-md p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mx-auto" />
           </div>
-        </div>
-        <span className="text-xl font-black tracking-tight text-foreground">
-          FamilyHealth Vault
-        </span>
-      </div>
-
-      <Suspense fallback={<div className="text-xs text-muted-foreground">Loading reset form...</div>}>
-        <ResetPasswordForm />
+        }
+      >
+        <ResetPasswordFormContent />
       </Suspense>
     </main>
   )

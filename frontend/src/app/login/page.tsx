@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import {
   HeartPulse,
   ShieldCheck,
@@ -19,13 +20,16 @@ import {
   Sparkles,
   KeyRound,
   Send,
+  Loader2,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 type AuthMode = 'signin' | 'signup' | 'forgot' | 'magiclink'
 
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+
   const [mode, setMode] = useState<AuthMode>('signin')
 
   // Form inputs
@@ -41,9 +45,25 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [sessionUser, setSessionUser] = useState<string | null>(null)
 
+  // Read error/message from URL params (e.g. from /auth/callback)
   useEffect(() => {
+    const errorParam = searchParams.get('error')
+    const messageParam = searchParams.get('message')
+    if (errorParam) {
+      setError(decodeURIComponent(errorParam))
+    }
+    if (messageParam) {
+      setMessage(decodeURIComponent(messageParam))
+    }
+  }, [searchParams])
+
+  // Check active session on mount
+  useEffect(() => {
+    let ignore = false
+
     const checkSession = async () => {
       const { data } = await supabase.auth.getSession()
+      if (ignore) return
       if (data.session?.user) {
         setSessionUser(data.session.user.email || 'Authenticated User')
       }
@@ -54,6 +74,7 @@ export default function LoginPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      if (ignore) return
       if (event === 'SIGNED_IN' && session?.user) {
         setSessionUser(session.user.email || 'Authenticated User')
       } else if (event === 'SIGNED_OUT') {
@@ -61,16 +82,25 @@ export default function LoginPage() {
       }
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      ignore = true
+      subscription.unsubscribe()
+    }
   }, [])
 
-  // 1. Sign In with Email & Password
+  const nextDestination = () => {
+    const next = searchParams.get('next')
+    return next && next.startsWith('/') ? next : '/dashboard'
+  }
+
+  // 1. Sign In with Email & Password (Primary Recommended Flow)
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setMessage('')
 
-    if (!email || !email.includes('@')) {
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid email address.')
       return
     }
@@ -84,22 +114,30 @@ export default function LoginPage() {
 
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         password,
       })
 
       if (authError) {
         const msg = authError.message || ''
-        if (msg.toLowerCase().includes('invalid login credentials') || msg.toLowerCase().includes('invalid_grant')) {
-          setError('Invalid email or password. Please check your credentials and try again.')
-        } else if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('fetch failed')) {
-          setError('Unable to connect to authentication service. Please check your connection.')
+        if (
+          msg.toLowerCase().includes('invalid login credentials') ||
+          msg.toLowerCase().includes('invalid_grant')
+        ) {
+          setError('Invalid email or password. Please verify your credentials and try again.')
+        } else if (msg.toLowerCase().includes('email not confirmed')) {
+          setError('Your email has not been confirmed yet. Please check your inbox for the activation link.')
+        } else if (
+          msg.toLowerCase().includes('failed to fetch') ||
+          msg.toLowerCase().includes('fetch failed')
+        ) {
+          setError('Unable to reach the authentication service. Please check your network connection.')
         } else {
           setError(msg)
         }
       } else if (data.session) {
-        setMessage('Signed in successfully! Redirecting to your dashboard...')
-        router.push('/dashboard')
+        setMessage('Signed in successfully! Redirecting to your sanctuary...')
+        router.push(nextDestination())
         router.refresh()
       }
     } catch (err: unknown) {
@@ -116,7 +154,8 @@ export default function LoginPage() {
     setError('')
     setMessage('')
 
-    if (!email || !email.includes('@')) {
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid email address.')
       return
     }
@@ -134,10 +173,14 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const emailRedirectTo = origin ? `${origin}/auth/callback?next=/dashboard` : undefined
+
       const { data, error: authError } = await supabase.auth.signUp({
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         password,
         options: {
+          emailRedirectTo,
           data: {
             full_name: fullName.trim() || undefined,
           },
@@ -146,17 +189,22 @@ export default function LoginPage() {
 
       if (authError) {
         const msg = authError.message || ''
-        if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('user_already_exists')) {
+        if (
+          msg.toLowerCase().includes('already registered') ||
+          msg.toLowerCase().includes('user_already_exists')
+        ) {
           setError('An account with this email already exists. Please sign in instead.')
         } else {
           setError(msg)
         }
       } else if (data.session) {
         setMessage('Account created successfully! Redirecting to your dashboard...')
-        router.push('/dashboard')
+        router.push(nextDestination())
         router.refresh()
       } else {
-        setMessage('Registration successful! You may now sign in with your credentials.')
+        setMessage(
+          'Registration initiated! If email confirmation is enabled on your project, please check your inbox to activate your account.'
+        )
         setMode('signin')
       }
     } catch (err: unknown) {
@@ -167,13 +215,14 @@ export default function LoginPage() {
     }
   }
 
-  // 3. Forgot Password / Reset Link
+  // 3. Forgot Password / Send Reset Link
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setMessage('')
 
-    if (!email || !email.includes('@')) {
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid email address.')
       return
     }
@@ -181,15 +230,39 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const redirectUrl = typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : 'http://localhost:3000/reset-password'
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: redirectUrl,
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const callbackUrl = origin ? `${origin}/auth/callback?next=/reset-password` : undefined
+
+      // Attempt with the dedicated PKCE auth callback URL
+      let { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: callbackUrl,
       })
 
+      // Graceful fallback: If Supabase rejects custom redirectTo because it is not in the Redirect URLs allowlist,
+      // retry without explicit redirectTo so Supabase uses its default configured Site URL.
+      if (resetError && resetError.message?.toLowerCase().includes('invalid path')) {
+        console.warn(
+          `[Auth Notice] Custom redirect URL ${callbackUrl} rejected by Supabase allowlist. Retrying with project Site URL...`
+        )
+        const retryResult = await supabase.auth.resetPasswordForEmail(cleanEmail)
+        if (!retryResult.error) {
+          resetError = null
+        }
+      }
+
       if (resetError) {
-        setError(resetError.message || 'Unable to process password recovery request.')
+        const msg = resetError.message || 'Unable to process password recovery request.'
+        if (msg.toLowerCase().includes('invalid path')) {
+          setError(
+            `Supabase Redirect Allowlist Notice: Please whitelist "${origin}/**" in your Supabase Dashboard under Authentication -> URL Configuration -> Redirect URLs.`
+          )
+        } else {
+          setError(msg)
+        }
       } else {
-        setMessage('Password reset instructions have been dispatched. Check your email or follow the reset link.')
+        setMessage(
+          'Password recovery instructions dispatched! Check your email inbox for the reset link.'
+        )
       }
     } catch (err: unknown) {
       console.error('Password reset error:', err)
@@ -199,13 +272,14 @@ export default function LoginPage() {
     }
   }
 
-  // 4. Optional Magic Link (Secondary fallback)
+  // 4. Optional Magic Link (Secondary Option)
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setMessage('')
 
-    if (!email || !email.includes('@')) {
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid email address.')
       return
     }
@@ -213,18 +287,40 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const redirectUrl = typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : 'http://localhost:3000/dashboard'
-      const { error: authError } = await supabase.auth.signInWithOtp({
-        email: email.trim().toLowerCase(),
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const callbackUrl = origin ? `${origin}/auth/callback?next=/dashboard` : undefined
+
+      let { error: authError } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
         options: {
-          emailRedirectTo: redirectUrl,
+          emailRedirectTo: callbackUrl,
         },
       })
 
+      // Fallback if custom redirect rejected by allowlist
+      if (authError && authError.message?.toLowerCase().includes('invalid path')) {
+        console.warn(
+          `[Auth Notice] Custom redirect URL ${callbackUrl} rejected by Supabase allowlist. Retrying with project Site URL...`
+        )
+        const retryResult = await supabase.auth.signInWithOtp({
+          email: cleanEmail,
+        })
+        if (!retryResult.error) {
+          authError = null
+        }
+      }
+
       if (authError) {
-        setError(authError.message || 'Unable to send magic link.')
+        const msg = authError.message || 'Unable to send magic link.'
+        if (msg.toLowerCase().includes('invalid path')) {
+          setError(
+            `Supabase Redirect Allowlist Notice: Please whitelist "${origin}/**" in your Supabase Dashboard under Authentication -> URL Configuration -> Redirect URLs.`
+          )
+        } else {
+          setError(msg)
+        }
       } else {
-        setMessage('Magic link generated! Please check your email inbox to sign in.')
+        setMessage('Magic link generated! Check your email inbox to sign in instantly.')
       }
     } catch (err: unknown) {
       console.error('Magic link error:', err)
@@ -234,6 +330,439 @@ export default function LoginPage() {
     }
   }
 
+  return (
+    <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 sm:p-10 rounded-3xl shadow-xl">
+      {/* Active Session State */}
+      {sessionUser ? (
+        <div className="space-y-6 text-center py-4">
+          <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+            <UserCheck className="h-8 w-8" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Welcome Back!</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              You are currently authenticated as{' '}
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                {sessionUser}
+              </span>
+              .
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push(nextDestination())}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+          >
+            <span>Go to Health Dashboard</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Header & Mode Switcher */}
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              {mode === 'signin' && 'Sign in to your Vault'}
+              {mode === 'signup' && 'Create your Health Account'}
+              {mode === 'forgot' && 'Reset your Password'}
+              {mode === 'magiclink' && 'Sign in with Magic Link'}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+              {mode === 'signin' && 'Enter your email and password to access your family records.'}
+              {mode === 'signup' && 'Register a new account with email and password to get started.'}
+              {mode === 'forgot' &&
+                'Enter your email address to receive password recovery instructions.'}
+              {mode === 'magiclink' &&
+                'Enter your email to receive an instant passwordless login link.'}
+            </p>
+          </div>
+
+          {/* Primary Mode Tabs (Sign In / Register) */}
+          {mode !== 'forgot' && (
+            <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signin')
+                  setError('')
+                  setMessage('')
+                }}
+                className={`py-2 rounded-lg transition-all ${
+                  mode === 'signin'
+                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signup')
+                  setError('')
+                  setMessage('')
+                }}
+                className={`py-2 rounded-lg transition-all ${
+                  mode === 'signup'
+                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
+
+          {/* FORM: Sign In (Email + Password) */}
+          {mode === 'signin' && (
+            <form onSubmit={handleSignIn} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signin-email"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="signin-email"
+                    type="email"
+                    required
+                    placeholder="pandeyrohan130@gmail.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="signin-password"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot')
+                      setError('')
+                      setMessage('')
+                    }}
+                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="signin-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !email || !password}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
+              >
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Signing In...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    Sign In <ArrowRight className="h-4 w-4" />
+                  </span>
+                )}
+              </button>
+            </form>
+          )}
+
+          {/* FORM: Sign Up */}
+          {mode === 'signup' && (
+            <form onSubmit={handleSignUp} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-name"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Full Name (Optional)
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="signup-name"
+                    type="text"
+                    placeholder="Your Name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-email"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="signup-email"
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-password"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Password (Min. 6 characters)
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="signup-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Create secure password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-confirm-password"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="signup-confirm-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Re-enter password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !email || !password || !confirmPassword}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
+              >
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Creating Account...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    Create Account <ArrowRight className="h-4 w-4" />
+                  </span>
+                )}
+              </button>
+            </form>
+          )}
+
+          {/* FORM: Forgot Password */}
+          {mode === 'forgot' && (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="forgot-email"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="forgot-email"
+                    type="email"
+                    required
+                    placeholder="Enter your registered email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !email}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+              >
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Sending Instructions...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    Send Reset Link <Send className="h-4 w-4" />
+                  </span>
+                )}
+              </button>
+
+              <div className="text-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin')
+                    setError('')
+                    setMessage('')
+                  }}
+                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* FORM: Optional Magic Link */}
+          {mode === 'magiclink' && (
+            <form onSubmit={handleMagicLink} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="magic-email"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    id="magic-email"
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !email}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+              >
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Sending Magic Link...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    Send Magic Link <ArrowRight className="h-4 w-4" />
+                  </span>
+                )}
+              </button>
+
+              <div className="text-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin')
+                    setError('')
+                    setMessage('')
+                  }}
+                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                >
+                  Sign in with Password instead
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Notifications & Feedback */}
+          {message && (
+            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-xs text-emerald-800 dark:text-emerald-300">
+              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">{message}</p>
+            </div>
+          )}
+
+          {error && (
+            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
+              <AlertCircle className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">{error}</p>
+            </div>
+          )}
+
+          {/* Optional Magic Link Toggle */}
+          {mode === 'signin' && (
+            <div className="pt-2 text-center border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('magiclink')
+                  setError('')
+                  setMessage('')
+                }}
+                className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition-colors"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span>Prefer passwordless sign in? Use Magic Link</span>
+              </button>
+            </div>
+          )}
+
+          <div className="pt-2 text-center text-xs text-slate-500 dark:text-slate-400">
+            <p>Encrypted credentials and Row-Level Security isolation active.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function LoginPage() {
   return (
     <main className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] flex flex-col justify-between font-sans text-[#263633] dark:text-[#EEF4EF]">
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-60px)]">
@@ -306,381 +835,13 @@ export default function LoginPage() {
 
         {/* Right Side: Authentication Card */}
         <div className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-6 sm:p-10 lg:p-12">
-          <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 sm:p-10 rounded-3xl shadow-xl">
-            {/* Active Session State */}
-            {sessionUser ? (
-              <div className="space-y-6 text-center py-4">
-                <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
-                  <UserCheck className="h-8 w-8" />
-                </div>
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Welcome Back!</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    You are currently authenticated as{' '}
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">{sessionUser}</span>.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => router.push('/dashboard')}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
-                >
-                  <span>Go to Health Dashboard</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {/* Header & Mode Switcher */}
-                <div>
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                    {mode === 'signin' && 'Sign in to your Vault'}
-                    {mode === 'signup' && 'Create your Health Account'}
-                    {mode === 'forgot' && 'Reset your Password'}
-                    {mode === 'magiclink' && 'Sign in with Magic Link'}
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    {mode === 'signin' && 'Enter your email and password to access your family records.'}
-                    {mode === 'signup' && 'Register a new account with email and password to get started.'}
-                    {mode === 'forgot' && 'Enter your email address to receive password recovery instructions.'}
-                    {mode === 'magiclink' && 'Enter your email to receive an instant passwordless login link.'}
-                  </p>
-                </div>
-
-                {/* Primary Mode Tabs (Sign In / Register) */}
-                {mode !== 'forgot' && (
-                  <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => { setMode('signin'); setError(''); setMessage(''); }}
-                      className={`py-2 rounded-lg transition-all ${
-                        mode === 'signin'
-                          ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setMode('signup'); setError(''); setMessage(''); }}
-                      className={`py-2 rounded-lg transition-all ${
-                        mode === 'signup'
-                          ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Create Account
-                    </button>
-                  </div>
-                )}
-
-                {/* FORM: Sign In */}
-                {mode === 'signin' && (
-                  <form onSubmit={handleSignIn} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label htmlFor="signin-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="signin-email"
-                          type="email"
-                          required
-                          placeholder="pandeyrohan130@gmail.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label htmlFor="signin-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Password
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => { setMode('forgot'); setError(''); setMessage(''); }}
-                          className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
-                        >
-                          Forgot password?
-                        </button>
-                      </div>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="signin-password"
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          placeholder="Enter your password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                          title={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading || !email || !password}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
-                    >
-                      {loading ? (
-                        <span className="flex items-center gap-2">
-                          <Sparkles className="h-4 w-4 animate-spin" /> Signing In...
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-2">
-                          Sign In <ArrowRight className="h-4 w-4" />
-                        </span>
-                      )}
-                    </button>
-                  </form>
-                )}
-
-                {/* FORM: Sign Up */}
-                {mode === 'signup' && (
-                  <form onSubmit={handleSignUp} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label htmlFor="signup-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Full Name (Optional)
-                      </label>
-                      <div className="relative">
-                        <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="signup-name"
-                          type="text"
-                          placeholder="Your Name"
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label htmlFor="signup-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="signup-email"
-                          type="email"
-                          required
-                          placeholder="you@example.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label htmlFor="signup-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Password (Min. 6 chars)
-                      </label>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="signup-password"
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          placeholder="Create secure password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label htmlFor="signup-confirm-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Confirm Password
-                      </label>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="signup-confirm-password"
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          placeholder="Re-enter password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading || !email || !password || !confirmPassword}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
-                    >
-                      {loading ? (
-                        <span className="flex items-center gap-2">
-                          <Sparkles className="h-4 w-4 animate-spin" /> Creating Account...
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-2">
-                          Create Account <ArrowRight className="h-4 w-4" />
-                        </span>
-                      )}
-                    </button>
-                  </form>
-                )}
-
-                {/* FORM: Forgot Password */}
-                {mode === 'forgot' && (
-                  <form onSubmit={handleForgotPassword} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="forgot-email"
-                          type="email"
-                          required
-                          placeholder="Enter your registered email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading || !email}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
-                    >
-                      {loading ? (
-                        <span className="flex items-center gap-2">
-                          <Sparkles className="h-4 w-4 animate-spin" /> Sending Instructions...
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-2">
-                          Send Reset Link <Send className="h-4 w-4" />
-                        </span>
-                      )}
-                    </button>
-
-                    <div className="text-center pt-2">
-                      <button
-                        type="button"
-                        onClick={() => { setMode('signin'); setError(''); setMessage(''); }}
-                        className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
-                      >
-                        Back to Sign In
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-                {/* FORM: Optional Magic Link */}
-                {mode === 'magiclink' && (
-                  <form onSubmit={handleMagicLink} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label htmlFor="magic-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
-                        <input
-                          id="magic-email"
-                          type="email"
-                          required
-                          placeholder="you@example.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading || !email}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
-                    >
-                      {loading ? (
-                        <span className="flex items-center gap-2">
-                          <Sparkles className="h-4 w-4 animate-spin" /> Sending Magic Link...
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-2">
-                          Send Magic Link <ArrowRight className="h-4 w-4" />
-                        </span>
-                      )}
-                    </button>
-
-                    <div className="text-center pt-2">
-                      <button
-                        type="button"
-                        onClick={() => { setMode('signin'); setError(''); setMessage(''); }}
-                        className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
-                      >
-                        Sign in with Password instead
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-                {/* Notifications & Feedback */}
-                {message && (
-                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-xs text-emerald-800 dark:text-emerald-300">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
-                    <p className="leading-relaxed">{message}</p>
-                  </div>
-                )}
-
-                {error && (
-                  <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
-                    <AlertCircle className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
-                    <p className="leading-relaxed">{error}</p>
-                  </div>
-                )}
-
-                {/* Optional Magic Link Toggle */}
-                {mode === 'signin' && (
-                  <div className="pt-2 text-center border-t border-slate-200 dark:border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => { setMode('magiclink'); setError(''); setMessage(''); }}
-                      className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition-colors"
-                    >
-                      <KeyRound className="h-3.5 w-3.5" />
-                      <span>Prefer passwordless sign in? Use Magic Link</span>
-                    </button>
-                  </div>
-                )}
-
-                <div className="pt-2 text-center text-xs text-slate-500 dark:text-slate-400">
-                  <p>Encrypted credentials and Row-Level Security isolation active.</p>
-                </div>
-              </div>
-            )}
-          </div>
+          <Suspense fallback={
+            <div className="w-full max-w-md p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mx-auto" />
+            </div>
+          }>
+            <LoginFormContent />
+          </Suspense>
         </div>
       </div>
     </main>

@@ -4,12 +4,18 @@ import { cookies } from 'next/headers'
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies()
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const supabaseAnonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)!
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+  const rawKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    ''
+
+  const supabaseUrl = rawUrl.trim().replace(/\/+$/, '')
+  const supabaseAnonKey = rawKey.trim()
 
   return createServerClient(
-    supabaseUrl || '',
-    supabaseAnonKey || '',
+    supabaseUrl || 'http://localhost:8080',
+    supabaseAnonKey || 'anon-key-placeholder',
     {
       cookies: {
         getAll() {
@@ -22,7 +28,7 @@ export async function createSupabaseServerClient() {
             )
           } catch {
             // The `setAll` method was called from a Server Component.
-            // This can be ignored if you have middleware / proxy refreshing user sessions.
+            // This can be ignored if middleware is refreshing sessions.
           }
         },
       },
