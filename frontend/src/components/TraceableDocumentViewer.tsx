@@ -285,7 +285,7 @@ export function TraceableDocumentViewer({ record: initialRecord, onClose }: Trac
                     type="button"
                     onClick={async () => {
                       try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8000'
+                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
                         const res = await fetch(`${backendUrl}/api/reports/${record.id}/process-pipeline`, {
                           method: 'POST'
                         })
@@ -308,7 +308,7 @@ export function TraceableDocumentViewer({ record: initialRecord, onClose }: Trac
                     type="button"
                     onClick={async () => {
                       try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8000'
+                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
                         const res = await fetch(`${backendUrl}/api/reports/${record.id}/process-ocr`, {
                           method: 'POST'
                         })
@@ -331,7 +331,7 @@ export function TraceableDocumentViewer({ record: initialRecord, onClose }: Trac
                     type="button"
                     onClick={async () => {
                       try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8000'
+                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
                         const res = await fetch(`${backendUrl}/api/reports/${record.id}/extract`, {
                           method: 'POST'
                         })
@@ -354,7 +354,7 @@ export function TraceableDocumentViewer({ record: initialRecord, onClose }: Trac
                     type="button"
                     onClick={async () => {
                       try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8000'
+                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
                         const res = await fetch(`${backendUrl}/api/reports/${record.id}/explain`, {
                           method: 'POST'
                         })

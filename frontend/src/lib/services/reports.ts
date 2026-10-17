@@ -616,7 +616,7 @@ export async function uploadHealthReport(params: {
     formData.append('file', file)
     formData.append('member_id', memberId)
 
-    const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8000'
+    const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
     const response = await fetch(`${backendUrl}/api/reports/upload`, {
       method: 'POST',
       body: formData,
@@ -698,7 +698,7 @@ export async function uploadHealthReport(params: {
 
   // Trigger real automatic medical document pipeline in backend
   try {
-    const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8000'
+    const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
     const { data: { session } } = await supabase.auth.getSession()
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (session?.access_token) {

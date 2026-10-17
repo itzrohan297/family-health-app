@@ -53,7 +53,7 @@ export async function ensureUserProfileExists(): Promise<void> {
       if (insertError) {
         // Fall back to backend sync endpoint if direct frontend RLS/unique constraint restricted upsert
         try {
-          const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8000'
+          const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
           await fetch(`${backendUrl}/api/users/sync-profile`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
