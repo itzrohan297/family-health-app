@@ -1,0 +1,195 @@
+{
+  "brand": "FamilyHealth",
+  "secure": "Secure",
+  "tagline": "Family Wellness & Health Vault",
+  "notifications": "Notifications",
+  "signOut": "Sign Out",
+  "signingOut": "Signing out...",
+  "primaryAccount": "Primary Account",
+
+  "banner": {
+    "title": "Family Health Overview",
+    "welcome": "Welcome",
+    "portal": "Family Portal",
+    "description": "Centralized medical history, AI-assisted diagnostic summaries, and emergency passes for your entire family.",
+    "uploadReport": "Upload Report",
+    "emergencyPass": "Emergency QR Pass",
+    "addMember": "Add Member",
+    "familyMembers": "Family Members",
+    "medicalReports": "Medical Reports",
+    "attentionItems": "Attention Items",
+    "vaultSecurity": "Vault Security"
+  },
+
+  "members": {
+    "title": "Family Members",
+    "active": "Active",
+    "subtitle": "Select a family member to filter records or view profile details.",
+    "clearTest": "Clear (Test Empty State)",
+    "restore": "Restore Members",
+    "add": "Add Member",
+    "noMembersTitle": "No Family Members Added",
+    "noMembersSubtitle": "Get started by adding profiles for yourself, spouse, children, or elderly parents to manage their records.",
+    "addFirst": "Add First Family Member",
+    "loadingMembers": "Loading family members...",
+    "errorLoading": "Failed to load family members from database.",
+    "noReportsForMember": "No medical reports recorded for this family member.",
+    "bp": "BP",
+    "hr": "HR",
+    "sugar": "Sugar",
+    "lastCheckup": "Last checkup",
+    "view": "View"
+  },
+
+  "reports": {
+    "title": "Recent Medical Reports",
+    "shown": "Shown",
+    "subtitle": "Blood tests, imaging, prescriptions and diagnostic records with AI insights.",
+    "searchPlaceholder": "Search reports or doctors...",
+    "allMembers": "All Family Members",
+    "aiInsight": "AI Health Insight",
+    "viewReport": "View Report",
+    "viewOriginal": "View Original Document",
+    "noReportsTitle": "No Medical Reports Found",
+    "noReportsSubtitle": "No medical records match your current filters. Try resetting search or category filter.",
+    "resetFilters": "Reset Filters"
+  },
+
+  "quickActions": {
+    "title": "Health Quick Actions",
+    "uploadTitle": "Upload New Medical Report",
+    "uploadSubtitle": "Drag & drop PDF, JPG or PNG blood test, prescription or scan",
+    "scanTitle": "Scan Medicine / Rx",
+    "scanSubtitle": "Scan prescription label or pill packet to extract dosage schedule",
+    "addMemberTitle": "Add Family Member",
+    "addMemberSubtitle": "Create new family profile with vitals, allergies, & contacts"
+  },
+
+  "categories": {
+    "all": "All",
+    "bloodTest": "Blood Test",
+    "xray": "X-Ray / Imaging",
+    "prescription": "Prescription",
+    "ecg": "ECG / Cardiology",
+    "labResult": "Lab Result",
+    "general": "General"
+  },
+
+  "status": {
+    "normal": "Normal",
+    "attention": "Attention Needed",
+    "critical": "Critical",
+    "processing": "Processing"
+  },
+
+  "modal": {
+    "addMemberTitle": "Add Family Member",
+    "addMemberSubtitle": "Add profile to family health circle",
+    "editMemberTitle": "Edit Family Member",
+    "editMemberSubtitle": "Update member profile details",
+    "fullName": "Full Name",
+    "relationship": "Relationship",
+    "age": "Age (Years)",
+    "gender": "Gender",
+    "bloodGroup": "Blood Group",
+    "dob": "Date of Birth",
+    "emergencyContact": "Emergency Phone Contact",
+    "allergies": "Known Allergies (comma separated)",
+    "conditions": "Medical Conditions (comma separated)",
+    "cancel": "Cancel",
+    "submitMember": "Add Member",
+    "saveChanges": "Save Changes",
+    "saving": "Saving...",
+
+    "confirmDeleteTitle": "Delete Family Member",
+    "warningHeader": "Warning: Permanent Action",
+    "confirmDeleteWarning": "Are you sure you want to delete this family member? Deleting a member may also permanently remove all linked medical reports, vitals, and prescription records.",
+    "deleteConfirmBtn": "Yes, Delete Member",
+    "deleting": "Deleting...",
+
+    "uploadTitle": "Upload Report",
+    "uploadSubtitle": "Supports PDF, PNG, JPG (up to 15MB)",
+    "reportTitle": "Report Title",
+    "selectFile": "Click to select PDF, Image or Scan",
+    "aiProcessingNote": "Automatic AI summary & metric extraction will process upon upload.",
+    "uploading": "Processing AI...",
+    "submitUpload": "Upload & Analyze",
+    "successTitle": "Report Added & Analyzed!",
+    "successSubtitle": "Added to family health records.",
+
+    "emergencyTitle": "Emergency Medical Pass",
+    "emergencySubtitle": "Scan for instant vital & contact info",
+    "selectMember": "Select Family Member",
+    "copyInfo": "Copy Details",
+    "copied": "Copied Info",
+
+    "close": "Close",
+    "patient": "Patient",
+    "date": "Date",
+    "doctor": "Doctor",
+    "hospital": "Hospital",
+    "aiAnalysis": "AI Comprehensive Analysis"
+  },
+
+  "relationships": {
+    "self": "Self",
+    "spouse": "Spouse",
+    "child": "Child",
+    "parent": "Parent",
+    "sibling": "Sibling",
+    "grandparent": "Grandparent",
+    "other": "Other"
+  },
+
+  "viewer": {
+    "ocrPendingTitle": "OCR & AI Extraction Pending",
+    "ocrPendingSubtitle": "This document has been safely uploaded and stored in your private family health vault. Optical Character Recognition (OCR) and automated medical data extraction will process in the next phase. No artificial or fake medical conclusions have been generated.",
+    "disclaimerTitle": "Medical Disclaimer:"
+  },
+
+  "ocr": {
+    "ocrProcessing": "OCR Processing",
+    "ocrPending": "OCR Processing Pending",
+    "processing": "Processing OCR...",
+    "processingComplete": "Processing Complete",
+    "processingPartiallyComplete": "Processing Partially Complete",
+    "processingFailed": "Processing Failed",
+    "page": "Page",
+    "pages": "Pages",
+    "detectedLanguage": "Detected Language",
+    "ocrText": "OCR Extracted Text",
+    "confidence": "Confidence",
+    "lowConfidence": "Low Confidence",
+    "unreadable": "Unreadable / Low Quality",
+    "requiresReview": "Requires Review",
+    "retryOcr": "Run / Retry OCR",
+    "pageNavigation": "Page Navigation"
+  },
+
+  "reminders": {
+    "todaysDoses": "Today's Medication",
+    "todaysSubtitle": "Scheduled dosage schedule, real-time status tracking, and dose recording.",
+    "markTaken": "Mark Taken",
+    "markSkipped": "Mark Skipped",
+    "upcoming": "Upcoming",
+    "due": "Due Now",
+    "taken": "Taken",
+    "skipped": "Skipped",
+    "missed": "Missed",
+    "doseHistory": "Dose Action History",
+    "historySubtitle": "Database-backed log of scheduled doses, actions, and timestamps.",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enableReminder": "Enable Reminder",
+    "disableReminder": "Disable Reminder",
+    "noDosesToday": "No Scheduled Doses Today",
+    "noDosesSubtitle": "Select active medicines and configure daily reminder times to see your schedule.",
+    "noHistoryTitle": "No Dose History Recorded",
+    "noHistorySubtitle": "Logged actions (Taken / Skipped) will appear here chronologically.",
+    "filterByMedicine": "Filter by Medicine",
+    "allMedicines": "All Active Medicines",
+    "scheduledTime": "Scheduled Time",
+    "actionTime": "Action Timestamp",
+    "timezone": "Timezone"
+  }
+}

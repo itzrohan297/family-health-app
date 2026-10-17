@@ -1,0 +1,193 @@
+{
+  "brand": "ફેમિલી હેલ્થ",
+  "secure": "સુરક્ષિત",
+  "tagline": "કૌટુંબિક સ્વાસ્થ્ય અને સુરક્ષા વોલ્ટ",
+  "notifications": "સૂચનાઓ",
+  "signOut": "સાઇન આઉટ",
+  "signingOut": "સાઇન આઉટ થઈ રહ્યું છે...",
+  "primaryAccount": "મુખ્ય ખાતું",
+
+  "banner": {
+    "title": "કૌટુંબિક સ્વાસ્થ્ય સમીક્ષા",
+    "welcome": "આવકારો",
+    "portal": "ફેમિલી પોર્ટલ",
+    "description": "તમારા સમગ્ર પરિવાર માટે કેન્દ્રિય તબીબી ઇતિહાસ, AI-સહાયિત નિદાન સારાંશ અને ઇમરજન્સી પાસ.",
+    "uploadReport": "રિપોર્ટ અપલોડ કરો",
+    "emergencyPass": "ઇમરજન્સી QR પાસ",
+    "addMember": "સભ્ય ઉમેરો",
+    "familyMembers": "પરિવારના સભ્યો",
+    "medicalReports": "મેડિકલ રિપોર્ટ્સ",
+    "attentionItems": "ધ્યાન આપવા જેવી બાબતો",
+    "vaultSecurity": "વોલ્ટ સુરક્ષા"
+  },
+
+  "members": {
+    "title": "પરિવારના સભ્યો",
+    "active": "સક્રિય",
+    "subtitle": "રેકોર્ડ્સ ફિલ્ટર કરવા અથવા પ્રોફાઇલ વિગતો જોવા માટે પરિવારના સભ્યની પસંદગી કરો.",
+    "clearTest": "ક્લિયર કરો (ખાલી સ્થિતિનું પરીક્ષણ)",
+    "restore": "સભ્યો પુનઃસ્થાપિત કરો",
+    "add": "સભ્ય ઉમેરો",
+    "noMembersTitle": "કોઈ પરિવારના સભ્ય ઉમેરાયા નથી",
+    "noMembersSubtitle": "તમારા પોતાના, જીવનસાથી, બાળકો અથવા વડીલો માટે પ્રોફાઇલ ઉમેરીને શરૂઆત કરો.",
+    "addFirst": "પ્રથમ સભ્ય ઉમેરો",
+    "loadingMembers": "સભ્યો લોડ થઈ રહ્યા છે...",
+    "errorLoading": "ડેટાબેઝમાંથી સભ્યો લોડ કરવામાં નિષ્ફળ.",
+    "noReportsForMember": "આ સભ્ય માટે કોઈ મેડિકલ રિપોર્ટ નથી.",
+    "bp": "બીપી",
+    "hr": "હૃદયના ધબકારા",
+    "sugar": "સુગર",
+    "lastCheckup": "છેલ્લી તપાસ",
+    "view": "જુઓ"
+  },
+
+  "reports": {
+    "title": "તાજેતરના મેડિકલ રિપોર્ટ્સ",
+    "shown": "દર્શાવેલ",
+    "subtitle": "બ્લડ ટેસ્ટ, ઇમેજિંગ, પ્રિસ્ક્રિપ્શન અને AI વિશ્લેષણ સાથેના નિદાન રેકોર્ડ્સ.",
+    "searchPlaceholder": "રિપોર્ટ અથવા ડૉક્ટર શોધો...",
+    "allMembers": "પરિવારના તમામ સભ્યો",
+    "aiInsight": "AI સ્વાસ્થ્ય માહિતી",
+    "viewReport": "રિપોર્ટ જુઓ",
+    "noReportsTitle": "કોઈ મેડિકલ રિપોર્ટ મળ્યા નથી",
+    "noReportsSubtitle": "તમારી વર્તમાન ફિલ્ટર શરતો સાથે કોઈ રિપોર્ટ મેળ ખાતો નથી.",
+    "resetFilters": "ફિલ્ટર્સ રીસેટ કરો"
+  },
+
+  "quickActions": {
+    "title": "ઝડપી સ્વાસ્થ્ય કાર્યો",
+    "uploadTitle": "નવો મેડિકલ રિપોર્ટ અપલોડ કરો",
+    "uploadSubtitle": "PDF, JPG અથવા PNG બ્લડ ટેસ્ટ અથવા પ્રિસ્ક્રિપ્શન ડ્રેગ અને ડ્રોપ કરો",
+    "scanTitle": "દવા / Rx સ્કેન કરો",
+    "scanSubtitle": "દવાના સમયપત્રક માટે પ્રિસ્ક્રિપ્શન સ્કેન કરો",
+    "addMemberTitle": "પરિવારના સભ્ય ઉમેરો",
+    "addMemberSubtitle": "વાઇટલ્સ, એલર્જી અને સંપર્કો સાથે નવી પ્રોફાઇલ બનાવો"
+  },
+
+  "categories": {
+    "all": "તમામ",
+    "bloodTest": "બ્લડ ટેસ્ટ",
+    "xray": "એક્સ-રે / ઇમેજિંગ",
+    "prescription": "પ્રિસ્ક્રિપ્શન",
+    "ecg": "ઈસીજી / કાર્ડિયોલોજી",
+    "labResult": "લેબ પરિણામ",
+    "general": "સામાન્ય"
+  },
+
+  "status": {
+    "normal": "સામાન્ય",
+    "attention": "ધ્યાન આપવું જરૂરી",
+    "critical": "ગંભીર",
+    "processing": "પ્રક્રિયા ચાલુ છે"
+  },
+
+  "modal": {
+    "addMemberTitle": "પરિવારના સભ્ય ઉમેરો",
+    "addMemberSubtitle": "કૌટુંબિક સ્વાસ્થ્ય વર્તુળમાં પ્રોફાઇલ ઉમેરો",
+    "editMemberTitle": "સભ્ય વિગતો સુધારો",
+    "editMemberSubtitle": "પ્રોફાઇલ અપડેટ કરો",
+    "fullName": "પૂરું નામ",
+    "relationship": "સંબંધ",
+    "age": "ઉંમર (વર્ષ)",
+    "gender": "જાતિ",
+    "bloodGroup": "બ્લડ ગ્રુપ",
+    "dob": "જન્મ તારીખ",
+    "emergencyContact": "ઇમરજન્સી ફોન સંપર્ક",
+    "allergies": "જાણીતી એલર્જી (અલ્પવિરામથી અલગ કરો)",
+    "conditions": "તબીબી પરિસ્થિતિઓ (અલ્પવિરામથી અલગ કરો)",
+    "cancel": "રદ કરો",
+    "submitMember": "સભ્ય ઉમેરો",
+    "saveChanges": "ફેરફારો સાચવો",
+    "saving": "સાચવી રહ્યું છે...",
+
+    "confirmDeleteTitle": "સભ્ય કાઢી નાખો",
+    "warningHeader": "ચેતવણી: કાયમી ક્રિયા",
+    "confirmDeleteWarning": "શું તમે ખરેખર આ પરિવારના સભ્યને કાઢી નાખવા માંગો છો? સભ્યને કાઢી નાખવાથી તમામ રેકોર્ડ્સ કાયમ માટે દૂર થઈ શકે છે.",
+    "deleteConfirmBtn": "હા, સભ્ય કાઢી નાખો",
+    "deleting": "કાઢી નાખી રહ્યું છે...",
+
+    "uploadTitle": "રિપોર્ટ અપલોડ કરો",
+    "uploadSubtitle": "PDF, PNG, JPG (15MB સુધી) સપોર્ટેડ",
+    "reportTitle": "રિપોર્ટ શીર્ષક",
+    "selectFile": "PDF, ઇમેજ અથવા સ્કેન પસંદ કરવા માટે ક્લિક કરો",
+    "aiProcessingNote": "અપલોડ પર આપમેળે AI સારાંશ પ્રક્રિયા થશે.",
+    "uploading": "AI પ્રક્રિયા ચાલુ છે...",
+    "submitUpload": "અપલોડ કરો અને વિશ્લેષણ કરો",
+    "successTitle": "રિપોર્ટ ઉમેરાયો અને વિશ્લેષણ પૂર્ણ!",
+    "successSubtitle": "કૌટુંબિક સ્વાસ્થ્ય રેકોર્ડ્સમાં ઉમેરાયો.",
+
+    "emergencyTitle": "ઇમરજન્સી મેડિકલ પાસ",
+    "emergencySubtitle": "તત્કાલ વિગતો માટે સ્કેન કરો",
+    "selectMember": "પરિવારના સભ્યની પસંદગી કરો",
+    "copyInfo": "વિગતો કૉપિ કરો",
+    "copied": "માહિતી કૉપિ થઈ",
+
+    "close": "બંધ કરો",
+    "patient": "દર્દી",
+    "date": "તારીખ",
+    "doctor": "ડૉક્ટર",
+    "hospital": "હોસ્પિટલ",
+    "aiAnalysis": "AI વિસ્તૃત વિશ્લેષણ"
+  },
+
+  "relationships": {
+    "self": "પોતે",
+    "spouse": "જીવનસાથી",
+    "child": "બાળક",
+    "parent": "માતા-પિતા",
+    "sibling": "ભાઈ-બહેન",
+    "grandparent": "દાદા-દાદી / નાના-નાની",
+    "other": "અન્ય"
+  },
+
+  "viewer": {
+    "ocrPendingTitle": "OCR અને AI નિષ્કર્ષણ બાકી છે",
+    "ocrPendingSubtitle": "આ દસ્તાવેજ સુરક્ષિત રીતે અપલોડ અને સંગ્રહિત કરવામાં આવ્યો છે. આગળના તબક્કામાં સ્વચાલિત પ્રોસેસિંગ હાથ ધરવામાં આવશે.",
+    "disclaimerTitle": "મેડિકલ અસ્વીકરણ:"
+  },
+
+  "ocr": {
+    "ocrProcessing": "ઓસીઆર પ્રોસેસિંગ",
+    "ocrPending": "ઓસીઆર પ્રોસેસિંગ પેન્ડિંગ",
+    "processing": "ઓસીઆર પ્રોસેસ થઈ રહ્યું છે...",
+    "processingComplete": "પ્રોસેસિંગ પૂર્ણ",
+    "processingPartiallyComplete": "પ્રોસેસિંગ અંશતઃ પૂર્ણ",
+    "processingFailed": "પ્રોસેસિંગ નિષ્ફળ",
+    "page": "પૃષ્ઠ",
+    "pages": "પૃષ્ઠો",
+    "detectedLanguage": "ઓળખાયેલી ભાષા",
+    "ocrText": "ઓસીઆર દ્વારા મેળવેલ લખાણ",
+    "confidence": "વિશ્વાસપાત્રતા સ્કોર",
+    "lowConfidence": "ઓછી વિશ્વાસપાત્રતા",
+    "unreadable": "અવાંચ્ય / ઓછી ગુણવત્તા",
+    "requiresReview": "સમીક્ષા જરૂરી",
+    "retryOcr": "ઓસીઆર ફરીથી ચલાવો",
+    "pageNavigation": "પૃષ્ઠ નેવિગેશન"
+  },
+  "reminders": {
+    "todaysDoses": "આજની દવાઓ",
+    "todaysSubtitle": "નિર્ધારિત ડોઝ સમયપત્રક, રીઅલ-ટાઇમ સ્થિતિ અને ડોઝ રેકોર્ડિંગ.",
+    "markTaken": "લીધી (Taken)",
+    "markSkipped": "છોડી (Skipped)",
+    "upcoming": "આગામી",
+    "due": "હવે સમય થયો છે",
+    "taken": "લીધી",
+    "skipped": "છોડી",
+    "missed": "ચૂકી ગયા (Missed)",
+    "doseHistory": "ડોઝ ઇતિહાસ",
+    "historySubtitle": "ડેટાબેઝમાં નોંધાયેલ ડોઝ, ક્રિયાઓ અને સમય.",
+    "enabled": "સક્ષમ",
+    "disabled": "અક્ષમ",
+    "enableReminder": "રિમાઇન્ડર ચાલુ કરો",
+    "disableReminder": "રિમાઇન્ડર બંધ કરો",
+    "noDosesToday": "આજે કોઈ દવા નિર્ધારિત નથી",
+    "noDosesSubtitle": "સમયપત્રક જોવા માટે સક્રિય દવાઓ પસંદ કરો અને સમય સેટ કરો.",
+    "noHistoryTitle": "કોઈ ડોઝ ઇતિહાસ નથી",
+    "noHistorySubtitle": "નોંધાયેલ ક્રિયાઓ અહીં દેખાશે.",
+    "filterByMedicine": "દવા મુજબ ફિલ્ટર કરો",
+    "allMedicines": "બધી સક્રિય દવાઓ",
+    "scheduledTime": "નિર્ધારિત સમય",
+    "actionTime": "ક્રિયાનો સમય",
+    "timezone": "ટાઇમઝોન (Timezone)"
+  }
+}

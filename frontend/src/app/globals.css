@@ -1,0 +1,201 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+
+  /* Sanctuary Healthcare Theme Tokens */
+  --color-forest: #123F3A;
+  --color-healthcare-primary: #237C70;
+  --color-mint: #DDF2E8;
+  --color-ivory: #FAF9F6;
+  --color-sage: #EEF4EF;
+  --color-slate-text: #263633;
+  --color-secondary-text: #697873;
+  --color-soft-border: #E3EAE5;
+  --color-attention: #E8B45A;
+  --color-critical: #DC2626;
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Warm Ivory Background for reduced eye strain and hospital sanctuary feel */
+  --background: #FAF9F6;
+  --foreground: #263633;
+  --card: #FFFFFF;
+  --card-foreground: #263633;
+  --popover: #FFFFFF;
+  --popover-foreground: #263633;
+  --primary: #237C70;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEF4EF;
+  --secondary-foreground: #123F3A;
+  --muted: #EEF4EF;
+  --muted-foreground: #697873;
+  --accent: #DDF2E8;
+  --accent-foreground: #123F3A;
+  --destructive: #DC2626;
+  --border: #E3EAE5;
+  --input: #E3EAE5;
+  --ring: #237C70;
+  --chart-1: #237C70;
+  --chart-2: #123F3A;
+  --chart-3: #E8B45A;
+  --chart-4: #DDF2E8;
+  --chart-5: #697873;
+  --radius: 0.75rem;
+  --sidebar: #FAF9F6;
+  --sidebar-foreground: #263633;
+  --sidebar-primary: #237C70;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EEF4EF;
+  --sidebar-accent-foreground: #123F3A;
+  --sidebar-border: #E3EAE5;
+  --sidebar-ring: #237C70;
+}
+
+.dark {
+  --background: #0D1C1A;
+  --foreground: #EEF4EF;
+  --card: #122825;
+  --card-foreground: #EEF4EF;
+  --popover: #122825;
+  --popover-foreground: #EEF4EF;
+  --primary: #38A394;
+  --primary-foreground: #0D1C1A;
+  --secondary: #193833;
+  --secondary-foreground: #DDF2E8;
+  --muted: #193833;
+  --muted-foreground: #8FA69F;
+  --accent: #193833;
+  --accent-foreground: #DDF2E8;
+  --destructive: #EF4444;
+  --border: rgba(227, 234, 229, 0.12);
+  --input: rgba(227, 234, 229, 0.16);
+  --ring: #38A394;
+  --chart-1: #38A394;
+  --chart-2: #DDF2E8;
+  --chart-3: #E8B45A;
+  --chart-4: #237C70;
+  --chart-5: #8FA69F;
+  --sidebar: #122825;
+  --sidebar-foreground: #EEF4EF;
+  --sidebar-primary: #38A394;
+  --sidebar-primary-foreground: #0D1C1A;
+  --sidebar-accent: #193833;
+  --sidebar-accent-foreground: #DDF2E8;
+  --sidebar-border: rgba(227, 234, 229, 0.12);
+  --sidebar-ring: #38A394;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Subtle 3D Glassmorphism & Healthcare Sanctuary Elevation Utilities */
+.glass-sanctuary {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(227, 234, 229, 0.85);
+  box-shadow: 0 4px 20px -2px rgba(18, 63, 58, 0.04), 0 2px 6px -1px rgba(18, 63, 58, 0.02);
+}
+
+.dark .glass-sanctuary {
+  background: rgba(18, 40, 37, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(227, 234, 229, 0.1);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3);
+}
+
+.glass-surface-elevated {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 12px 36px -4px rgba(18, 63, 58, 0.08), 0 4px 12px -2px rgba(18, 63, 58, 0.04);
+}
+
+.dark .glass-surface-elevated {
+  background: rgba(22, 48, 44, 0.9);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 36px -4px rgba(0, 0, 0, 0.4);
+}
+
+.card-hover-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -4px rgba(18, 63, 58, 0.09);
+}
+
+/* Subtle glowing accents */
+.glow-teal-sm {
+  box-shadow: 0 0 20px -4px rgba(35, 124, 112, 0.25);
+}
+
+/* Custom scrollbar for clean horizontal tab lists */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

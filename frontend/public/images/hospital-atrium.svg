@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EAF6F1" />
+      <stop offset="50%" stop-color="#FAF9F6" />
+      <stop offset="100%" stop-color="#DDF2E8" />
+    </linearGradient>
+    <linearGradient id="glassWall" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#237C70" stop-opacity="0.15" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#123F3A" stop-opacity="0.2" />
+    </linearGradient>
+    <linearGradient id="sunBeam" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF7" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#DDF2E8" stop-opacity="0.0" />
+    </linearGradient>
+    <linearGradient id="terrace" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#123F3A" />
+      <stop offset="100%" stop-color="#237C70" />
+    </linearGradient>
+    <linearGradient id="leafGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#237C70" />
+      <stop offset="100%" stop-color="#123F3A" />
+    </linearGradient>
+    <linearGradient id="leafGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#52B7A8" />
+      <stop offset="100%" stop-color="#237C70" />
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background Sky & Ambient Light -->
+  <rect width="800" height="500" fill="url(#skyGrad)" />
+
+  <!-- Sunlit Window Grid / Modern Hospital Atrium Architecture -->
+  <g opacity="0.85">
+    <path d="M 0 0 L 800 0 L 800 380 L 0 380 Z" fill="url(#glassWall)" />
+    <!-- Vertical Mullions -->
+    <line x1="120" y1="0" x2="120" y2="380" stroke="#E3EAE5" stroke-width="3" />
+    <line x1="240" y1="0" x2="240" y2="380" stroke="#E3EAE5" stroke-width="3" />
+    <line x1="360" y1="0" x2="360" y2="380" stroke="#E3EAE5" stroke-width="4" />
+    <line x1="480" y1="0" x2="480" y2="380" stroke="#E3EAE5" stroke-width="3" />
+    <line x1="600" y1="0" x2="600" y2="380" stroke="#E3EAE5" stroke-width="3" />
+    <line x1="720" y1="0" x2="720" y2="380" stroke="#E3EAE5" stroke-width="3" />
+    <!-- Horizontal Crossbars -->
+    <line x1="0" y1="90" x2="800" y2="90" stroke="#E3EAE5" stroke-width="3" />
+    <line x1="0" y1="180" x2="800" y2="180" stroke="#E3EAE5" stroke-width="4" />
+    <line x1="0" y1="270" x2="800" y2="270" stroke="#E3EAE5" stroke-width="3" />
+  </g>
+
+  <!-- Soft Diagonal Sunbeams -->
+  <polygon points="180,0 340,0 600,450 400,450" fill="url(#sunBeam)" opacity="0.6" />
+  <polygon points="420,0 560,0 780,450 620,450" fill="url(#sunBeam)" opacity="0.4" />
+
+  <!-- Calm Interior Architecture Balconies -->
+  <path d="M 0 280 L 320 250 L 320 280 L 0 310 Z" fill="#EEF4EF" opacity="0.9" />
+  <path d="M 480 250 L 800 280 L 800 310 L 480 280 Z" fill="#EEF4EF" opacity="0.9" />
+  <line x1="0" y1="280" x2="320" y2="250" stroke="#237C70" stroke-width="2" opacity="0.4" />
+  <line x1="480" y1="250" x2="800" y2="280" stroke="#237C70" stroke-width="2" opacity="0.4" />
+
+  <!-- Botanical Sanctuary Greenery (Indoor Healing Garden) -->
+  <g transform="translate(40, 260)">
+    <!-- Planter Base -->
+    <rect x="0" y="140" width="220" height="70" rx="14" fill="#123F3A" opacity="0.95" />
+    <rect x="10" y="145" width="200" height="6" rx="3" fill="#237C70" opacity="0.4" />
+    <!-- Lush Tropical Leaves -->
+    <path d="M 110 140 Q 60 70 20 90 Q 60 120 110 140 Z" fill="url(#leafGrad1)" />
+    <path d="M 110 140 Q 90 40 60 30 Q 95 80 110 140 Z" fill="url(#leafGrad2)" />
+    <path d="M 110 140 Q 120 20 110 0 Q 130 60 110 140 Z" fill="url(#leafGrad1)" />
+    <path d="M 110 140 Q 150 40 180 30 Q 145 80 110 140 Z" fill="url(#leafGrad2)" />
+    <path d="M 110 140 Q 180 70 210 90 Q 165 120 110 140 Z" fill="url(#leafGrad1)" />
+  </g>
+
+  <g transform="translate(540, 240)">
+    <!-- Right Planter Base -->
+    <rect x="0" y="160" width="230" height="70" rx="14" fill="#123F3A" opacity="0.95" />
+    <rect x="12" y="165" width="206" height="6" rx="3" fill="#237C70" opacity="0.4" />
+    <!-- Lush Leaves -->
+    <path d="M 115 160 Q 65 90 25 110 Q 65 140 115 160 Z" fill="url(#leafGrad2)" />
+    <path d="M 115 160 Q 95 60 70 50 Q 100 100 115 160 Z" fill="url(#leafGrad1)" />
+    <path d="M 115 160 Q 125 40 120 20 Q 135 80 115 160 Z" fill="url(#leafGrad2)" />
+    <path d="M 115 160 Q 155 60 185 50 Q 150 100 115 160 Z" fill="url(#leafGrad1)" />
+    <path d="M 115 160 Q 185 90 215 110 Q 170 140 115 160 Z" fill="url(#leafGrad2)" />
+  </g>
+
+  <!-- Marble Terrazzo Floor Reflections -->
+  <rect x="0" y="440" width="800" height="60" fill="#FAF9F6" />
+  <line x1="0" y1="440" x2="800" y2="440" stroke="#E3EAE5" stroke-width="2" />
+  <ellipse cx="400" cy="460" rx="280" ry="20" fill="#DDF2E8" opacity="0.5" filter="url(#softGlow)" />
+
+  <!-- Elegant Healthcare Floating Identity Badge -->
+  <g transform="translate(310, 360)">
+    <rect x="0" y="0" width="180" height="48" rx="24" fill="#FFFFFF" fill-opacity="0.92" stroke="#E3EAE5" stroke-width="1.5" filter="url(#softGlow)" />
+    <circle cx="28" cy="24" r="14" fill="#DDF2E8" />
+    <path d="M 28 17 L 28 31 M 21 24 L 35 24" stroke="#237C70" stroke-width="2.5" stroke-linecap="round" />
+    <text x="52" y="22" font-family="system-ui, sans-serif" font-size="10" font-weight="700" fill="#123F3A" letter-spacing="0.5">FAMILY SANCTUARY</text>
+    <text x="52" y="34" font-family="system-ui, sans-serif" font-size="9" font-weight="500" fill="#697873">Peaceful Care &amp; Trust</text>
+  </g>
+</svg>

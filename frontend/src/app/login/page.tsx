@@ -1,0 +1,688 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  HeartPulse,
+  ShieldCheck,
+  Lock,
+  Mail,
+  User,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  Activity,
+  UserCheck,
+  AlertCircle,
+  Sparkles,
+  KeyRound,
+  Send,
+} from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+
+type AuthMode = 'signin' | 'signup' | 'forgot' | 'magiclink'
+
+export default function LoginPage() {
+  const router = useRouter()
+  const [mode, setMode] = useState<AuthMode>('signin')
+
+  // Form inputs
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+
+  // Status & states
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [sessionUser, setSessionUser] = useState<string | null>(null)
+
+  useEffect(() => {
+    const checkSession = async () => {
+      const { data } = await supabase.auth.getSession()
+      if (data.session?.user) {
+        setSessionUser(data.session.user.email || 'Authenticated User')
+      }
+    }
+
+    checkSession()
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        setSessionUser(session.user.email || 'Authenticated User')
+      } else if (event === 'SIGNED_OUT') {
+        setSessionUser(null)
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  // 1. Sign In with Email & Password
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setMessage('')
+
+    if (!email || !email.includes('@')) {
+      setError('Please enter a valid email address.')
+      return
+    }
+
+    if (!password) {
+      setError('Please enter your password.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      })
+
+      if (authError) {
+        const msg = authError.message || ''
+        if (msg.toLowerCase().includes('invalid login credentials') || msg.toLowerCase().includes('invalid_grant')) {
+          setError('Invalid email or password. Please check your credentials and try again.')
+        } else if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('fetch failed')) {
+          setError('Unable to connect to authentication service. Please check your connection.')
+        } else {
+          setError(msg)
+        }
+      } else if (data.session) {
+        setMessage('Signed in successfully! Redirecting to your dashboard...')
+        router.push('/dashboard')
+        router.refresh()
+      }
+    } catch (err: unknown) {
+      console.error('Sign-in error:', err)
+      setError('An unexpected error occurred during sign in. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // 2. Sign Up with Email & Password
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setMessage('')
+
+    if (!email || !email.includes('@')) {
+      setError('Please enter a valid email address.')
+      return
+    }
+
+    if (!password || password.length < 6) {
+      setError('Password must be at least 6 characters long.')
+      return
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match. Please re-enter.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const { data, error: authError } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim() || undefined,
+          },
+        },
+      })
+
+      if (authError) {
+        const msg = authError.message || ''
+        if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('user_already_exists')) {
+          setError('An account with this email already exists. Please sign in instead.')
+        } else {
+          setError(msg)
+        }
+      } else if (data.session) {
+        setMessage('Account created successfully! Redirecting to your dashboard...')
+        router.push('/dashboard')
+        router.refresh()
+      } else {
+        setMessage('Registration successful! You may now sign in with your credentials.')
+        setMode('signin')
+      }
+    } catch (err: unknown) {
+      console.error('Sign-up error:', err)
+      setError('An error occurred during account creation. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // 3. Forgot Password / Reset Link
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setMessage('')
+
+    if (!email || !email.includes('@')) {
+      setError('Please enter a valid email address.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const redirectUrl = typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : 'http://localhost:3000/reset-password'
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: redirectUrl,
+      })
+
+      if (resetError) {
+        setError(resetError.message || 'Unable to process password recovery request.')
+      } else {
+        setMessage('Password reset instructions have been dispatched. Check your email or follow the reset link.')
+      }
+    } catch (err: unknown) {
+      console.error('Password reset error:', err)
+      setError('An error occurred while requesting password reset.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // 4. Optional Magic Link (Secondary fallback)
+  const handleMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setMessage('')
+
+    if (!email || !email.includes('@')) {
+      setError('Please enter a valid email address.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const redirectUrl = typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : 'http://localhost:3000/dashboard'
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: redirectUrl,
+        },
+      })
+
+      if (authError) {
+        setError(authError.message || 'Unable to send magic link.')
+      } else {
+        setMessage('Magic link generated! Please check your email inbox to sign in.')
+      }
+    } catch (err: unknown) {
+      console.error('Magic link error:', err)
+      setError('Unable to connect to authentication service.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] flex flex-col justify-between font-sans text-[#263633] dark:text-[#EEF4EF]">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-60px)]">
+        {/* Left Side: Healthcare Sanctuary Branding Banner */}
+        <div className="lg:col-span-6 xl:col-span-7 bg-gradient-to-br from-[#123F3A] via-[#1A544D] to-[#0D1C1A] p-8 sm:p-12 lg:p-16 text-white flex flex-col justify-between relative overflow-hidden">
+          {/* Ambient Lighting */}
+          <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-[#237C70]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-0 -mb-12 -ml-12 w-96 h-96 bg-[#DDF2E8]/10 rounded-full blur-3xl pointer-events-none" />
+
+          {/* Header Brand */}
+          <div className="relative z-10 flex items-center gap-3">
+            <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-[#123F3A] to-[#237C70] p-0.5 shadow-lg shadow-[#123F3A]/30 flex items-center justify-center border border-[#DDF2E8]/30">
+              <div className="h-full w-full bg-[#123F3A]/40 rounded-[14px] flex items-center justify-center backdrop-blur-sm">
+                <HeartPulse className="h-7 w-7 text-[#DDF2E8]" />
+              </div>
+            </div>
+            <div>
+              <span className="text-2xl font-black tracking-tight text-white">
+                Family Health
+              </span>
+              <p className="text-xs text-[#DDF2E8] font-bold tracking-wide uppercase">
+                A Calm Healthcare Sanctuary
+              </p>
+            </div>
+          </div>
+
+          {/* Main Hero Copy */}
+          <div className="relative z-10 max-w-xl my-12 space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300 border border-emerald-500/30 backdrop-blur-md">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              <span>HIPAA-Grade Privacy &amp; Local Intelligence</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+              Instant, Password-Protected Family Health Access
+            </h1>
+
+            <p className="text-base text-slate-300 leading-relaxed">
+              Consolidate multi-page medical records, monitor laboratory biomarker trends, receive AI diagnostic summaries, manage medicine schedules, and maintain instant emergency QR profiles.
+            </p>
+
+            {/* Feature Bullet Points */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+              <div className="flex items-start gap-3 rounded-xl bg-white/5 border border-white/10 p-3.5 backdrop-blur-sm">
+                <FileText className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-xs font-bold text-white">Multi-Page OCR &amp; AI</h4>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Automated extraction with exact page traceability.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl bg-white/5 border border-white/10 p-3.5 backdrop-blur-sm">
+                <Activity className="h-5 w-5 text-teal-400 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-xs font-bold text-white">Medicines &amp; Safety</h4>
+                  <p className="text-[11px] text-slate-300 mt-0.5">Photo scanner, dose logging, &amp; interaction checks.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Trust Disclaimer */}
+          <div className="relative z-10 border-t border-white/10 pt-6 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+            <span>© 2026 FamilyHealth App. End-to-end encrypted storage.</span>
+            <span className="flex items-center gap-1 text-emerald-300">
+              <Lock className="h-3.5 w-3.5" /> Row-Level Security Protected
+            </span>
+          </div>
+        </div>
+
+        {/* Right Side: Authentication Card */}
+        <div className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-6 sm:p-10 lg:p-12">
+          <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 sm:p-10 rounded-3xl shadow-xl">
+            {/* Active Session State */}
+            {sessionUser ? (
+              <div className="space-y-6 text-center py-4">
+                <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+                  <UserCheck className="h-8 w-8" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Welcome Back!</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    You are currently authenticated as{' '}
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">{sessionUser}</span>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => router.push('/dashboard')}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+                >
+                  <span>Go to Health Dashboard</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {/* Header & Mode Switcher */}
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+                    {mode === 'signin' && 'Sign in to your Vault'}
+                    {mode === 'signup' && 'Create your Health Account'}
+                    {mode === 'forgot' && 'Reset your Password'}
+                    {mode === 'magiclink' && 'Sign in with Magic Link'}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    {mode === 'signin' && 'Enter your email and password to access your family records.'}
+                    {mode === 'signup' && 'Register a new account with email and password to get started.'}
+                    {mode === 'forgot' && 'Enter your email address to receive password recovery instructions.'}
+                    {mode === 'magiclink' && 'Enter your email to receive an instant passwordless login link.'}
+                  </p>
+                </div>
+
+                {/* Primary Mode Tabs (Sign In / Register) */}
+                {mode !== 'forgot' && (
+                  <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => { setMode('signin'); setError(''); setMessage(''); }}
+                      className={`py-2 rounded-lg transition-all ${
+                        mode === 'signin'
+                          ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setMode('signup'); setError(''); setMessage(''); }}
+                      className={`py-2 rounded-lg transition-all ${
+                        mode === 'signup'
+                          ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      Create Account
+                    </button>
+                  </div>
+                )}
+
+                {/* FORM: Sign In */}
+                {mode === 'signin' && (
+                  <form onSubmit={handleSignIn} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="signin-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="signin-email"
+                          type="email"
+                          required
+                          placeholder="pandeyrohan130@gmail.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label htmlFor="signin-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          Password
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => { setMode('forgot'); setError(''); setMessage(''); }}
+                          className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                        >
+                          Forgot password?
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="signin-password"
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          placeholder="Enter your password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                          title={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading || !email || !password}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
+                    >
+                      {loading ? (
+                        <span className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 animate-spin" /> Signing In...
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          Sign In <ArrowRight className="h-4 w-4" />
+                        </span>
+                      )}
+                    </button>
+                  </form>
+                )}
+
+                {/* FORM: Sign Up */}
+                {mode === 'signup' && (
+                  <form onSubmit={handleSignUp} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="signup-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Full Name (Optional)
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="signup-name"
+                          type="text"
+                          placeholder="Your Name"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="signup-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="signup-email"
+                          type="email"
+                          required
+                          placeholder="you@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="signup-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Password (Min. 6 chars)
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="signup-password"
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          placeholder="Create secure password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="signup-confirm-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Confirm Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="signup-confirm-password"
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          placeholder="Re-enter password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading || !email || !password || !confirmPassword}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
+                    >
+                      {loading ? (
+                        <span className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 animate-spin" /> Creating Account...
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          Create Account <ArrowRight className="h-4 w-4" />
+                        </span>
+                      )}
+                    </button>
+                  </form>
+                )}
+
+                {/* FORM: Forgot Password */}
+                {mode === 'forgot' && (
+                  <form onSubmit={handleForgotPassword} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="forgot-email"
+                          type="email"
+                          required
+                          placeholder="Enter your registered email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading || !email}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+                    >
+                      {loading ? (
+                        <span className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 animate-spin" /> Sending Instructions...
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          Send Reset Link <Send className="h-4 w-4" />
+                        </span>
+                      )}
+                    </button>
+
+                    <div className="text-center pt-2">
+                      <button
+                        type="button"
+                        onClick={() => { setMode('signin'); setError(''); setMessage(''); }}
+                        className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                      >
+                        Back to Sign In
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* FORM: Optional Magic Link */}
+                {mode === 'magiclink' && (
+                  <form onSubmit={handleMagicLink} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="magic-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                        <input
+                          id="magic-email"
+                          type="email"
+                          required
+                          placeholder="you@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading || !email}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+                    >
+                      {loading ? (
+                        <span className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 animate-spin" /> Sending Magic Link...
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          Send Magic Link <ArrowRight className="h-4 w-4" />
+                        </span>
+                      )}
+                    </button>
+
+                    <div className="text-center pt-2">
+                      <button
+                        type="button"
+                        onClick={() => { setMode('signin'); setError(''); setMessage(''); }}
+                        className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                      >
+                        Sign in with Password instead
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Notifications & Feedback */}
+                {message && (
+                  <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-xs text-emerald-800 dark:text-emerald-300">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">{message}</p>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
+                    <AlertCircle className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">{error}</p>
+                  </div>
+                )}
+
+                {/* Optional Magic Link Toggle */}
+                {mode === 'signin' && (
+                  <div className="pt-2 text-center border-t border-slate-200 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => { setMode('magiclink'); setError(''); setMessage(''); }}
+                      className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition-colors"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      <span>Prefer passwordless sign in? Use Magic Link</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="pt-2 text-center text-xs text-slate-500 dark:text-slate-400">
+                  <p>Encrypted credentials and Row-Level Security isolation active.</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </main>
+  )
+}

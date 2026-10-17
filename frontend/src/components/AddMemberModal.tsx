@@ -1,0 +1,210 @@
+'use client'
+
+import { useState } from 'react'
+import { UserPlus, X, AlertCircle, RefreshCw } from 'lucide-react'
+import { FamilyMember } from '@/lib/mock-data'
+import { useTranslation } from '@/lib/i18n'
+
+interface AddMemberModalProps {
+  isOpen: boolean
+  onClose: () => void
+  onAddMember: (data: {
+    name: string
+    relation: string
+    dateOfBirth?: string
+    bloodGroup?: FamilyMember['bloodGroup']
+    allergies?: string
+  }) => Promise<void>
+}
+
+export function AddMemberModal({ isOpen, onClose, onAddMember }: AddMemberModalProps) {
+  const { t } = useTranslation()
+  const [name, setName] = useState('')
+  const [relationship, setRelationship] = useState<FamilyMember['relationship']>('Child')
+  const [dateOfBirth, setDateOfBirth] = useState('')
+  const [bloodGroup, setBloodGroup] = useState<FamilyMember['bloodGroup']>('O+')
+  const [allergiesInput, setAllergiesInput] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  if (!isOpen) return null
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name) return
+
+    setIsSubmitting(true)
+    setErrorMessage(null)
+
+    try {
+      await onAddMember({
+        name,
+        relation: relationship,
+        dateOfBirth: dateOfBirth || undefined,
+        bloodGroup,
+        allergies: allergiesInput.trim() || undefined,
+      })
+
+      // Reset & Close on success
+      setName('')
+      setDateOfBirth('')
+      setAllergiesInput('')
+      onClose()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to add family member'
+      setErrorMessage(msg)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+      <div className="w-full max-w-lg rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-2xl">
+        {/* Modal Header */}
+        <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394]">
+              <UserPlus className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-[#123F3A] dark:text-[#EEF4EF] text-base">
+                {t('modal.addMemberTitle', 'Add Family Member')}
+              </h3>
+              <p className="text-xs text-[#697873] dark:text-[#8FA69F]">
+                {t('modal.addMemberSubtitle', 'Add profile to family health sanctuary')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl p-1.5 text-[#697873] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Error Banner */}
+        {errorMessage && (
+          <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-800 dark:text-rose-300 flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* Full Name */}
+          <div>
+            <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
+              {t('modal.fullName', 'Full Name')} *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Maya Sharma"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none"
+            />
+          </div>
+
+          {/* Relationship & Blood Group */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
+                {t('modal.relationship', 'Relationship')} *
+              </label>
+              <select
+                value={relationship}
+                onChange={(e) => setRelationship(e.target.value as FamilyMember['relationship'])}
+                className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none font-medium"
+              >
+                <option value="Self">{t('relationships.self', 'Self')}</option>
+                <option value="Spouse">{t('relationships.spouse', 'Spouse')}</option>
+                <option value="Child">{t('relationships.child', 'Child')}</option>
+                <option value="Parent">{t('relationships.parent', 'Parent')}</option>
+                <option value="Grandparent">{t('relationships.grandparent', 'Grandparent')}</option>
+                <option value="Other">{t('relationships.other', 'Other')}</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
+                {t('modal.bloodGroup', 'Blood Group')}
+              </label>
+              <select
+                value={bloodGroup}
+                onChange={(e) => setBloodGroup(e.target.value as FamilyMember['bloodGroup'])}
+                className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none font-medium"
+              >
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Date of Birth */}
+          <div>
+            <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
+              {t('modal.dob', 'Date of Birth')}
+            </label>
+            <input
+              type="date"
+              value={dateOfBirth}
+              onChange={(e) => setDateOfBirth(e.target.value)}
+              className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none"
+            />
+          </div>
+
+          {/* Known Allergies */}
+          <div>
+            <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
+              Known Medical Allergies
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Penicillin, Peanuts, Sulfa (leave empty if none)"
+              value={allergiesInput}
+              onChange={(e) => setAllergiesInput(e.target.value)}
+              className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none"
+            />
+          </div>
+
+          {/* Modal Actions */}
+          <div className="flex justify-end gap-2.5 border-t border-[#E3EAE5] dark:border-white/10 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="rounded-xl border border-[#E3EAE5] dark:border-white/10 px-4 py-2 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF]"
+            >
+              {t('modal.cancel', 'Cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || !name.trim()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] hover:bg-[#123F3A] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all disabled:opacity-50"
+            >
+              {isSubmitting ? (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  <span>Saving Profile...</span>
+                </>
+              ) : (
+                <span>{t('modal.save', 'Save Member Profile')}</span>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
