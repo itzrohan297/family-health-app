@@ -14,14 +14,21 @@ import subprocess
 import sys
 import os
 import time
-import json
 
 FORBIDDEN_PATTERNS = [".env", ".env.local", ".key", ".pem", "service_role", "users_db.json", ".db", ".sqlite"]
 
 def run_step(cmd, cwd=None, description=""):
     print(f"\n[STEP] {description}...")
     print(f"       Command: {cmd}")
-    res = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True)
+    res = subprocess.run(
+        cmd,
+        cwd=cwd,
+        shell=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace"
+    )
     if res.returncode != 0:
         print(f"\n[FAILED] {description}")
         if res.stdout:
@@ -36,7 +43,7 @@ def main():
     root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     frontend_dir = os.path.join(root_dir, "frontend")
 
-    commit_msg = sys.argv[1] if len(sys.argv) > 1 else "fix(auth): sanitize Supabase project URLs, normalize environment variables, and update production allowlist"
+    commit_msg = sys.argv[1] if len(sys.argv) > 1 else "chore: sync and verify release"
 
     # Step 1: Run Next.js build and TypeScript type check
     ok, stdout, _ = run_step("npm run build", cwd=frontend_dir, description="Frontend Next.js Build & TypeScript Check")
@@ -64,7 +71,7 @@ def main():
                 sys.exit(1)
 
     # Step 4: Stage safe files & commit
-    run_step("git add frontend/src/ scripts/ .gitignore", cwd=root_dir, description="Stage Safe Source Files")
+    run_step("git add frontend/src/ scripts/ package.json .gitignore", cwd=root_dir, description="Stage Safe Source Files")
     run_step(f'git commit -m "{commit_msg}"', cwd=root_dir, description="Commit Changes to Local Branch")
 
     # Step 5: Push to origin/main
@@ -75,16 +82,16 @@ def main():
 
     # Step 6: Check Vercel Deployment Status
     print("\n[STEP] Querying Vercel Deployment Status...")
-    time.sleep(3) # Wait for Vercel webhook trigger
+    time.sleep(3)
     ok, vercel_out, _ = run_step("vercel ls --prod", cwd=root_dir, description="Inspect Vercel Production Deployments")
     if ok:
-        print("\n=== LATEST VERCEL PRODUCTION DEPLOYMENT ===")
+        print("\n=== LATEST VERCEL PRODUCTION DEPLOYMENTS ===")
         lines = vercel_out.splitlines()
         for l in lines[:10]:
             print("  ", l)
 
     print("\n=======================================================")
-    print("✓ VERIFICATION, SYNC, AND DEPLOYMENT PIPELINE COMPLETE")
+    print("[SUCCESS] VERIFICATION, SYNC, AND DEPLOYMENT PIPELINE COMPLETE")
     print("=======================================================\n")
 
 if __name__ == "__main__":
