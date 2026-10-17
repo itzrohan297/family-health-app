@@ -10,9 +10,10 @@ export async function GET(request: Request) {
   const errorParam = searchParams.get('error_description') || searchParams.get('error')
 
   // Resolve external public origin when behind reverse proxies (like Vercel)
-  const forwardedHost = request.headers.get('x-forwarded-host')
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim()
+  const forwardedProto = request.headers.get('x-forwarded-proto') || 'https'
   const isLocal = process.env.NODE_ENV === 'development'
-  const baseUrl = !isLocal && forwardedHost ? `https://${forwardedHost}` : origin
+  const baseUrl = !isLocal && forwardedHost ? `${forwardedProto}://${forwardedHost}` : origin
 
   if (errorParam) {
     console.error('[Auth Callback] Provider error received:', errorParam)

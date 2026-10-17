@@ -111,6 +111,18 @@ function parseAuthError(err: unknown, mode: AuthMode, origin: string): ParsedAut
   }
 }
 
+function isRedirectRejection(msg?: string): boolean {
+  if (!msg) return false
+  const m = msg.toLowerCase()
+  return (
+    m.includes('invalid path') ||
+    m.includes('redirect') ||
+    m.includes('allowlist') ||
+    m.includes('not allowed') ||
+    m.includes('uri')
+  )
+}
+
 function LoginFormContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -295,7 +307,7 @@ function LoginFormContent() {
       })
 
       // Graceful fallback: If Supabase rejects custom emailRedirectTo due to allowlist, retry without it
-      if (authError && authError.message?.toLowerCase().includes('invalid path')) {
+      if (authError && isRedirectRejection(authError.message)) {
         console.warn(
           `[Auth Notice] Custom redirect URL ${emailRedirectTo} rejected by Supabase allowlist. Retrying with project Site URL...`
         )
@@ -385,7 +397,7 @@ function LoginFormContent() {
 
       // Graceful fallback: If Supabase rejects custom redirectTo because it is not in the Redirect URLs allowlist,
       // retry without explicit redirectTo so Supabase uses its default configured Site URL.
-      if (resetError && resetError.message?.toLowerCase().includes('invalid path')) {
+      if (resetError && isRedirectRejection(resetError.message)) {
         console.warn(
           `[Auth Notice] Custom redirect URL ${callbackUrl} rejected by Supabase allowlist. Retrying with project Site URL...`
         )
@@ -448,7 +460,7 @@ function LoginFormContent() {
       })
 
       // Fallback if custom redirect rejected by allowlist
-      if (authError && authError.message?.toLowerCase().includes('invalid path')) {
+      if (authError && isRedirectRejection(authError.message)) {
         console.warn(
           `[Auth Notice] Custom redirect URL ${callbackUrl} rejected by Supabase allowlist. Retrying with project Site URL...`
         )
