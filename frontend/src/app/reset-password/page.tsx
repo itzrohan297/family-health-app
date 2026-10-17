@@ -85,10 +85,13 @@ function ResetPasswordFormContent() {
       )
     } catch (err: unknown) {
       console.error('Password reset failure:', err)
-      const msg =
+      let msg =
         err instanceof Error
           ? err.message
           : 'Unable to update password. Your recovery link may have expired.'
+      if (msg.toLowerCase().includes('rate limit')) {
+        msg = 'Rate limit exceeded. Please wait a few moments before trying again.'
+      }
       setError(msg)
     } finally {
       setLoading(false)

@@ -21,10 +21,95 @@ import {
   KeyRound,
   Send,
   Loader2,
+  Clock,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 type AuthMode = 'signin' | 'signup' | 'forgot' | 'magiclink'
+
+interface ParsedAuthError {
+  text: string
+  isRateLimit: boolean
+  isExistingUser?: boolean
+}
+
+function parseAuthError(err: unknown, mode: AuthMode, origin: string): ParsedAuthError {
+  const anyErr = err as any
+  const rawMsg = (anyErr?.message || (typeof err === 'string' ? err : '')).toLowerCase()
+  const code = (anyErr?.code || anyErr?.error_code || '').toLowerCase()
+  const status = anyErr?.status || anyErr?.statusCode
+
+  // 1. Rate Limit Checks (Supabase free-tier project rate limit: 3-4 emails/hr)
+  if (
+    rawMsg.includes('rate limit') ||
+    rawMsg.includes('over_email_send_rate_limit') ||
+    rawMsg.includes('over_request_rate_limit') ||
+    rawMsg.includes('too many requests') ||
+    code.includes('over_email_send_rate_limit') ||
+    code.includes('over_request_rate_limit') ||
+    status === 429
+  ) {
+    return {
+      text: "Email rate limit reached. Supabase's default email service restricts outbound emails to 3–4 per hour. Please wait a few minutes before trying again. If you already have an account, you can sign in directly with your password.",
+      isRateLimit: true,
+    }
+  }
+
+  // 2. User Already Exists
+  if (
+    rawMsg.includes('already registered') ||
+    rawMsg.includes('user_already_exists') ||
+    rawMsg.includes('already in use') ||
+    code.includes('user_already_exists')
+  ) {
+    return {
+      text: 'An account with this email address already exists. Please sign in with your password, or use "Forgot password?" to reset it.',
+      isRateLimit: false,
+      isExistingUser: true,
+    }
+  }
+
+  // 3. Email Not Confirmed
+  if (rawMsg.includes('email not confirmed') || code.includes('email_not_confirmed')) {
+    return {
+      text: 'Your email address has not been confirmed yet. Supabase requires email verification before first login. Please check your inbox (and spam folder) for the activation link.',
+      isRateLimit: false,
+    }
+  }
+
+  // 4. Invalid Login Credentials
+  if (
+    rawMsg.includes('invalid login credentials') ||
+    rawMsg.includes('invalid_grant') ||
+    code.includes('invalid_credentials')
+  ) {
+    return {
+      text: 'Invalid email or password. Please verify your credentials or click "Forgot password?" to reset your password.',
+      isRateLimit: false,
+    }
+  }
+
+  // 5. Allowlist / Path Mismatch
+  if (rawMsg.includes('redirect_uri_mismatch') || rawMsg.includes('redirect url')) {
+    return {
+      text: `Supabase Redirect Allowlist Notice: Please whitelist "${origin}/**" in your Supabase Dashboard under Authentication -> URL Configuration -> Redirect URLs.`,
+      isRateLimit: false,
+    }
+  }
+
+  // 6. Network / Fetch Failures
+  if (rawMsg.includes('failed to fetch') || rawMsg.includes('fetch failed')) {
+    return {
+      text: 'Unable to reach the authentication service. Please check your internet connection or try again.',
+      isRateLimit: false,
+    }
+  }
+
+  return {
+    text: anyErr?.message || 'An unexpected authentication error occurred. Please try again.',
+    isRateLimit: false,
+  }
+}
 
 function LoginFormContent() {
   const router = useRouter()
@@ -44,6 +129,33 @@ function LoginFormContent() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [sessionUser, setSessionUser] = useState<string | null>(null)
+  const [cooldownSeconds, setCooldownSeconds] = useState(0)
+
+  // Initialize and tick cooldown timer from sessionStorage
+  useEffect(() => {
+    const checkCooldown = () => {
+      if (typeof window === 'undefined') return
+      const expiry = sessionStorage.getItem('auth_email_cooldown_expiry')
+      if (expiry) {
+        const remaining = Math.max(0, Math.ceil((parseInt(expiry, 10) - Date.now()) / 1000))
+        setCooldownSeconds(remaining)
+        if (remaining === 0) {
+          sessionStorage.removeItem('auth_email_cooldown_expiry')
+        }
+      }
+    }
+
+    checkCooldown()
+    const timer = setInterval(checkCooldown, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const startCooldown = (seconds = 60) => {
+    if (typeof window === 'undefined') return
+    const expiry = Date.now() + seconds * 1000
+    sessionStorage.setItem('auth_email_cooldown_expiry', expiry.toString())
+    setCooldownSeconds(seconds)
+  }
 
   // Read error/message from URL params (e.g. from /auth/callback)
   useEffect(() => {
@@ -119,21 +231,11 @@ function LoginFormContent() {
       })
 
       if (authError) {
-        const msg = authError.message || ''
-        if (
-          msg.toLowerCase().includes('invalid login credentials') ||
-          msg.toLowerCase().includes('invalid_grant')
-        ) {
-          setError('Invalid email or password. Please verify your credentials and try again.')
-        } else if (msg.toLowerCase().includes('email not confirmed')) {
-          setError('Your email has not been confirmed yet. Please check your inbox for the activation link.')
-        } else if (
-          msg.toLowerCase().includes('failed to fetch') ||
-          msg.toLowerCase().includes('fetch failed')
-        ) {
-          setError('Unable to reach the authentication service. Please check your network connection.')
-        } else {
-          setError(msg)
+        const origin = typeof window !== 'undefined' ? window.location.origin : ''
+        const parsed = parseAuthError(authError, 'signin', origin)
+        setError(parsed.text)
+        if (parsed.isRateLimit) {
+          startCooldown(60)
         }
       } else if (data.session) {
         setMessage('Signed in successfully! Redirecting to your sanctuary...')
@@ -167,6 +269,11 @@ function LoginFormContent() {
 
     if (password !== confirmPassword) {
       setError('Passwords do not match. Please re-enter.')
+      return
+    }
+
+    if (cooldownSeconds > 0) {
+      setError(`Please wait ${cooldownSeconds} seconds before submitting another registration request.`)
       return
     }
 
@@ -204,26 +311,39 @@ function LoginFormContent() {
         if (!retryResult.error) {
           authError = null
           data = retryResult.data
+        } else {
+          authError = retryResult.error
         }
       }
 
       if (authError) {
-        const msg = authError.message || ''
-        if (
-          msg.toLowerCase().includes('already registered') ||
-          msg.toLowerCase().includes('user_already_exists')
-        ) {
-          setError('An account with this email already exists. Please sign in instead.')
-        } else {
-          setError(msg)
+        const parsed = parseAuthError(authError, 'signup', origin)
+        setError(parsed.text)
+        if (parsed.isRateLimit) {
+          startCooldown(60)
         }
-      } else if (data.session) {
+        if (parsed.isExistingUser) {
+          setMode('signin')
+        }
+        return
+      }
+
+      // Detect if user already exists: when email confirmation is enabled, Supabase returns
+      // data.user with empty identities array (identities: []) to prevent account duplication
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setError('An account with this email address already exists. Please sign in with your password, or use "Forgot password?" to reset it.')
+        setMode('signin')
+        return
+      }
+
+      if (data?.session) {
         setMessage('Account created successfully! Redirecting to your dashboard...')
         router.push(nextDestination())
         router.refresh()
       } else {
+        startCooldown(60)
         setMessage(
-          'Registration initiated! If email confirmation is enabled on your project, please check your inbox to activate your account.'
+          'Registration initiated! If email confirmation is enabled on your project, please check your inbox (and spam folder) to activate your account.'
         )
         setMode('signin')
       }
@@ -247,6 +367,11 @@ function LoginFormContent() {
       return
     }
 
+    if (cooldownSeconds > 0) {
+      setError(`Please wait ${cooldownSeconds} seconds before requesting another password reset link.`)
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -267,19 +392,19 @@ function LoginFormContent() {
         const retryResult = await supabase.auth.resetPasswordForEmail(cleanEmail)
         if (!retryResult.error) {
           resetError = null
+        } else {
+          resetError = retryResult.error
         }
       }
 
       if (resetError) {
-        const msg = resetError.message || 'Unable to process password recovery request.'
-        if (msg.toLowerCase().includes('invalid path')) {
-          setError(
-            `Supabase Redirect Allowlist Notice: Please whitelist "${origin}/**" in your Supabase Dashboard under Authentication -> URL Configuration -> Redirect URLs.`
-          )
-        } else {
-          setError(msg)
+        const parsed = parseAuthError(resetError, 'forgot', origin)
+        setError(parsed.text)
+        if (parsed.isRateLimit) {
+          startCooldown(60)
         }
       } else {
+        startCooldown(60)
         setMessage(
           'Password recovery instructions dispatched! Check your email inbox for the reset link.'
         )
@@ -301,6 +426,11 @@ function LoginFormContent() {
     const cleanEmail = email.trim().toLowerCase()
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Please enter a valid email address.')
+      return
+    }
+
+    if (cooldownSeconds > 0) {
+      setError(`Please wait ${cooldownSeconds} seconds before requesting another magic link.`)
       return
     }
 
@@ -327,19 +457,19 @@ function LoginFormContent() {
         })
         if (!retryResult.error) {
           authError = null
+        } else {
+          authError = retryResult.error
         }
       }
 
       if (authError) {
-        const msg = authError.message || 'Unable to send magic link.'
-        if (msg.toLowerCase().includes('invalid path')) {
-          setError(
-            `Supabase Redirect Allowlist Notice: Please whitelist "${origin}/**" in your Supabase Dashboard under Authentication -> URL Configuration -> Redirect URLs.`
-          )
-        } else {
-          setError(msg)
+        const parsed = parseAuthError(authError, 'magiclink', origin)
+        setError(parsed.text)
+        if (parsed.isRateLimit) {
+          startCooldown(60)
         }
       } else {
+        startCooldown(60)
         setMessage('Magic link generated! Check your email inbox to sign in instantly.')
       }
     } catch (err: unknown) {
@@ -612,12 +742,16 @@ function LoginFormContent() {
 
               <button
                 type="submit"
-                disabled={loading || !email || !password || !confirmPassword}
+                disabled={loading || !email || !password || !confirmPassword || cooldownSeconds > 0}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" /> Creating Account...
+                  </span>
+                ) : cooldownSeconds > 0 ? (
+                  <span className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" /> Please wait {cooldownSeconds}s
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
@@ -654,12 +788,16 @@ function LoginFormContent() {
 
               <button
                 type="submit"
-                disabled={loading || !email}
+                disabled={loading || !email || cooldownSeconds > 0}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" /> Sending Instructions...
+                  </span>
+                ) : cooldownSeconds > 0 ? (
+                  <span className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" /> Resend available in {cooldownSeconds}s
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
@@ -710,12 +848,16 @@ function LoginFormContent() {
 
               <button
                 type="submit"
-                disabled={loading || !email}
+                disabled={loading || !email || cooldownSeconds > 0}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" /> Sending Magic Link...
+                  </span>
+                ) : cooldownSeconds > 0 ? (
+                  <span className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" /> Resend available in {cooldownSeconds}s
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
@@ -749,9 +891,54 @@ function LoginFormContent() {
           )}
 
           {error && (
-            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-start gap-3 text-xs text-rose-800 dark:text-rose-300">
-              <AlertCircle className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
-              <p className="leading-relaxed">{error}</p>
+            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex flex-col gap-2.5 text-xs text-rose-800 dark:text-rose-300">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
+                <p className="leading-relaxed flex-1">{error}</p>
+              </div>
+              {/* Contextual Action: Account already exists */}
+              {error.toLowerCase().includes('already exists') && mode === 'signup' && (
+                <div className="pl-8 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signin')
+                      setError('')
+                      setMessage('')
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                  >
+                    <span>Click here to Sign In with your password &rarr;</span>
+                  </button>
+                </div>
+              )}
+              {/* Contextual Action: Incorrect password */}
+              {error.toLowerCase().includes('forgot password') && mode === 'signin' && (
+                <div className="pl-8 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot')
+                      setError('')
+                      setMessage('')
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                  >
+                    <span>Reset your password now &rarr;</span>
+                  </button>
+                </div>
+              )}
+              {/* Contextual Help: Rate limit notice */}
+              {error.toLowerCase().includes('rate limit') && (
+                <div className="pl-8 pt-1.5 text-[11px] text-slate-600 dark:text-slate-400 border-t border-rose-200/50 dark:border-rose-900/50 space-y-1">
+                  <p>
+                    <strong>Tip:</strong> If you already know your password, you can sign in directly on the <strong>Sign In</strong> tab without waiting for an email.
+                  </p>
+                  <p className="text-[10px] text-slate-500">
+                    Supabase free tier limits built-in email sends to 3–4/hour across the project.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
