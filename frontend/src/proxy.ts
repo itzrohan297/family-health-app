@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { sanitizeSupabaseUrl, sanitizeSupabaseKey } from './lib/supabase-sanitize'
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -12,8 +13,8 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     ''
 
-  const supabaseUrl = rawUrl.trim().replace(/\/+$/, '')
-  const supabaseAnonKey = rawKey.trim()
+  const supabaseUrl = sanitizeSupabaseUrl(rawUrl)
+  const supabaseAnonKey = sanitizeSupabaseKey(rawKey)
 
   // Gracefully proceed if Supabase credentials are not yet configured
   if (!supabaseUrl || !supabaseAnonKey) {

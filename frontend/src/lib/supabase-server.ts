@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { sanitizeSupabaseUrl, sanitizeSupabaseKey } from './supabase-sanitize'
 
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies()
@@ -10,8 +11,8 @@ export async function createSupabaseServerClient() {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     ''
 
-  const supabaseUrl = rawUrl.trim().replace(/\/+$/, '')
-  const supabaseAnonKey = rawKey.trim()
+  const supabaseUrl = sanitizeSupabaseUrl(rawUrl)
+  const supabaseAnonKey = sanitizeSupabaseKey(rawKey)
 
   return createServerClient(
     supabaseUrl || 'http://localhost:8080',

@@ -1,4 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr'
+import { sanitizeSupabaseUrl, sanitizeSupabaseKey } from './supabase-sanitize'
 
 const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const rawKey =
@@ -6,8 +7,8 @@ const rawKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   ''
 
-export const supabaseUrl = rawUrl.trim().replace(/\/+$/, '')
-export const supabaseAnonKey = rawKey.trim()
+export const supabaseUrl = sanitizeSupabaseUrl(rawUrl)
+export const supabaseAnonKey = sanitizeSupabaseKey(rawKey)
 
 if (!supabaseUrl || !supabaseAnonKey) {
   if (typeof window !== 'undefined') {

@@ -176,7 +176,7 @@ function LoginFormContent() {
       const origin = typeof window !== 'undefined' ? window.location.origin : ''
       const emailRedirectTo = origin ? `${origin}/auth/callback?next=/dashboard` : undefined
 
-      const { data, error: authError } = await supabase.auth.signUp({
+      let { data, error: authError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
         options: {
@@ -186,6 +186,26 @@ function LoginFormContent() {
           },
         },
       })
+
+      // Graceful fallback: If Supabase rejects custom emailRedirectTo due to allowlist, retry without it
+      if (authError && authError.message?.toLowerCase().includes('invalid path')) {
+        console.warn(
+          `[Auth Notice] Custom redirect URL ${emailRedirectTo} rejected by Supabase allowlist. Retrying with project Site URL...`
+        )
+        const retryResult = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            data: {
+              full_name: fullName.trim() || undefined,
+            },
+          },
+        })
+        if (!retryResult.error) {
+          authError = null
+          data = retryResult.data
+        }
+      }
 
       if (authError) {
         const msg = authError.message || ''
