@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
+import type { EmailOtpType } from '@supabase/supabase-js'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -28,7 +29,20 @@ export async function GET(request: Request) {
 
       if (!error) {
         // Successfully exchanged code for session cookie
-        const destination = next.startsWith('/') ? next : `/${next}`
+        let safeNext = next
+        if (safeNext.startsWith('http://') || safeNext.startsWith('https://')) {
+          try {
+            const parsed = new URL(safeNext)
+            if (parsed.origin === baseUrl) {
+              safeNext = parsed.pathname + parsed.search
+            } else {
+              safeNext = '/dashboard'
+            }
+          } catch {
+            safeNext = '/dashboard'
+          }
+        }
+        const destination = safeNext.startsWith('/') ? safeNext : `/${safeNext}`
         return NextResponse.redirect(`${baseUrl}${destination}`)
       }
 
@@ -50,7 +64,7 @@ export async function GET(request: Request) {
       const supabase = await createSupabaseServerClient()
       const { error } = await supabase.auth.verifyOtp({
         token_hash: tokenHash,
-        type: type as any,
+        type: type as EmailOtpType,
       })
 
       if (!error) {

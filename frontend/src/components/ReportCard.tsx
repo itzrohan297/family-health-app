@@ -18,6 +18,11 @@ import {
 import { useTranslation } from '@/lib/i18n'
 import { getSignedReportUrl } from '@/lib/services/reports'
 
+interface AiSummaryData {
+  summary?: string
+  ai_explanation?: string
+}
+
 interface ReportCardProps {
   report: MedicalReport
   onView?: (report: MedicalReport) => void
@@ -132,7 +137,9 @@ export function ReportCard({ report, onView }: ReportCardProps) {
             <p className="line-clamp-2 italic text-[#697873] dark:text-[#8FA69F]">
               {typeof report.aiSummary === 'string'
                 ? report.aiSummary
-                : (report.aiSummary as any)?.summary || (report.aiSummary as any)?.ai_explanation || ''}
+                : (report.aiSummary as unknown as AiSummaryData)?.summary ||
+                  (report.aiSummary as unknown as AiSummaryData)?.ai_explanation ||
+                  ''}
             </p>
           </div>
         )}

@@ -33,11 +33,42 @@ interface ParsedAuthError {
   isExistingUser?: boolean
 }
 
+function GoogleIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
+    </svg>
+  )
+}
+
+interface AuthErrorShape {
+  message?: string
+  code?: string
+  error_code?: string
+  status?: number
+  statusCode?: number
+}
+
 function parseAuthError(err: unknown, mode: AuthMode, origin: string): ParsedAuthError {
-  const anyErr = err as any
-  const rawMsg = (anyErr?.message || (typeof err === 'string' ? err : '')).toLowerCase()
-  const code = (anyErr?.code || anyErr?.error_code || '').toLowerCase()
-  const status = anyErr?.status || anyErr?.statusCode
+  const authErr = err as AuthErrorShape | null | undefined
+  const rawMsg = (authErr?.message || (typeof err === 'string' ? err : '')).toLowerCase()
+  const code = (authErr?.code || authErr?.error_code || '').toLowerCase()
+  const status = authErr?.status || authErr?.statusCode
 
   // 1. Rate Limit Checks (Supabase free-tier project rate limit: 3-4 emails/hr)
   if (
@@ -97,6 +128,26 @@ function parseAuthError(err: unknown, mode: AuthMode, origin: string): ParsedAut
     }
   }
 
+  // 5b. OAuth / Google Provider Specific Errors
+  if (rawMsg.includes('unsupported provider') || rawMsg.includes('provider is not enabled')) {
+    return {
+      text: 'Google Sign-In is not enabled on this Supabase project. Please verify that Google provider is enabled in the Supabase Dashboard under Authentication -> Providers -> Google.',
+      isRateLimit: false,
+    }
+  }
+
+  if (
+    rawMsg.includes('access_denied') ||
+    rawMsg.includes('user cancelled') ||
+    rawMsg.includes('canceled') ||
+    rawMsg.includes('cancelled')
+  ) {
+    return {
+      text: 'Google Sign-In was cancelled or access was denied.',
+      isRateLimit: false,
+    }
+  }
+
   // 6. Network / Fetch Failures
   if (rawMsg.includes('failed to fetch') || rawMsg.includes('fetch failed')) {
     return {
@@ -106,7 +157,7 @@ function parseAuthError(err: unknown, mode: AuthMode, origin: string): ParsedAut
   }
 
   return {
-    text: anyErr?.message || 'An unexpected authentication error occurred. Please try again.',
+    text: authErr?.message || 'An unexpected authentication error occurred. Please try again.',
     isRateLimit: false,
   }
 }
@@ -138,6 +189,7 @@ function LoginFormContent() {
 
   // Status & states
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [sessionUser, setSessionUser] = useState<string | null>(null)
@@ -173,11 +225,16 @@ function LoginFormContent() {
   useEffect(() => {
     const errorParam = searchParams.get('error')
     const messageParam = searchParams.get('message')
-    if (errorParam) {
-      setError(decodeURIComponent(errorParam))
-    }
-    if (messageParam) {
-      setMessage(decodeURIComponent(messageParam))
+    if (errorParam || messageParam) {
+      const timer = setTimeout(() => {
+        if (errorParam) {
+          setError(decodeURIComponent(errorParam))
+        }
+        if (messageParam) {
+          setMessage(decodeURIComponent(messageParam))
+        }
+      }, 0)
+      return () => clearTimeout(timer)
     }
   }, [searchParams])
 
@@ -215,6 +272,54 @@ function LoginFormContent() {
   const nextDestination = () => {
     const next = searchParams.get('next')
     return next && next.startsWith('/') ? next : '/dashboard'
+  }
+
+  // 0. Sign In with Google OAuth (1-Click Medical Access)
+  const handleGoogleSignIn = async () => {
+    setError('')
+    setMessage('')
+    setGoogleLoading(true)
+
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const nextDest = nextDestination()
+      const callbackUrl = origin ? `${origin}/auth/callback?next=${encodeURIComponent(nextDest)}` : undefined
+
+      let { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: callbackUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
+        },
+      })
+
+      // Graceful fallback if custom redirect is rejected by Supabase allowlist
+      if (authError && isRedirectRejection(authError.message)) {
+        console.warn(
+          `[Auth Notice] Custom redirect URL ${callbackUrl} rejected by Supabase allowlist. Retrying with project Site URL...`
+        )
+        const retryResult = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+        })
+        if (retryResult.error) {
+          authError = retryResult.error
+        } else {
+          authError = null
+        }
+      }
+
+      if (authError) {
+        throw authError
+      }
+    } catch (err: unknown) {
+      console.error('[Auth Error] Google sign-in failed:', err)
+      const parsed = parseAuthError(err, mode, typeof window !== 'undefined' ? window.location.origin : '')
+      setError(parsed.text)
+      setGoogleLoading(false)
+    }
   }
 
   // 1. Sign In with Email & Password (Primary Recommended Flow)
@@ -572,6 +677,38 @@ function LoginFormContent() {
               >
                 Create Account
               </button>
+            </div>
+          )}
+
+          {/* Google One-Click Sign-In (Available for both Sign In and Sign Up) */}
+          {(mode === 'signin' || mode === 'signup') && (
+            <div className="space-y-4 pt-1">
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={loading || googleLoading}
+                className="w-full inline-flex items-center justify-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold py-3 px-4 shadow-sm hover:shadow transition-all text-sm disabled:opacity-50 cursor-pointer"
+              >
+                {googleLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                ) : (
+                  <GoogleIcon className="h-4 w-4 shrink-0" />
+                )}
+                <span>
+                  {googleLoading
+                    ? 'Connecting to Google...'
+                    : mode === 'signup'
+                    ? 'Sign up with Google'
+                    : 'Sign in with Google'}
+                </span>
+              </button>
+
+              <div className="relative flex items-center justify-center">
+                <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
+                <span className="bg-white dark:bg-slate-900 px-3 text-[11px] uppercase tracking-wider text-slate-400 font-medium absolute">
+                  or continue with email
+                </span>
+              </div>
             </div>
           )}
 
