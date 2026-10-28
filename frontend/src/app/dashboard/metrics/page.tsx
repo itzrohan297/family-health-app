@@ -15,6 +15,7 @@ import {
   BarChart3,
   TrendingUp,
   ArrowLeft,
+  Plus,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -27,6 +28,7 @@ import {
 } from 'recharts'
 import { supabase } from '@/lib/supabase'
 import { DashboardHeader } from '@/components/DashboardHeader'
+import { LogVitalModal } from '@/components/LogVitalModal'
 import { fetchFamilyMembers } from '@/lib/services/family-members'
 import { FamilyMember } from '@/lib/mock-data'
 import {
@@ -45,6 +47,27 @@ export default function HealthMetricsPage() {
 
   const [trendSummary, setTrendSummary] = useState<MetricTrendSummary | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [isLogModalOpen, setIsLogModalOpen] = useState<boolean>(false)
+
+  const reloadMetrics = (memberId: string) => {
+    if (!memberId) return
+    setIsLoading(true)
+    fetchAvailableMetricNames(memberId)
+      .then((names) => {
+        setAvailableMetrics(names)
+        if (names.length > 0) {
+          setSelectedMetricName((prev) => (names.includes(prev) ? prev : names[0]))
+        } else {
+          setSelectedMetricName('')
+          setTrendSummary(null)
+          setIsLoading(false)
+        }
+      })
+      .catch((err) => {
+        console.error('Error fetching metrics:', err)
+        setIsLoading(false)
+      })
+  }
 
   // Load user & family members
   useEffect(() => {
@@ -205,6 +228,16 @@ export default function HealthMetricsPage() {
                 </select>
               </div>
             )}
+
+            {/* Log Vital Button */}
+            <button
+              type="button"
+              onClick={() => setIsLogModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-2xl bg-[#237C70] hover:bg-[#1b6258] text-white shadow-sm transition-colors shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Log Vital</span>
+            </button>
           </div>
         </div>
 
@@ -469,6 +502,14 @@ export default function HealthMetricsPage() {
         </div>
       ) : null}
       </main>
+
+      <LogVitalModal
+        isOpen={isLogModalOpen}
+        onClose={() => setIsLogModalOpen(false)}
+        members={members}
+        defaultMemberId={selectedMemberId}
+        onVitalLogged={() => reloadMetrics(selectedMemberId)}
+      />
     </div>
   )
 }

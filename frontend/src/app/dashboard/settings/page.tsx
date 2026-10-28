@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import {
   MessageSquare,
   Smartphone,
@@ -12,9 +13,12 @@ import {
   Copy,
   Check,
   Lock,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react'
 
 import { DashboardHeader } from '@/components/DashboardHeader'
+import { WhatsAppSimulator } from '@/components/WhatsAppSimulator'
 import { supabase } from '@/lib/supabase'
 import {
   fetchWhatsAppStatus,
@@ -40,6 +44,7 @@ export default function SettingsPage() {
 
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
+  const [showMockChat, setShowMockChat] = useState(false)
 
   useEffect(() => {
     async function loadData() {
@@ -197,6 +202,47 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
+
+          {/* Sandbox & Simulator Navigation Banner */}
+          <div className="bg-[#FAF9F6] dark:bg-[#0D1C1A] border border-[#E3EAE5] dark:border-white/10 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold">
+                <MessageSquare className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  Interactive Mock WhatsApp Sandbox (₹0 Meta-Free)
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Test simulated message parsing, document uploads, and commands
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowMockChat((prev) => !prev)}
+                className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-1.5"
+              >
+                <span>{showMockChat ? 'Hide Inline Chat' : 'Test Inline Chat'}</span>
+                {showMockChat ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+              <Link
+                href="/dashboard/settings/integrations/whatsapp"
+                className="px-3.5 py-1.5 rounded-xl bg-[#008069] text-white text-xs font-semibold hover:bg-[#006e5a] transition-colors shadow-sm inline-flex items-center gap-1.5"
+              >
+                <span>Dedicated Sandbox</span>
+                &rarr;
+              </Link>
+            </div>
+          </div>
+
+          {/* Inline WhatsApp Simulator Drawer */}
+          {showMockChat && (
+            <div className="border border-[#E3EAE5] dark:border-white/10 rounded-3xl overflow-hidden shadow-lg animate-in fade-in duration-150">
+              <WhatsAppSimulator connectedPhone={waStatus?.phone_number} />
+            </div>
+          )}
 
           {/* Connected State Content */}
           {waStatus?.connected ? (

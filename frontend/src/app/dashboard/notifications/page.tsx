@@ -9,9 +9,11 @@ import {
   FileText,
   AlertTriangle,
   CheckCircle2,
-  Trash2,
   Filter,
   Sparkles,
+  Pill,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react'
 import { DashboardHeader } from '@/components/DashboardHeader'
 import { supabase } from '@/lib/supabase'
@@ -29,47 +31,140 @@ interface NotificationItem {
 export default function NotificationsPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'clinical' | 'security'>('all')
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
 
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: 'notif-1',
-      title: 'Private Health Vault Active',
-      message: 'AES-256 encryption and Supabase Row-Level Security guard all family health records.',
-      type: 'security',
-      timestamp: 'Today, 10:30 AM',
-      read: false,
-      actionUrl: '/dashboard/settings',
-    },
-    {
-      id: 'notif-2',
-      title: 'Clinical OCR Pipeline Online',
-      message: 'Local Ollama & Vision models ready for high-fidelity medical entity extraction.',
-      type: 'clinical',
-      timestamp: 'Today, 09:15 AM',
-      read: false,
-      actionUrl: '/dashboard/assistant',
-    },
-    {
-      id: 'notif-3',
-      title: 'Authenticated Session Verified',
-      message: 'Secure session persistence active with automatic token refresh.',
-      type: 'system',
-      timestamp: 'Yesterday',
-      read: true,
-      actionUrl: '/dashboard/profile',
-    },
-  ])
-
-  useEffect(() => {
-    async function loadUser() {
+  async function loadRealNotifications() {
+    setIsLoading(true)
+    try {
       const {
         data: { user },
       } = await supabase.auth.getUser()
-      if (user) {
-        setUserEmail(user.email || null)
+
+      if (!user) {
+        setNotifications([])
+        setIsLoading(false)
+        return
       }
+
+      setUserEmail(user.email || null)
+
+      const realNotifs: NotificationItem[] = []
+
+      // 1. Account security verification notification
+      realNotifs.push({
+        id: `sec-auth-${user.id.slice(0, 8)}`,
+        title: 'Authenticated Session Active',
+        message: `Signed in as ${user.email}. Private health vault is secured with Supabase Row-Level Security.`,
+        type: 'security',
+        timestamp: 'Active Now',
+        read: true,
+        actionUrl: '/dashboard/profile',
+      })
+
+      // 2. Query recent health reports
+      try {
+        const { data: reports } = await supabase
+          .from('health_reports')
+          .select('id, file_name, report_title, processing_status, ocr_status, created_at')
+          .order('created_at', { ascending: false })
+          .limit(5)
+
+        if (reports && reports.length > 0) {
+          reports.forEach((rep) => {
+            const dateStr = rep.created_at ? new Date(rep.created_at).toLocaleDateString() : 'Recent'
+            const title = rep.report_title || rep.file_name || 'Medical Document'
+
+            if (rep.processing_status === 'processing' || rep.ocr_status === 'pending') {
+              realNotifs.push({
+                id: `rep-proc-${rep.id}`,
+                title: 'Document Analysis In Progress',
+                message: `"${title}" has been uploaded and queued for clinical OCR and lab extraction.`,
+                type: 'clinical',
+                timestamp: dateStr,
+                read: false,
+                actionUrl: `/dashboard/documents`,
+              })
+            } else {
+              realNotifs.push({
+                id: `rep-done-${rep.id}`,
+                title: 'Medical Report Available',
+                message: `"${title}" is securely encrypted in your vault and available for review.`,
+                type: 'clinical',
+                timestamp: dateStr,
+                read: true,
+                actionUrl: `/dashboard/documents`,
+              })
+            }
+          })
+        }
+      } catch (err) {
+        console.warn('Could not query health_reports for notifications:', err)
+      }
+
+      // 3. Query active medicines
+      try {
+        const { data: meds } = await supabase
+          .from('current_medicines')
+          .select('id, medicine_name, dosage, is_active, created_at')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+          .limit(4)
+
+        if (meds && meds.length > 0) {
+          meds.forEach((m) => {
+            const dateStr = m.created_at ? new Date(m.created_at).toLocaleDateString() : 'Active'
+            realNotifs.push({
+              id: `med-${m.id}`,
+              title: `Active Medication: ${m.medicine_name}`,
+              message: `Dosage: ${m.dosage || 'Standard'}. Scheduled in your family medicine list.`,
+              type: 'clinical',
+              timestamp: dateStr,
+              read: true,
+              actionUrl: `/dashboard/medicines`,
+            })
+          })
+        }
+      } catch (err) {
+        console.warn('Could not query current_medicines for notifications:', err)
+      }
+
+      // 4. Query drug interaction checks
+      try {
+        const { data: interactions } = await supabase
+          .from('drug_interaction_checks')
+          .select('id, medicine_a_name, medicine_b_name, interaction_found, checked_at')
+          .eq('interaction_found', true)
+          .limit(3)
+
+        if (interactions && interactions.length > 0) {
+          interactions.forEach((item) => {
+            const dateStr = item.checked_at ? new Date(item.checked_at).toLocaleDateString() : 'Recent'
+            realNotifs.push({
+              id: `drug-warn-${item.id}`,
+              title: 'Clinical Drug Interaction Detected',
+              message: `Interaction recorded between ${item.medicine_a_name} and ${item.medicine_b_name}. Review safety evidence with your physician.`,
+              type: 'clinical',
+              timestamp: dateStr,
+              read: false,
+              actionUrl: `/dashboard/medicines`,
+            })
+          })
+        }
+      } catch (err) {
+        console.warn('Could not query drug_interaction_checks for notifications:', err)
+      }
+
+      setNotifications(realNotifs)
+    } catch (err) {
+      console.error('Error loading notifications:', err)
+    } finally {
+      setIsLoading(false)
     }
-    loadUser()
+  }
+
+  useEffect(() => {
+    loadRealNotifications()
   }, [])
 
   const filtered = notifications.filter((n) => {
@@ -107,11 +202,20 @@ export default function NotificationsPage() {
               Notifications &amp; Alerts
             </h1>
             <p className="text-xs sm:text-sm text-[#697873] dark:text-[#8FA69F]">
-              Review automated clinical document alerts, vault security updates, and family health events.
+              Review live clinical document status, medication reminders, and health vault security events.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadRealNotifications}
+              disabled={isLoading}
+              className="rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-3 py-1.5 text-xs font-semibold text-[#697873] hover:text-[#123F3A] transition-colors shadow-sm inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
             <button
               type="button"
               onClick={markAllRead}
@@ -148,7 +252,12 @@ export default function NotificationsPage() {
         </div>
 
         {/* Notifications List */}
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-sm space-y-3">
+            <Loader2 className="h-6 w-6 text-[#237C70] animate-spin mx-auto" />
+            <p className="text-xs text-[#697873] dark:text-[#8FA69F]">Checking health vault for updates...</p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-sm space-y-3">
             <div className="h-12 w-12 rounded-2xl bg-[#EEF4EF] dark:bg-[#16332E] text-[#237C70] flex items-center justify-center mx-auto">
               <Bell className="h-6 w-6" />

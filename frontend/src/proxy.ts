@@ -59,11 +59,12 @@ export async function proxy(request: NextRequest) {
 
   // 2. Already-authenticated users visiting /login are redirected to dashboard to prevent re-login loops
   if (user && isLoginRoute) {
-    const nextParam = request.nextUrl.searchParams.get('next')
-    const destination = nextParam && nextParam.startsWith('/') ? nextParam : '/dashboard'
+    const nextParam = request.nextUrl.searchParams.get('next') || request.nextUrl.searchParams.get('redirect')
+    const destination = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/dashboard'
     const url = request.nextUrl.clone()
     url.pathname = destination
     url.searchParams.delete('next')
+    url.searchParams.delete('redirect')
     return NextResponse.redirect(url)
   }
 

@@ -17,12 +17,15 @@ import {
 import { fetchFamilyMembers } from '@/lib/services/family-members'
 import { FamilyMember } from '@/lib/mock-data'
 import { scanMedicinePhoto, createManualMedicine, MedicineScanResponse } from '@/lib/services/medicines'
+import { DashboardHeader } from '@/components/DashboardHeader'
+import { supabase } from '@/lib/supabase'
 
 function MedicineScannerContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialMemberId = searchParams?.get('memberId') || ''
 
+  const [userEmail, setUserEmail] = useState<string | null>(null)
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [selectedMemberId, setSelectedMemberId] = useState<string>(initialMemberId)
 
@@ -46,6 +49,11 @@ function MedicineScannerContent() {
 
   useEffect(() => {
     let isMounted = true
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (isMounted && user) {
+        setUserEmail(user.email || null)
+      }
+    })
     fetchFamilyMembers().then((data) => {
       if (isMounted) {
         setMembers(data)
@@ -147,7 +155,9 @@ function MedicineScannerContent() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] flex flex-col text-[#263633] dark:text-[#EEF4EF] font-sans">
+      <DashboardHeader userEmail={userEmail} />
+      <main className="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
@@ -418,6 +428,7 @@ function MedicineScannerContent() {
           </div>
         </div>
       )}
+      </main>
     </div>
   )
 }

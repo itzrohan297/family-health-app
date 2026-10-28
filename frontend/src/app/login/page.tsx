@@ -270,8 +270,8 @@ function LoginFormContent() {
   }, [])
 
   const nextDestination = () => {
-    const next = searchParams.get('next')
-    return next && next.startsWith('/') ? next : '/dashboard'
+    const next = searchParams.get('next') || searchParams.get('redirect')
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard'
   }
 
   // 0. Sign In with Google OAuth (1-Click Medical Access)
