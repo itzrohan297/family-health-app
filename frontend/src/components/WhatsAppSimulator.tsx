@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
 import {
   MessageSquare,
   Send,
@@ -9,15 +8,8 @@ import {
   Check,
   CheckCheck,
   FileText,
-  Clock,
-  Sparkles,
-  ShieldCheck,
   Upload,
-  User,
   AlertCircle,
-  HelpCircle,
-  ExternalLink,
-  Phone,
   RefreshCw,
   X,
 } from 'lucide-react'
@@ -41,13 +33,11 @@ export interface WhatsAppMessage {
 interface WhatsAppSimulatorProps {
   className?: string
   connectedPhone?: string | null
-  onLinkRequested?: () => void
 }
 
 export function WhatsAppSimulator({
   className = '',
   connectedPhone,
-  onLinkRequested,
 }: WhatsAppSimulatorProps) {
   const [messages, setMessages] = useState<WhatsAppMessage[]>([
     {

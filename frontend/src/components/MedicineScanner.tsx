@@ -4,7 +4,6 @@ import React, { useState, useRef } from 'react'
 import {
   Camera,
   Upload,
-  RefreshCw,
   AlertTriangle,
   CheckCircle2,
   Sparkles,

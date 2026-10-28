@@ -6,7 +6,6 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
-  Calendar,
   HeartPulse,
   Scale,
   Thermometer,

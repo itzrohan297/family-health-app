@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createSupabaseServerClient } from '@/lib/supabase-server'
+import { createSupabaseRouteClient } from '@/lib/supabase-server'
 import type { EmailOtpType } from '@supabase/supabase-js'
 
 export async function GET(request: Request) {
@@ -21,29 +21,35 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${baseUrl}/login?error=${encodeURIComponent(errorParam)}`)
   }
 
-  // 1. PKCE Authorization Code Exchange (Default for Magic Link, Password Reset, and Email Confirmations)
+  // Sanitize next destination to prevent open-redirect vulnerabilities
+  let safeNext = next
+  if (safeNext.startsWith('http://') || safeNext.startsWith('https://')) {
+    try {
+      const parsed = new URL(safeNext)
+      if (parsed.origin === baseUrl) {
+        safeNext = parsed.pathname + parsed.search
+      } else {
+        safeNext = '/dashboard'
+      }
+    } catch {
+      safeNext = '/dashboard'
+    }
+  }
+  if (safeNext.startsWith('//')) {
+    safeNext = '/dashboard'
+  }
+  const destination = safeNext.startsWith('/') ? safeNext : `/${safeNext}`
+
+  // 1. PKCE Authorization Code Exchange (Default for Magic Link, Password Reset, Google OAuth, and Email Confirmations)
   if (code) {
     try {
-      const supabase = await createSupabaseServerClient()
+      const redirectResponse = NextResponse.redirect(`${baseUrl}${destination}`)
+      const supabase = await createSupabaseRouteClient(redirectResponse)
       const { error } = await supabase.auth.exchangeCodeForSession(code)
 
       if (!error) {
-        // Successfully exchanged code for session cookie
-        let safeNext = next
-        if (safeNext.startsWith('http://') || safeNext.startsWith('https://')) {
-          try {
-            const parsed = new URL(safeNext)
-            if (parsed.origin === baseUrl) {
-              safeNext = parsed.pathname + parsed.search
-            } else {
-              safeNext = '/dashboard'
-            }
-          } catch {
-            safeNext = '/dashboard'
-          }
-        }
-        const destination = safeNext.startsWith('/') ? safeNext : `/${safeNext}`
-        return NextResponse.redirect(`${baseUrl}${destination}`)
+        // Successfully exchanged code for session cookie; cookies are explicitly attached to redirectResponse
+        return redirectResponse
       }
 
       console.error('[Auth Callback] Code exchange error:', error)
@@ -61,15 +67,15 @@ export async function GET(request: Request) {
   // 2. Token Hash Verification (Supported for token_hash auth links)
   if (tokenHash && type) {
     try {
-      const supabase = await createSupabaseServerClient()
+      const redirectResponse = NextResponse.redirect(`${baseUrl}${destination}`)
+      const supabase = await createSupabaseRouteClient(redirectResponse)
       const { error } = await supabase.auth.verifyOtp({
         token_hash: tokenHash,
         type: type as EmailOtpType,
       })
 
       if (!error) {
-        const destination = next.startsWith('/') ? next : `/${next}`
-        return NextResponse.redirect(`${baseUrl}${destination}`)
+        return redirectResponse
       }
 
       console.error('[Auth Callback] OTP verification error:', error)

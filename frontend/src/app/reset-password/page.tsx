@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, Suspense } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useState, useEffect, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   Lock,
@@ -10,14 +10,12 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  Sparkles,
   Loader2,
   KeyRound,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 function ResetPasswordFormContent() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const token = searchParams.get('token')
 
@@ -27,6 +25,23 @@ function ResetPasswordFormContent() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    let isMounted = true
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (isMounted && !session?.user && !token) {
+        setSessionNotice(
+          'Please ensure you clicked the recovery link from your email. Without an active recovery session, password updates will not succeed.'
+        )
+      }
+    }
+    checkSession()
+    return () => {
+      isMounted = false
+    }
+  }, [token])
 
   const handleResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -111,6 +126,13 @@ function ResetPasswordFormContent() {
           Create a new, secure password for your Family Health account.
         </p>
       </div>
+
+      {sessionNotice && !error && !success && (
+        <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-300">
+          <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">{sessionNotice}</p>
+        </div>
+      )}
 
       {success ? (
         <div className="space-y-6 text-center py-4">

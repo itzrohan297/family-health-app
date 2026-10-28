@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import {
   HeartPulse,
   ShieldCheck,
@@ -17,7 +16,6 @@ import {
   Activity,
   UserCheck,
   AlertCircle,
-  Sparkles,
   KeyRound,
   Send,
   Loader2,
@@ -115,7 +113,7 @@ function parseAuthError(err: unknown, mode: AuthMode, origin: string): ParsedAut
     code.includes('invalid_credentials')
   ) {
     return {
-      text: 'Invalid email or password. Please verify your credentials or click "Forgot password?" to reset your password.',
+      text: 'Invalid email or password. If you registered recently, please confirm your email first by clicking the activation link sent to your inbox. You can also click "Forgot password?" to reset it.',
       isRateLimit: false,
     }
   }
@@ -238,6 +236,11 @@ function LoginFormContent() {
     }
   }, [searchParams])
 
+  const nextDestination = useCallback(() => {
+    const next = searchParams.get('next') || searchParams.get('redirect')
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard'
+  }, [searchParams])
+
   // Check active session on mount
   useEffect(() => {
     let ignore = false
@@ -258,6 +261,8 @@ function LoginFormContent() {
       if (ignore) return
       if (event === 'SIGNED_IN' && session?.user) {
         setSessionUser(session.user.email || 'Authenticated User')
+        router.push(nextDestination())
+        router.refresh()
       } else if (event === 'SIGNED_OUT') {
         setSessionUser(null)
       }
@@ -267,12 +272,7 @@ function LoginFormContent() {
       ignore = true
       subscription.unsubscribe()
     }
-  }, [])
-
-  const nextDestination = () => {
-    const next = searchParams.get('next') || searchParams.get('redirect')
-    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard'
-  }
+  }, [nextDestination, router])
 
   // 0. Sign In with Google OAuth (1-Click Medical Access)
   const handleGoogleSignIn = async () => {
