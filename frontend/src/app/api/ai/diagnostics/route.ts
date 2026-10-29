@@ -116,7 +116,7 @@ async function runDiagnostics() {
     is_cloud: false,
     configured: true,
     capabilities: { text: true, structured_output: true, vision: true },
-    detail: '₹0-budget in-browser optical recognition + 70+ Indian pharmaceutical monographs',
+    detail: '₹0-budget in-browser optical recognition + 150+ Indian pharmaceutical monographs & CDSCO formulary',
     latency_ms: 1,
   })
 

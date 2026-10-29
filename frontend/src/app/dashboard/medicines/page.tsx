@@ -22,6 +22,7 @@ import {
   ToggleRight,
   History as HistoryIcon,
   Filter,
+  Camera,
 } from 'lucide-react'
 import { useTranslation } from '@/lib/i18n'
 import { fetchFamilyMembers } from '@/lib/services/family-members'
@@ -351,6 +352,14 @@ export default function MedicinesPage() {
               ))}
             </select>
           </div>
+
+          <Link
+            href={selectedMemberId ? `/dashboard/medicines/scanner?memberId=${selectedMemberId}` : '/dashboard/medicines/scanner'}
+            className="flex items-center space-x-2 px-4 py-2 bg-[#237C70] hover:bg-[#123F3A] text-white font-medium text-sm rounded-xl transition shadow-sm"
+          >
+            <Camera className="w-4 h-4" />
+            <span>Scan Medicine</span>
+          </Link>
 
           <button
             onClick={() => setIsAddModalOpen(true)}

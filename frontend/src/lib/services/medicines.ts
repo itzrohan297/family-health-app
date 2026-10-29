@@ -436,6 +436,7 @@ export interface MedicineScanResponse {
   provider_used: string
   is_fallback: boolean
   candidate: MedicineScanCandidate
+  suggestions?: MedicineScanCandidate[]
   uncertain_fields: string[]
   source_text: string
   disclaimer: string
@@ -443,11 +444,9 @@ export interface MedicineScanResponse {
 
 export async function scanMedicinePhoto(file: File, memberId?: string): Promise<MedicineScanResponse> {
   const { data: { session } } = await supabase.auth.getSession()
-  if (!session) {
-    throw new Error('User not authenticated')
-  }
+  const token = session?.access_token || ''
 
-  // 1. Attempt backend API first if running
+  // 1. Attempt Next.js native App Router serverless scan endpoint first (Works on Vercel & local)
   try {
     const formData = new FormData()
     formData.append('file', file)
@@ -455,22 +454,53 @@ export async function scanMedicinePhoto(file: File, memberId?: string): Promise<
       formData.append('member_id', memberId)
     }
 
-    const res = await fetch(`${API_BASE_URL}/api/medicines/scan`, {
+    const headers: Record<string, string> = {}
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+
+    const res = await fetch('/api/medicines/scan', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${session.access_token}`
-      },
-      body: formData
+      headers,
+      body: formData,
     })
 
     if (res.ok) {
       const data = await res.json()
-      if (data && data.success) {
+      if (data && (data.success || data.candidate || data.suggestions)) {
         return data
       }
     }
+  } catch (nextApiErr) {
+    console.warn('[Medicine Scan] Next.js native endpoint unavailable, trying fallback:', nextApiErr)
+  }
+
+  // 2. Attempt FastAPI backend if running on custom port
+  try {
+    if (token && API_BASE_URL && !API_BASE_URL.includes('localhost:8080')) {
+      const formData = new FormData()
+      formData.append('file', file)
+      if (memberId) {
+        formData.append('member_id', memberId)
+      }
+
+      const res = await fetch(`${API_BASE_URL}/api/medicines/scan`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        if (data && data.success) {
+          return data
+        }
+      }
+    }
   } catch (backendErr) {
-    console.warn('[Medicine Scan] Backend API unavailable, initiating in-browser client OCR fallback:', backendErr)
+    console.warn('[Medicine Scan] FastAPI backend unreachable:', backendErr)
   }
 
   // 2. Client-side Tesseract OCR Fallback (Operates offline at ₹0 cost)

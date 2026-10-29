@@ -150,10 +150,19 @@ export function SanctuaryHero({
 
           {/* Primary Action Buttons */}
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            {/* Action 1: Upload Medical Report */}
+            {/* Action 1: Scan Medicine / Rx */}
+            <Link
+              href="/dashboard/medicines/scanner"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#237C70] hover:bg-[#123F3A] text-white px-4 py-2.5 text-xs sm:text-sm font-bold transition-all shadow-sm"
+            >
+              <Camera className="h-4 w-4 text-emerald-100" />
+              <span>Scan Medicine</span>
+            </Link>
+
+            {/* Action 2: Upload Medical Report */}
             <UploadButton members={familyMembers} onReportUploaded={onReportUploaded} />
 
-            {/* Action 2: Add Family Member */}
+            {/* Action 3: Add Family Member */}
             <button
               type="button"
               onClick={onAddMember}
@@ -163,10 +172,10 @@ export function SanctuaryHero({
               <span>{t('banner.addMember', 'Add Family Member')}</span>
             </button>
 
-            {/* Action 3: Emergency QR */}
+            {/* Action 4: Emergency QR */}
             <EmergencyQR members={familyMembers} />
 
-            {/* Action 4: Family Memories Studio Quick Trigger */}
+            {/* Action 5: Family Memories Studio Quick Trigger */}
             {onOpenFamilyPhoto && (
               <button
                 type="button"

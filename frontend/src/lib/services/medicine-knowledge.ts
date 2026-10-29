@@ -1,11 +1,14 @@
 import { createWorker } from 'tesseract.js'
 import { MedicineScanCandidate, MedicineScanResponse } from './medicines'
-import { searchIndianMedicines } from './indian-medicines-db'
+import { searchIndianMedicines, findIndianMedicineCandidates } from './indian-medicines-db'
 
 export interface ClinicalDrugInfo {
   medicineName: string
   genericName: string
   drugClass: string
+  manufacturer?: string
+  schedule?: string
+  foodTiming?: string
   commonUses: string[]
   commonSideEffects: string[]
   seriousWarningSigns: string[]
@@ -331,6 +334,9 @@ export function getMedicineClinicalInformation(medicineName: string, lang = 'en'
       medicineName: med.brandName,
       genericName: med.genericName,
       drugClass: med.therapeuticClass,
+      manufacturer: med.manufacturer,
+      schedule: med.schedule,
+      foodTiming: med.foodTiming,
       commonUses: uses,
       commonSideEffects: sideEffects,
       seriousWarningSigns: warning ? [warning] : ['Signs of severe allergy: facial swelling, breathing difficulty, or skin hives.'],
@@ -424,19 +430,38 @@ export async function runClientSideMedicineOCR(
     const batchMatch = rawText.match(/\b(?:b\.?\s*no\.?|batch\s*(?:no\.?|#)|lot\s*(?:no\.?|#)?)\s*[:.]?\s*([A-Za-z0-9\-]+)/i)
     const batchNumber = batchMatch ? batchMatch[1].trim() : null
 
-    // 5. High-Confidence Indian Medicine Database Matching
+    // 5. High-Confidence Indian Medicine Database Matching & Candidate Suggestions
     const dbMatch = searchIndianMedicines(rawText)
+    const rawSuggestions = findIndianMedicineCandidates(rawText, 5)
+
+    const suggestions: MedicineScanCandidate[] = rawSuggestions.map((s) => ({
+      medicine_name: s.match.brandName,
+      brand_name: s.match.brandName,
+      generic_name: s.match.genericName,
+      strength: strength || s.match.commonStrengths[0],
+      dosage_form: dosageForm || s.match.dosageForms[0],
+      manufacturer: s.match.manufacturer,
+      confidence: s.confidence,
+    }))
 
     let candidateName: string | null = null
     let brandName: string | null = null
     let genericName: string | null = null
+    let manufacturer: string | null = null
     let finalConfidence = 0.2
 
     if (dbMatch.match && dbMatch.confidence >= 0.70) {
       candidateName = dbMatch.match.brandName
       brandName = dbMatch.match.brandName
       genericName = dbMatch.match.genericName
+      manufacturer = dbMatch.match.manufacturer
       finalConfidence = Math.max(0.85, dbMatch.confidence)
+    } else if (suggestions.length > 0 && (suggestions[0].confidence ?? 0) >= 0.65) {
+      candidateName = suggestions[0].medicine_name || null
+      brandName = suggestions[0].brand_name || null
+      genericName = suggestions[0].generic_name || null
+      manufacturer = suggestions[0].manufacturer || null
+      finalConfidence = suggestions[0].confidence ?? 0.65
     } else {
       // Look for standard IP/BP/USP formulation lines
       const ipMatch = rawText.match(/([A-Za-z]{3,20}(?:\s+[A-Za-z]{3,15})?)\s+(?:Tablets|Capsules|Syrup|Injection)\s+I\.?P\.?/i)
@@ -470,9 +495,10 @@ export async function runClientSideMedicineOCR(
           dosage_form: dosageForm || null,
           confidence: finalConfidence,
         },
+        suggestions: suggestions.length > 0 ? suggestions : undefined,
         uncertain_fields: ['medicine_name', 'strength', 'dosage_form'],
         source_text: rawText,
-        disclaimer: 'Medicine not confidently identified from this photo. The label may be partially obscured, reflective, or out of focus. Please type the medicine name or capture a clearer photo of the front packaging.',
+        disclaimer: 'Medicine not confidently identified from this photo. The label may be partially obscured, reflective, or out of focus. Please select from suggested matches below or enter the medicine name manually.',
       }
     }
 
@@ -482,6 +508,7 @@ export async function runClientSideMedicineOCR(
       generic_name: genericName,
       strength: strength || (dbMatch.match ? dbMatch.match.commonStrengths[0] : null),
       dosage_form: dosageForm || (dbMatch.match ? dbMatch.match.dosageForms[0] : null),
+      manufacturer: manufacturer || (dbMatch.match ? dbMatch.match.manufacturer : null),
       visible_instructions: rawText.slice(0, 300),
       confidence: finalConfidence,
     }
@@ -491,6 +518,7 @@ export async function runClientSideMedicineOCR(
       provider_used: 'client-tesseract-ocr',
       is_fallback: true,
       candidate,
+      suggestions: suggestions.filter((s) => s.medicine_name !== candidateName),
       uncertain_fields: uncertain,
       source_text: rawText,
       disclaimer: `Medicine identified with ${(finalConfidence * 100).toFixed(0)}% confidence using Indian Drug Database matching (OCR: ${(ocrConfidence * 100).toFixed(0)}%). ${expiryDate ? `Detected Expiry: ${expiryDate}. ` : ''}${batchNumber ? `Batch: ${batchNumber}. ` : ''}Please verify physical packaging before saving.`,
