@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
@@ -6,7 +6,7 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || ''
 const OLLAMA_BASE_URL = process.env.LOCAL_AI_BASE_URL || 'http://127.0.0.1:11434'
 
-export async function GET() {
+async function runDiagnostics() {
   const statuses = []
 
   // 1. Check Local Ollama Engine
@@ -123,7 +123,10 @@ export async function GET() {
   return NextResponse.json(statuses)
 }
 
-export async function POST(req: NextRequest) {
-  // Re-run the tests live
-  return GET(req)
+export async function GET() {
+  return runDiagnostics()
+}
+
+export async function POST() {
+  return runDiagnostics()
 }

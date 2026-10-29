@@ -393,8 +393,7 @@ export function getMedicineClinicalInformation(medicineName: string, lang = 'en'
  * Uses high-precision Indian Pharmaceutical Database matching with honest failure handling.
  */
 export async function runClientSideMedicineOCR(
-  file: File,
-  _lang = 'en'
+  file: File
 ): Promise<MedicineScanResponse> {
   const worker = await createWorker('eng')
 

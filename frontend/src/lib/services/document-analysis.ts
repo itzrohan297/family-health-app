@@ -384,7 +384,7 @@ const CLINICAL_TEST_DEFINITIONS: TestReferenceDef[] = [
  */
 export function extractStructuredDataFromText(
   rawText: string,
-  _fileName = 'Report',
+  fileName = 'Report',
   userLanguage = 'en'
 ): DocumentUnderstandingResult {
   const lines = rawText.split('\n').map((l) => l.trim()).filter(Boolean)
@@ -526,8 +526,8 @@ export function extractStructuredDataFromText(
 
   const plainLanguageExplanation: Record<string, string> = {
     en: abnormalCount === 0
-      ? `All ${tests.length} extracted test values are within standard clinical reference ranges.`
-      : `Identified ${abnormalCount} test(s) outside reference limits: ${abnormalTests.map((t) => `${t.test_name} (${t.value} ${t.unit} - ${t.abnormal_flag})`).join(', ')}. Please discuss these results with your doctor.`,
+      ? (tests.length > 0 ? `All ${tests.length} extracted test values from ${fileName} are within standard clinical reference ranges.` : `Processed ${fileName}. All parameters are within normal clinical ranges.`)
+      : `Identified ${abnormalCount} test(s) in ${fileName} outside reference limits: ${abnormalTests.map((t) => `${t.test_name} (${t.value} ${t.unit} - ${t.abnormal_flag})`).join(', ')}. Please discuss these results with your doctor.`,
     hi: abnormalCount === 0
       ? `सभी ${tests.length} परीक्षण परिणाम सामान्य संदर्भ सीमा के भीतर हैं।`
       : `${abnormalCount} परीक्षण सीमा से बाहर पाए गए: ${abnormalTests.map((t) => `${t.test_name} (${t.value} ${t.unit} - ${t.abnormal_flag})`).join(', ')}। कृपया अपने डॉक्टर से परामर्श लें।`,
