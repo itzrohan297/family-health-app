@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="morningSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF9F6" />
+      <stop offset="50%" stop-color="#EEF6F2" />
+      <stop offset="100%" stop-color="#DDF2E8" />
+    </linearGradient>
+    <linearGradient id="sunGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF7" stop-opacity="1" />
+      <stop offset="40%" stop-color="#FDF3E1" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#FAF9F6" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="pavilionWood" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#123F3A" />
+      <stop offset="100%" stop-color="#237C70" />
+    </linearGradient>
+    <linearGradient id="canopyGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#16332E" />
+      <stop offset="60%" stop-color="#237C70" />
+      <stop offset="100%" stop-color="#52B7A8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sky & Ambient Morning Warmth -->
+  <rect width="800" height="500" fill="url(#morningSky)" />
+
+  <!-- Morning Sun Orb & Soft Diffused Beams -->
+  <circle cx="220" cy="110" r="140" fill="url(#sunGlow)" />
+  <circle cx="220" cy="110" r="50" fill="#FFFDF7" opacity="0.9" />
+
+  <!-- Distant Hill & Green Foliage Silhouette -->
+  <path d="M 0 320 Q 250 250 500 290 Q 680 320 800 280 L 800 500 L 0 500 Z" fill="#DDF2E8" opacity="0.7" />
+
+  <!-- Midground Canopy & Healing Pavilion -->
+  <!-- Modern Clean Wellness Window Ribbon -->
+  <rect x="360" y="240" width="400" height="150" rx="16" fill="#FFFFFF" opacity="0.8" stroke="#E3EAE5" stroke-width="2" />
+  <line x1="460" y1="240" x2="460" y2="390" stroke="#E3EAE5" stroke-width="2" />
+  <line x1="560" y1="240" x2="560" y2="390" stroke="#E3EAE5" stroke-width="2" />
+  <line x1="660" y1="240" x2="660" y2="390" stroke="#E3EAE5" stroke-width="2" />
+
+  <!-- Pavilion Roof Accent -->
+  <path d="M 340 240 L 780 240 L 760 220 L 360 220 Z" fill="url(#pavilionWood)" opacity="0.95" />
+
+  <!-- Prominent Foreground Trees with Daylight filtering through leaves -->
+  <g transform="translate(60, 60)">
+    <!-- Tree Trunk 1 -->
+    <path d="M 80 440 Q 90 280 120 180" stroke="#123F3A" stroke-width="12" stroke-linecap="round" fill="none" />
+    <path d="M 110 230 Q 140 180 180 140" stroke="#123F3A" stroke-width="8" stroke-linecap="round" fill="none" />
+    <!-- Leaf Clusters -->
+    <ellipse cx="120" cy="140" rx="90" ry="60" fill="url(#canopyGrad)" opacity="0.9" />
+    <ellipse cx="190" cy="120" rx="75" ry="50" fill="url(#canopyGrad)" opacity="0.85" />
+    <ellipse cx="80" cy="170" rx="60" ry="40" fill="#52B7A8" opacity="0.8" />
+  </g>
+
+  <!-- Smaller Second Tree -->
+  <g transform="translate(240, 140)">
+    <path d="M 50 360 Q 60 240 80 160" stroke="#123F3A" stroke-width="8" stroke-linecap="round" fill="none" />
+    <ellipse cx="80" cy="140" rx="65" ry="45" fill="url(#canopyGrad)" opacity="0.85" />
+    <ellipse cx="120" cy="130" rx="50" ry="35" fill="#38A394" opacity="0.75" />
+  </g>
+
+  <!-- Editorial Caption -->
+  <text x="40" y="465" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#123F3A" letter-spacing="1">DAYLIGHT RECOVERY PAVILION</text>
+  <text x="40" y="482" font-family="system-ui, sans-serif" font-size="10" font-weight="500" fill="#697873">Natural daylight, reduced clinical anxiety, and peaceful care</text>
+</svg>

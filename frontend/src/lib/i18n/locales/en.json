@@ -7,6 +7,12 @@
   "signingOut": "Signing out...",
   "primaryAccount": "Primary Account",
 
+  "nav": {
+    "dashboard": "Dashboard",
+    "members": "Family Members",
+    "documents": "Medical Records"
+  },
+
   "banner": {
     "title": "Family Health Overview",
     "welcome": "Welcome",

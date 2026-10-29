@@ -6,6 +6,11 @@
   "signOut": "સાઇન આઉટ",
   "signingOut": "સાઇન આઉટ થઈ રહ્યું છે...",
   "primaryAccount": "મુખ્ય ખાતું",
+  "nav": {
+    "dashboard": "ડેશબોર્ડ",
+    "members": "પરિવારના સભ્યો",
+    "documents": "મેડિકલ રેકોર્ડ"
+  },
   "banner": {
     "title": "કૌટુંબિક સ્વાસ્થ્ય સમીક્ષા",
     "welcome": "આવકારો",

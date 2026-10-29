@@ -22,11 +22,20 @@ import {
   Users,
   UploadCloud,
   ChevronRight,
+  Compass,
+  Sparkles,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useTranslation } from '@/lib/i18n'
 import { LanguageSelector } from '@/components/LanguageSelector'
 import { MobileBottomNav } from '@/components/MobileBottomNav'
+import { EditProfileModal } from '@/components/EditProfileModal'
+import {
+  UserProfile,
+  BUILT_IN_AVATARS,
+  fetchUserProfile,
+  PROFILE_UPDATED_EVENT,
+} from '@/lib/services/user-profile'
 
 interface DashboardHeaderProps {
   userEmail?: string | null
@@ -39,11 +48,41 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
   const { t } = useTranslation()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [avatarError, setAvatarError] = useState(false)
+
+  const [profile, setProfile] = useState<UserProfile | null>(null)
 
   useEffect(() => {
     setMounted(true)
-  }, [])
+
+    async function initProfile() {
+      const p = await fetchUserProfile()
+      if (p) {
+        setProfile(p)
+      } else if (userName || userEmail) {
+        setProfile({
+          id: '',
+          email: userEmail || undefined,
+          displayName: userName || '',
+          isProfileSetup: Boolean(userName),
+        })
+      }
+    }
+    initProfile()
+
+    const handleProfileUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<UserProfile>
+      if (customEvent.detail) {
+        setProfile(customEvent.detail)
+        setAvatarError(false)
+      }
+    }
+
+    window.addEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdate)
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdate)
+  }, [userName, userEmail])
 
   // Close drawer on route change
   useEffect(() => {
@@ -76,42 +115,47 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
     }
   }
 
-  const displayName = userName || (userEmail ? userEmail.split('@')[0] : 'Family Portal')
+  const displayName = profile?.displayName || userName || ''
+  const hasDisplayName = Boolean(displayName.trim())
+  const selectedBuiltIn = BUILT_IN_AVATARS.find((a) => a.id === profile?.avatarChoice)
+  const hasCustomAvatar = Boolean(profile?.avatarUrl) && !avatarError
+  const initial = hasDisplayName ? displayName.charAt(0).toUpperCase() : 'U'
 
-  // Streamlined desktop navigation - compact 3 core items on >= 2xl, keeping header spacious
+  // Streamlined desktop navigation - compact 3 core items on >= 2xl
   const primaryNavItems = [
-    { href: '/dashboard', label: t('banner.title', 'Overview'), icon: LayoutDashboard },
-    { href: '/dashboard/members', label: 'Members', icon: Users },
-    { href: '/dashboard/documents', label: t('banner.medicalReports', 'Documents'), icon: FolderOpen },
+    { href: '/dashboard', label: t('nav.dashboard', 'Dashboard'), icon: LayoutDashboard },
+    { href: '/dashboard/members', label: t('nav.members', 'Family Members'), icon: Users },
+    { href: '/dashboard/documents', label: t('nav.documents', 'Medical Records'), icon: FolderOpen },
   ]
 
   // Complete organized sections for the Universal Navigation Drawer
   const drawerSections = [
     {
-      title: 'Family Health Core',
+      title: 'MAIN',
       items: [
-        { href: '/dashboard', label: 'Family Health Overview', icon: LayoutDashboard },
+        { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { href: '/dashboard/members', label: 'Family Members', icon: Users },
-        { href: '/dashboard/documents', label: 'Medical Reports', icon: FolderOpen },
-        { href: '/dashboard/documents/upload', label: 'Upload Medical Report', icon: UploadCloud },
+        { href: '/dashboard/documents', label: 'Medical Records', icon: FolderOpen },
+        { href: '/dashboard/documents/upload', label: 'Upload Medical Record', icon: UploadCloud },
       ],
     },
     {
-      title: 'Care & Monitoring',
+      title: 'HEALTH & CARE',
       items: [
-        { href: '/dashboard/medicines', label: 'Medicines & Schedule', icon: Pill },
-        { href: '/dashboard/metrics', label: 'Health Metrics & Vitals', icon: HeartPulse },
-        { href: '/dashboard/timeline', label: 'Health Timeline', icon: Clock },
-        { href: '/dashboard/assistant', label: 'AI Medical Assistant', icon: Bot },
-        { href: '/dashboard/emergency', label: 'Emergency Card & QR', icon: ShieldAlert, emergency: true },
+        { href: '/dashboard/medicines', label: 'Medicines & Reminders', icon: Pill },
+        { href: '/dashboard/metrics', label: 'Vitals & Health Tracking', icon: HeartPulse },
+        { href: '/dashboard/timeline', label: 'Health History', icon: Clock },
+        { href: '/dashboard/assistant', label: 'AI Health Assistant', icon: Bot },
+        { href: '/dashboard/emergency', label: 'Emergency Profile & QR', icon: ShieldAlert, emergency: true },
+        { href: '/dashboard#nearby-hospitals', label: 'Nearby Hospitals & Maps', icon: Compass },
       ],
     },
     {
-      title: 'Account & Security',
+      title: 'ACCOUNT',
       items: [
         { href: '/dashboard/notifications', label: 'Notifications Center', icon: Bell },
-        { href: '/dashboard/profile', label: 'Account & Security Vault', icon: User },
-        { href: '/dashboard/settings', label: 'Sanctuary Settings', icon: Settings },
+        { href: '/dashboard/profile', label: 'Profile & Security', icon: User },
+        { href: '/dashboard/settings', label: 'Privacy & Vault Settings', icon: Settings },
       ],
     },
   ]
@@ -142,7 +186,7 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
               </div>
             </Link>
 
-            {/* Desktop Streamlined Navigation (>= 2xl screens only, leaving wide breathing room on 1024-1440px) */}
+            {/* Desktop Streamlined Navigation */}
             <nav className="hidden 2xl:flex items-center gap-1 pl-3 border-l border-[#E3EAE5] dark:border-white/10">
               {primaryNavItems.map((item) => {
                 const Icon = item.icon
@@ -165,7 +209,7 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
             </nav>
           </div>
 
-          {/* Right Controls: Clean, non-colliding layout */}
+          {/* Right Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Language Selector */}
             <div className="hidden sm:block">
@@ -182,26 +226,48 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
               <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#237C70] ring-2 ring-[#FAF9F6] dark:ring-[#0D1C1A]" />
             </Link>
 
-            {/* User Profile Badge (Clickable link to /dashboard/profile) */}
-            <Link
-              href="/dashboard/profile"
-              className="hidden md:flex items-center gap-2 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-2.5 py-1 shadow-sm hover:border-[#237C70]/40 transition-colors shrink-0"
-              title="View User Profile & Account"
+            {/* User Profile Badge (Clickable, opens EditProfileModal) */}
+            <button
+              type="button"
+              onClick={() => setIsProfileModalOpen(true)}
+              className="hidden md:flex items-center gap-2 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-2.5 py-1 shadow-sm hover:border-[#237C70]/40 transition-colors shrink-0 text-left cursor-pointer"
+              title="Personal Profile Settings"
             >
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-xs shrink-0">
-                {displayName.charAt(0).toUpperCase()}
+              <div className="flex h-7 w-7 items-center justify-center rounded-full overflow-hidden bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-xs shrink-0">
+                {hasCustomAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profile?.avatarUrl || ''}
+                    alt={displayName || 'Avatar'}
+                    onError={() => setAvatarError(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : selectedBuiltIn ? (
+                  <span className="text-sm">{selectedBuiltIn.symbol}</span>
+                ) : (
+                  <span>{initial}</span>
+                )}
               </div>
-              <div className="text-left max-w-[100px] lg:max-w-[120px]">
-                <p className="text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] truncate leading-none">
-                  {displayName}
-                </p>
-                <p className="text-[10px] text-[#697873] dark:text-[#8FA69F] truncate leading-tight mt-0.5">
-                  {userEmail || 'Active Vault'}
-                </p>
-              </div>
-            </Link>
 
-            {/* Sign Out Button (Quick Action) */}
+              <div className="text-left max-w-[110px] lg:max-w-[130px]">
+                {hasDisplayName ? (
+                  <>
+                    <p className="text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] truncate leading-none capitalize">
+                      {displayName}
+                    </p>
+                    <p className="text-[10px] text-[#697873] dark:text-[#8FA69F] truncate leading-tight mt-0.5">
+                      Personal Vault
+                    </p>
+                  </>
+                ) : (
+                  <span className="text-[11px] font-bold text-[#237C70] dark:text-[#38A394] hover:underline flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" /> Set up profile
+                  </span>
+                )}
+              </div>
+            </button>
+
+            {/* Sign Out Button */}
             <button
               type="button"
               onClick={handleSignOut}
@@ -213,7 +279,7 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
               <span>{isLoggingOut ? 'Signing out...' : 'Sign Out'}</span>
             </button>
 
-            {/* UNIVERSAL HAMBURGER MENU BUTTON (Always visible across Desktop, Tablet, Mobile) */}
+            {/* UNIVERSAL HAMBURGER MENU BUTTON */}
             <button
               type="button"
               onClick={() => setIsMenuOpen(true)}
@@ -228,7 +294,7 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
         </div>
       </header>
 
-      {/* UNIVERSAL SANCTUARY NAVIGATION DRAWER (Mounted via React Portal directly into document.body to bypass filter/backdrop-blur coordinate traps) */}
+      {/* UNIVERSAL SANCTUARY NAVIGATION DRAWER */}
       {mounted &&
         isMenuOpen &&
         createPortal(
@@ -249,7 +315,7 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
                       <HeartPulse className="h-5 w-5 text-[#DDF2E8]" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF]">Family Health</h3>
+                      <h3 className="text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF]">Family Health Sanctuary</h3>
                       <p className="text-[11px] text-[#697873] dark:text-[#8FA69F]">Comprehensive Navigation Index</p>
                     </div>
                   </div>
@@ -264,24 +330,47 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
                 </div>
 
                 {/* User Account Quick Link */}
-                <Link
-                  href="/dashboard/profile"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="group rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-3.5 flex items-center justify-between hover:border-[#237C70]/40 transition-all shadow-sm"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false)
+                    setIsProfileModalOpen(true)
+                  }}
+                  className="w-full group rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-3.5 flex items-center justify-between hover:border-[#237C70]/40 transition-all shadow-sm text-left"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-sm shrink-0">
-                      {displayName.charAt(0).toUpperCase()}
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full overflow-hidden bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-sm shrink-0">
+                      {hasCustomAvatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={profile?.avatarUrl || ''}
+                          alt={displayName || 'Avatar'}
+                          onError={() => setAvatarError(true)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : selectedBuiltIn ? (
+                        <span className="text-lg">{selectedBuiltIn.symbol}</span>
+                      ) : (
+                        <span>{initial}</span>
+                      )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] truncate">{displayName}</p>
+                      {hasDisplayName ? (
+                        <p className="text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] truncate capitalize">
+                          {displayName}
+                        </p>
+                      ) : (
+                        <p className="text-xs font-bold text-[#237C70] dark:text-[#38A394] truncate">
+                          Set up your profile &rarr;
+                        </p>
+                      )}
                       <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] truncate">
-                        {userEmail || 'Authenticated Session'}
+                        {profile?.email || userEmail || 'Authenticated Session'}
                       </p>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 text-[#697873] group-hover:text-[#237C70] transition-colors shrink-0" />
-                </Link>
+                </button>
 
                 {/* Categorized Navigation Sections */}
                 <div className="space-y-5">
@@ -359,7 +448,15 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
           document.body
         )}
 
-      {/* Persistent Mobile Bottom Navigation Bar (Thumb reachable on small viewports) */}
+      {/* Edit Profile Modal */}
+      <EditProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        initialProfile={profile}
+        onProfileSaved={(updated) => setProfile(updated)}
+      />
+
+      {/* Persistent Mobile Bottom Navigation Bar */}
       <MobileBottomNav />
     </>
   )

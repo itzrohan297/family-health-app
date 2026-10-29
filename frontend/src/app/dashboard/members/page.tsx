@@ -12,6 +12,8 @@ import {
 } from 'lucide-react'
 import { DashboardHeader } from '@/components/DashboardHeader'
 import { FamilyMemberCard } from '@/components/FamilyMemberCard'
+import { FamilyMemoryCard } from '@/components/FamilyMemoryCard'
+import { FamilyPhotoStudio } from '@/components/FamilyPhotoStudio'
 import { AddMemberModal } from '@/components/AddMemberModal'
 import { EditMemberModal } from '@/components/EditMemberModal'
 import { DeleteMemberConfirmModal } from '@/components/DeleteMemberConfirmModal'
@@ -34,6 +36,7 @@ export default function FamilyMembersPage() {
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<FamilyMember | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FamilyMember | null>(null)
+  const [isStudioOpen, setIsStudioOpen] = useState(false)
 
   const loadMembers = async () => {
     try {
@@ -107,7 +110,7 @@ export default function FamilyMembersPage() {
             <div className="flex items-center gap-2 text-xs text-[#697873] dark:text-[#8FA69F]">
               <Link href="/dashboard" className="hover:text-[#237C70] transition-colors flex items-center gap-1">
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Sanctuary Overview</span>
+                <span>Dashboard</span>
               </Link>
               <span>/</span>
               <span className="font-semibold text-[#123F3A] dark:text-[#EEF4EF]">Family Members</span>
@@ -159,6 +162,9 @@ export default function FamilyMembersPage() {
             </button>
           </div>
         )}
+
+        {/* Family Memories Frame Highlight */}
+        <FamilyMemoryCard onOpenStudio={() => setIsStudioOpen(true)} />
 
         {/* Member Cards Grid */}
         {isLoading ? (
@@ -220,6 +226,13 @@ export default function FamilyMembersPage() {
         member={deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirmDelete={handleDeleteConfirm}
+      />
+
+      {/* Family Photo Memories Studio Modal */}
+      <FamilyPhotoStudio
+        isModal
+        isOpen={isStudioOpen}
+        onClose={() => setIsStudioOpen(false)}
       />
     </div>
   )

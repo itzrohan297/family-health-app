@@ -18,7 +18,7 @@ export function MobileBottomNav() {
   const navItems = [
     {
       href: '/dashboard',
-      label: 'Overview',
+      label: 'Dashboard',
       icon: LayoutDashboard,
       isExact: true,
     },

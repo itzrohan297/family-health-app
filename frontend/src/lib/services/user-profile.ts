@@ -1,77 +1,239 @@
 import { supabase } from '@/lib/supabase'
 
-const pendingSyncMap = new Map<string, Promise<void>>()
+export interface UserProfile {
+  id: string
+  email?: string
+  displayName: string
+  fullName?: string
+  avatarUrl?: string | null
+  avatarChoice?: string | null
+  isProfileSetup: boolean
+}
 
+export interface BuiltInAvatar {
+  id: string
+  label: string
+  bgGradient: string
+  iconColor: string
+  symbol: string
+}
+
+export const BUILT_IN_AVATARS: BuiltInAvatar[] = [
+  {
+    id: 'sage_healer',
+    label: 'Sage Healer',
+    bgGradient: 'from-[#123F3A] to-[#237C70]',
+    iconColor: '#DDF2E8',
+    symbol: '🌿',
+  },
+  {
+    id: 'calm_botanist',
+    label: 'Calm Botanist',
+    bgGradient: 'from-[#237C70] to-[#52B7A8]',
+    iconColor: '#FFFFFF',
+    symbol: '🌱',
+  },
+  {
+    id: 'gentle_guardian',
+    label: 'Gentle Guardian',
+    bgGradient: 'from-[#1B4D47] to-[#2C6E65]',
+    iconColor: '#EAF6F1',
+    symbol: '🛡️',
+  },
+  {
+    id: 'sanctuary_guide',
+    label: 'Sanctuary Guide',
+    bgGradient: 'from-[#16332E] to-[#205048]',
+    iconColor: '#DDF2E8',
+    symbol: '🩺',
+  },
+  {
+    id: 'warm_sunlight',
+    label: 'Warm Sunlight',
+    bgGradient: 'from-[#8B7355] to-[#C9A96E]',
+    iconColor: '#FFFDF7',
+    symbol: '☀️',
+  },
+  {
+    id: 'peaceful_lotus',
+    label: 'Peaceful Lotus',
+    bgGradient: 'from-[#2A5C55] to-[#78A89F]',
+    iconColor: '#FAF9F6',
+    symbol: '🪷',
+  },
+]
+
+export const PROFILE_UPDATED_EVENT = 'sanctuary:profile_updated'
+
+/**
+ * Ensures user profile metadata is safely initialized upon authenticated operations.
+ */
 export async function ensureUserProfileExists(): Promise<void> {
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser()
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    if (!user.user_metadata || !user.user_metadata.display_name) {
+      const fallbackName = user.email ? user.email.split('@')[0] : 'User'
+      await supabase.auth.updateUser({
+        data: {
+          display_name: fallbackName,
+        },
+      })
+    }
+  } catch (err) {
+    console.warn('Silent fallback in ensureUserProfileExists:', err)
+  }
+}
 
-  if (authError || !user) return
-
-  // Deduplicate in-flight sync requests for the exact same user ID
-  if (pendingSyncMap.has(user.id)) {
-    return pendingSyncMap.get(user.id)
+/**
+ * Retrieves the authenticated user's profile from Supabase Auth metadata.
+ * Does not guess names from email addresses.
+ */
+export async function fetchUserProfile(): Promise<UserProfile | null> {
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error || !user) {
+    return null
   }
 
-  const syncPromise = (async () => {
-    try {
-      // 1. Check if profile row already exists in public.users
-      const { data: profile } = await supabase
-        .from('users')
-        .select('id')
-        .eq('id', user.id)
-        .maybeSingle()
+  const meta = user.user_metadata || {}
+  const savedDisplayName = (meta.display_name || meta.full_name || meta.name || '').trim()
 
-      if (profile) {
-        // Profile exists; no further action needed
-        return
-      }
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: savedDisplayName,
+    fullName: meta.full_name || undefined,
+    avatarUrl: meta.avatar_url || null,
+    avatarChoice: meta.avatar_choice || null,
+    isProfileSetup: Boolean(savedDisplayName),
+  }
+}
 
-      // 2. Profile does not exist -> attempt frontend upsert
-      const phoneOrId = user.phone || user.email || user.id
-      const userName =
-        user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        user.email?.split('@')[0] ||
-        'User'
+/**
+ * Updates user profile details in Supabase user_metadata and notifies active components.
+ */
+export async function updateUserProfile(payload: {
+  displayName: string
+  fullName?: string
+  avatarUrl?: string | null
+  avatarChoice?: string | null
+}): Promise<UserProfile> {
+  const cleanDisplayName = payload.displayName.trim()
+  if (!cleanDisplayName) {
+    throw new Error('Please enter a valid display name.')
+  }
 
-      const { error: insertError } = await supabase
-        .from('users')
-        .upsert(
-          [
-            {
-              id: user.id,
-              name: userName,
-              phone_number: phoneOrId,
-            },
-          ],
-          { onConflict: 'id' }
-        )
+  const updateData: Record<string, unknown> = {
+    display_name: cleanDisplayName,
+  }
 
-      if (insertError) {
-        // Fall back to backend sync endpoint if direct frontend RLS/unique constraint restricted upsert
-        try {
-          const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
-          await fetch(`${backendUrl}/api/users/sync-profile`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              id: user.id,
-              name: userName,
-              phone_number: phoneOrId,
-            }),
-          })
-        } catch {
-          // Ignore offline fallback error
-        }
-      }
-    } finally {
-      pendingSyncMap.delete(user.id)
-    }
-  })()
+  if (payload.fullName !== undefined) {
+    updateData.full_name = payload.fullName.trim()
+  }
+  if (payload.avatarUrl !== undefined) {
+    updateData.avatar_url = payload.avatarUrl
+  }
+  if (payload.avatarChoice !== undefined) {
+    updateData.avatar_choice = payload.avatarChoice
+  }
 
-  pendingSyncMap.set(user.id, syncPromise)
-  return syncPromise
+  const { data, error } = await supabase.auth.updateUser({
+    data: updateData,
+  })
+
+  if (error || !data.user) {
+    throw new Error(error?.message || 'Failed to update profile')
+  }
+
+  const updatedProfile: UserProfile = {
+    id: data.user.id,
+    email: data.user.email,
+    displayName: cleanDisplayName,
+    fullName: (updateData.full_name as string) || undefined,
+    avatarUrl: (updateData.avatar_url as string) || null,
+    avatarChoice: (updateData.avatar_choice as string) || null,
+    isProfileSetup: true,
+  }
+
+  // Broadcast event across active browser tabs & components for instant UI update
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(PROFILE_UPDATED_EVENT, { detail: updatedProfile })
+    )
+  }
+
+  return updatedProfile
+}
+
+/**
+ * Uploads user profile photo to Supabase private storage and updates user profile.
+ */
+export async function uploadUserAvatar(file: File): Promise<string> {
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) {
+    throw new Error('User not authenticated')
+  }
+
+  if (!file) {
+    throw new Error('No image file selected')
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('Profile avatar must be smaller than 2 MB')
+  }
+
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+  if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+    throw new Error('Unsupported image format. Allowed formats: JPG, PNG, WEBP')
+  }
+
+  const timestamp = Date.now()
+  const storageKey = `avatars/user_${user.id}/${timestamp}_avatar.${ext}`
+
+  const { error: uploadError } = await supabase.storage
+    .from('family-health-files')
+    .upload(storageKey, file, {
+      contentType: file.type || 'image/jpeg',
+      upsert: true,
+    })
+
+  if (uploadError) {
+    throw new Error(`Avatar upload failed: ${uploadError.message}`)
+  }
+
+  // 1-year signed URL for private bucket
+  const { data: urlData } = await supabase.storage
+    .from('family-health-files')
+    .createSignedUrl(storageKey, 31536000)
+
+  const finalUrl = urlData?.signedUrl || storageKey
+
+  // Update profile with new URL and clear built-in avatar choice
+  const meta = user.user_metadata || {}
+  const currentName = meta.display_name || meta.full_name || meta.name || ''
+
+  await updateUserProfile({
+    displayName: currentName || 'User',
+    avatarUrl: finalUrl,
+    avatarChoice: null,
+  })
+
+  return finalUrl
+}
+
+/**
+ * Removes user profile photo and reverts to fallback avatar.
+ */
+export async function removeUserAvatar(): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return
+
+  const meta = user.user_metadata || {}
+  const currentName = meta.display_name || meta.full_name || meta.name || ''
+
+  await updateUserProfile({
+    displayName: currentName || 'User',
+    avatarUrl: null,
+    avatarChoice: null,
+  })
 }

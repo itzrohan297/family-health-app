@@ -4,63 +4,61 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  User,
-  Shield,
-  Key,
   LogOut,
   ArrowLeft,
   ShieldCheck,
-  Lock,
-  Calendar,
-  Users,
-  FolderOpen,
-  FileText,
-  Clock,
-  Sparkles,
-  ExternalLink,
+  Pencil,
+  Camera,
 } from 'lucide-react'
 import { DashboardHeader } from '@/components/DashboardHeader'
+import { EditProfileModal } from '@/components/EditProfileModal'
 import { supabase } from '@/lib/supabase'
 import { fetchFamilyMembers } from '@/lib/services/family-members'
 import { fetchHealthReports } from '@/lib/services/reports'
+import {
+  UserProfile,
+  BUILT_IN_AVATARS,
+  fetchUserProfile,
+  PROFILE_UPDATED_EVENT,
+} from '@/lib/services/user-profile'
 
 export default function ProfilePage() {
   const router = useRouter()
-  const [user, setUser] = useState<{
-    id: string
-    email?: string
-    created_at?: string
-    last_sign_in_at?: string
-  } | null>(null)
+  const [profile, setProfile] = useState<UserProfile | null>(null)
   const [memberCount, setMemberCount] = useState<number>(0)
   const [reportCount, setReportCount] = useState<number>(0)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [avatarError, setAvatarError] = useState(false)
+
+  const loadProfileData = async () => {
+    try {
+      const userProfile = await fetchUserProfile()
+      setProfile(userProfile)
+      setAvatarError(false)
+
+      const members = await fetchFamilyMembers()
+      setMemberCount(members.length)
+      const reports = await fetchHealthReports()
+      setReportCount(reports.length)
+    } catch (err) {
+      console.warn('Error loading profile data:', err)
+    }
+  }
 
   useEffect(() => {
-    async function loadProfile() {
-      const {
-        data: { user: currentUser },
-      } = await supabase.auth.getUser()
+    loadProfileData()
 
-      if (currentUser) {
-        setUser({
-          id: currentUser.id,
-          email: currentUser.email,
-          created_at: currentUser.created_at,
-          last_sign_in_at: currentUser.last_sign_in_at,
-        })
-
-        try {
-          const members = await fetchFamilyMembers()
-          setMemberCount(members.length)
-          const reports = await fetchHealthReports()
-          setReportCount(reports.length)
-        } catch (err) {
-          console.warn('Error loading profile stats:', err)
-        }
+    const handleProfileUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<UserProfile>
+      if (customEvent.detail) {
+        setProfile(customEvent.detail)
+        setAvatarError(false)
       }
     }
-    loadProfile()
+
+    window.addEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdate)
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdate)
   }, [])
 
   const handleSignOut = async () => {
@@ -76,56 +74,111 @@ export default function ProfilePage() {
     }
   }
 
-  const displayName = user?.email ? user.email.split('@')[0] : 'Family Portal'
+  const selectedBuiltIn = BUILT_IN_AVATARS.find((a) => a.id === profile?.avatarChoice)
+  const hasCustomAvatar = Boolean(profile?.avatarUrl) && !avatarError
+  const initial = profile?.displayName ? profile.displayName.charAt(0).toUpperCase() : 'U'
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] flex flex-col font-sans">
-      <DashboardHeader userEmail={user?.email} userName={displayName} />
+      <DashboardHeader
+        userEmail={profile?.email}
+        userName={profile?.displayName || undefined}
+      />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 space-y-6">
         {/* Navigation Breadcrumb */}
         <div className="flex items-center gap-2 text-xs text-[#697873] dark:text-[#8FA69F]">
           <Link href="/dashboard" className="hover:text-[#237C70] transition-colors flex items-center gap-1">
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Sanctuary Overview</span>
+            <span>Dashboard</span>
           </Link>
           <span>/</span>
-          <span className="font-semibold text-[#123F3A] dark:text-[#EEF4EF]">Account &amp; Vault Profile</span>
+          <span className="font-semibold text-[#123F3A] dark:text-[#EEF4EF]">Profile &amp; Security</span>
         </div>
 
         {/* User Hero Identity Card */}
-        <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
-            <div className="h-16 w-16 rounded-2xl bg-gradient-to-tr from-[#123F3A] to-[#237C70] text-white font-extrabold text-2xl flex items-center justify-center shadow-md shadow-[#123F3A]/20 shrink-0">
-              {displayName.charAt(0).toUpperCase()}
+        <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="flex items-center gap-5 min-w-0">
+            {/* User Avatar with Edit Overlay */}
+            <div className="relative group shrink-0">
+              <div className="h-20 w-20 rounded-3xl overflow-hidden bg-gradient-to-tr from-[#123F3A] to-[#237C70] text-[#DDF2E8] font-black text-3xl flex items-center justify-center shadow-lg shadow-[#123F3A]/20">
+                {hasCustomAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profile?.avatarUrl || ''}
+                    alt={profile?.displayName || 'Personal avatar'}
+                    onError={() => setAvatarError(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : selectedBuiltIn ? (
+                  <span className="text-3xl">{selectedBuiltIn.symbol}</span>
+                ) : (
+                  <span>{initial}</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditModalOpen(true)}
+                className="absolute inset-0 bg-black/40 text-white rounded-3xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                title="Change Avatar or Edit Profile"
+              >
+                <Camera className="h-6 w-6" />
+              </button>
             </div>
-            <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF] truncate capitalize">
-                  {displayName}
-                </h1>
+
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {profile?.displayName ? (
+                  <h1 className="text-xl sm:text-2xl font-black text-[#123F3A] dark:text-[#EEF4EF] truncate capitalize">
+                    {profile.displayName}
+                  </h1>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(true)}
+                    className="text-lg sm:text-xl font-bold text-[#237C70] dark:text-[#38A394] hover:underline"
+                  >
+                    Set up your display name &rarr;
+                  </button>
+                )}
+
                 <span className="inline-flex items-center rounded-full bg-[#DDF2E8] dark:bg-[#193833] px-2.5 py-0.5 text-[10px] font-bold text-[#123F3A] dark:text-[#DDF2E8] border border-[#237C70]/20 shrink-0">
                   <ShieldCheck className="mr-1 h-3 w-3 text-[#237C70]" /> Master Vault
                 </span>
               </div>
+
+              {profile?.fullName && (
+                <p className="text-xs font-medium text-[#123F3A] dark:text-[#EEF4EF]">
+                  Legal Name: <span className="font-semibold">{profile.fullName}</span>
+                </p>
+              )}
+
               <p className="text-xs text-[#697873] dark:text-[#8FA69F] truncate">
-                {user?.email || 'Authenticated User'}
-              </p>
-              <p className="text-[10px] text-[#697873] dark:text-[#8FA69F] font-mono">
-                ID: {user?.id || '—'}
+                Account Email: {profile?.email || 'Authenticated User'}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={isLoggingOut}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-4 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-colors shrink-0 shadow-sm disabled:opacity-50"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>{isLoggingOut ? 'Signing out...' : 'Sign Out of Sanctuary'}</span>
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] hover:bg-[#123F3A] text-white px-4 py-2.5 text-xs font-bold shadow-sm transition-all"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Edit Profile</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isLoggingOut}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-colors shadow-sm disabled:opacity-50"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{isLoggingOut ? 'Signing out...' : 'Sign Out'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Vault Statistics Grid */}
@@ -230,6 +283,14 @@ export default function ProfilePage() {
           </div>
         </div>
       </main>
+
+      {/* Edit Profile Modal */}
+      <EditProfileModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        initialProfile={profile}
+        onProfileSaved={(updated) => setProfile(updated)}
+      />
     </div>
   )
 }

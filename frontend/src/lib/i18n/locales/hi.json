@@ -6,6 +6,12 @@
   "signOut": "साइन आउट",
   "signingOut": "साइन आउट हो रहा है...",
   "primaryAccount": "प्राथमिक खाता",
+
+  "nav": {
+    "dashboard": "डैशबोर्ड",
+    "members": "परिवार के सदस्य",
+    "documents": "मेडिकल रिकॉर्ड"
+  },
   "banner": {
     "title": "पारिवारिक स्वास्थ्य अवलोकन",
     "welcome": "स्वागत है",

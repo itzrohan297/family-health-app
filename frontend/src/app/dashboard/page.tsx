@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import {
   Users,
@@ -14,7 +13,6 @@ import {
   RefreshCw,
   Stethoscope,
   AlertCircle,
-  Sparkles,
 } from 'lucide-react'
 
 import { supabase } from '@/lib/supabase'
@@ -39,22 +37,27 @@ import { ExtractedMedicalRecord } from '@/lib/types/medical'
 import { useTranslation } from '@/lib/i18n'
 
 import { DashboardHeader } from '@/components/DashboardHeader'
+import { SanctuaryHero } from '@/components/SanctuaryHero'
 import { Emergency108Bar } from '@/components/Emergency108Bar'
 import { NearbyHospitalsCard } from '@/components/NearbyHospitalsCard'
 import { FamilyMemberCard } from '@/components/FamilyMemberCard'
+import { FamilyMemoryCard } from '@/components/FamilyMemoryCard'
+import { FamilyPhotoStudio } from '@/components/FamilyPhotoStudio'
 import { ReportCard } from '@/components/ReportCard'
 import { UploadButton } from '@/components/UploadButton'
-import { EmergencyQR } from '@/components/EmergencyQR'
 import { AddMemberModal } from '@/components/AddMemberModal'
 import { EditMemberModal } from '@/components/EditMemberModal'
 import { DeleteMemberConfirmModal } from '@/components/DeleteMemberConfirmModal'
 import { TraceableDocumentViewer } from '@/components/TraceableDocumentViewer'
+import { fetchUserProfile, PROFILE_UPDATED_EVENT, UserProfile } from '@/lib/services/user-profile'
 
 export default function DashboardPage() {
   const { t } = useTranslation()
 
   // Auth User State
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null)
+  const [isStudioOpen, setIsStudioOpen] = useState(false)
 
   // Real Supabase Family Members State
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([])
@@ -76,14 +79,6 @@ export default function DashboardPage() {
   const [memberToDelete, setMemberToDelete] = useState<FamilyMember | null>(null)
   const [selectedExtractedRecord, setSelectedExtractedRecord] = useState<ExtractedMedicalRecord | null>(null)
 
-  // Time-based greeting helper
-  const getGreeting = () => {
-    const hour = new Date().getHours()
-    if (hour < 12) return 'Good morning'
-    if (hour < 17) return 'Good afternoon'
-    return 'Good evening'
-  }
-
   // Fetch logged in user, Real Family Members & Health Reports from Supabase
   const handleRefresh = async () => {
     try {
@@ -93,6 +88,8 @@ export default function DashboardPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
         setUserEmail(user.email || null)
+        const prof = await fetchUserProfile()
+        setUserProfile(prof)
         const realMembers = await fetchFamilyMembers()
         setFamilyMembers(realMembers)
         const realReports = await fetchHealthReports(undefined, realMembers)
@@ -116,6 +113,9 @@ export default function DashboardPage() {
         if (ignore) return
         if (user) {
           setUserEmail(user.email || null)
+          const prof = await fetchUserProfile()
+          if (!ignore) setUserProfile(prof)
+
           const realMembers = await fetchFamilyMembers()
           if (ignore) return
           setFamilyMembers(realMembers)
@@ -139,8 +139,19 @@ export default function DashboardPage() {
       }
     }
     initDashboard()
+
+    const handleProfileUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<UserProfile>
+      if (customEvent.detail) {
+        setUserProfile(customEvent.detail)
+      }
+    }
+
+    window.addEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdate)
+
     return () => {
       ignore = true
+      window.removeEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdate)
     }
   }, [])
 
@@ -244,89 +255,26 @@ export default function DashboardPage() {
     setSelectedExtractedRecord(fallbackRecord)
   }
 
-  const userDisplayName = userEmail ? userEmail.split('@')[0] : 'Family'
   const attentionCount = reports.filter((r) => r.status === 'Attention Required').length
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] flex flex-col font-sans">
       {/* Header Navigation */}
-      <DashboardHeader userEmail={userEmail} />
+      <DashboardHeader userEmail={userEmail} userName={userProfile?.displayName} />
 
       {/* Main Content Area */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 pb-28 lg:pb-8 sm:px-6 lg:px-8 space-y-8">
         {/* ONE-TAP EMERGENCY 108 & 112 RESPONSE BAR */}
         <Emergency108Bar />
 
-        {/* NEW SOPHISTICATED HERO SECTION: 2-COLUMN BALANCED LAYOUT */}
-        <section className="relative overflow-hidden rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 lg:p-10 shadow-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Column: Reassuring Personalized Greeting & Primary Actions */}
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#DDF2E8] dark:bg-[#193833] px-3 py-1 text-xs font-bold text-[#123F3A] dark:text-[#DDF2E8] border border-[#237C70]/20">
-                <Sparkles className="h-3.5 w-3.5 text-[#237C70] dark:text-[#38A394]" />
-                <span>A Calm, Intelligent Healthcare Sanctuary</span>
-              </div>
-
-              <div className="space-y-2">
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#123F3A] dark:text-[#EEF4EF] leading-tight">
-                  {getGreeting()},{' '}
-                  <span className="text-[#237C70] dark:text-[#38A394] capitalize">{userDisplayName}</span>
-                </h1>
-                <p className="text-sm sm:text-base text-[#697873] dark:text-[#8FA69F] leading-relaxed max-w-xl">
-                  Centralized medical records, verified clinical OCR extractions, and coordinated healthcare for your entire family in one secure sanctuary.
-                </p>
-              </div>
-
-              {/* Two Direct Primary Actions */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                {/* Primary Action 1: Upload Medical Report */}
-                <UploadButton members={familyMembers} onReportUploaded={handleReportUploaded} />
-
-                {/* Primary Action 2: Add Family Member */}
-                <button
-                  type="button"
-                  onClick={() => setIsAddMemberOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#16332E] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-all shadow-sm"
-                >
-                  <Plus className="h-4 w-4 text-[#237C70] dark:text-[#38A394]" />
-                  <span>{t('banner.addMember', 'Add Family Member')}</span>
-                </button>
-
-                {/* Emergency QR Modal Action */}
-                <EmergencyQR members={familyMembers} />
-              </div>
-            </div>
-
-            {/* Right Column: Serene Healthcare Atrium Illustration / Photography */}
-            <div className="lg:col-span-5 relative">
-              <div className="relative rounded-2xl overflow-hidden border border-[#E3EAE5] dark:border-white/10 shadow-lg aspect-[16/10] bg-gradient-to-tr from-[#EEF4EF] to-[#FAF9F6]">
-                <Image
-                  src="/images/hospital-atrium.svg"
-                  alt="Calm, sunlit healthcare sanctuary interior with botanical indoor garden"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 420px"
-                  className="object-cover"
-                  priority
-                />
-                {/* Ambient Soft Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#123F3A]/40 via-transparent to-transparent pointer-events-none" />
-
-                {/* Floating Glassmorphism Status Badge */}
-                <div className="absolute bottom-3 left-3 right-3 rounded-xl bg-white/90 dark:bg-[#122825]/90 backdrop-blur-md p-2.5 border border-white/60 dark:border-white/10 shadow-sm flex items-center justify-between">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                    <span className="text-[11px] font-bold text-[#123F3A] dark:text-[#EEF4EF] truncate">
-                      Private Vault Active
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-medium text-[#697873] dark:text-[#8FA69F] shrink-0 font-mono">
-                    AES-256 • RLS Guarded
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* LIVING SANCTUARY HERO WITH ROTATING PEACEFUL VISUALS */}
+        <SanctuaryHero
+          displayName={userProfile?.displayName}
+          familyMembers={familyMembers}
+          onAddMember={() => setIsAddMemberOpen(true)}
+          onReportUploaded={handleReportUploaded}
+          onOpenFamilyPhoto={() => setIsStudioOpen(true)}
+        />
 
         {/* OVERVIEW CARDS: 4 COMPACT, BALANCED METRIC CARDS */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -388,6 +336,9 @@ export default function DashboardPage() {
             <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] mt-1">Row Level Security Active</p>
           </div>
         </section>
+
+        {/* FAMILY MEMORY PHOTO FRAME */}
+        <FamilyMemoryCard onOpenStudio={() => setIsStudioOpen(true)} />
 
         {/* FAMILY MEMBERS SECTION */}
         <section className="space-y-4">
@@ -485,7 +436,9 @@ export default function DashboardPage() {
         </section>
 
         {/* NEARBY HOSPITALS & GOOGLE MAPS NAVIGATION */}
-        <NearbyHospitalsCard />
+        <section id="nearby-hospitals" className="scroll-mt-20">
+          <NearbyHospitalsCard />
+        </section>
 
         {/* RECENT MEDICAL REPORTS SECTION */}
         <section className="space-y-4">
@@ -675,6 +628,13 @@ export default function DashboardPage() {
           onClose={() => setSelectedExtractedRecord(null)}
         />
       )}
+
+      {/* Family Photo Memories Studio Modal */}
+      <FamilyPhotoStudio
+        isModal
+        isOpen={isStudioOpen}
+        onClose={() => setIsStudioOpen(false)}
+      />
     </div>
   )
 }
