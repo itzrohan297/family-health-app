@@ -1,8 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { FamilyMember } from '@/lib/mock-data'
-import { Activity, Heart, Droplet, Calendar, ChevronRight, Pencil, Trash2 } from 'lucide-react'
+import { Droplet, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from '@/lib/i18n'
 
 interface FamilyMemberCardProps {
@@ -12,8 +13,9 @@ interface FamilyMemberCardProps {
   onDelete?: (member: FamilyMember) => void
 }
 
-export function FamilyMemberCard({ member, onSelect, onEdit, onDelete }: FamilyMemberCardProps) {
+export function FamilyMemberCard({ member, onEdit, onDelete }: FamilyMemberCardProps) {
   const { t } = useTranslation()
+  const [imageError, setImageError] = useState(false)
 
   const getRelationshipBadgeStyle = (rel: FamilyMember['relationship']) => {
     switch (rel) {
@@ -45,23 +47,44 @@ export function FamilyMemberCard({ member, onSelect, onEdit, onDelete }: FamilyM
     member.relationship
   )
 
+  const hasAvatar = Boolean(member.avatarUrl) && !imageError
+
   return (
     <div className="group relative flex flex-col justify-between rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-sm card-hover-lift transition-all">
       <div>
         {/* Member Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            {/* Initials Avatar in Forest / Healthcare Teal */}
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#123F3A] to-[#237C70] text-[#DDF2E8] font-bold text-sm shadow-md shadow-[#123F3A]/15 group-hover:scale-105 transition-transform">
-              {getInitials(member.name)}
+            {/* Avatar Photo or Healthcare Initials Fallback */}
+            <div className="h-12 w-12 shrink-0 rounded-2xl overflow-hidden bg-gradient-to-tr from-[#123F3A] to-[#237C70] text-[#DDF2E8] font-bold text-sm shadow-md shadow-[#123F3A]/15 group-hover:scale-105 transition-transform flex items-center justify-center">
+              {hasAvatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={member.avatarUrl}
+                  alt={member.name}
+                  onError={() => setImageError(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{getInitials(member.name)}</span>
+              )}
             </div>
+
             <div className="min-w-0">
-              <Link
-                href={`/dashboard/${member.id}`}
-                className="font-bold text-[#123F3A] dark:text-[#EEF4EF] text-sm sm:text-base group-hover:text-[#237C70] dark:group-hover:text-[#38A394] transition-colors hover:underline truncate block"
-              >
-                {member.name}
-              </Link>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Link
+                  href={`/dashboard/${member.id}`}
+                  className="font-bold text-[#123F3A] dark:text-[#EEF4EF] text-sm sm:text-base group-hover:text-[#237C70] dark:group-hover:text-[#38A394] transition-colors hover:underline truncate"
+                >
+                  {member.name}
+                </Link>
+                {member.username && (
+                  <span className="text-[11px] font-medium text-[#237C70] dark:text-[#38A394] bg-[#DDF2E8]/60 dark:bg-[#193833]/60 px-1.5 py-0.5 rounded shrink-0">
+                    @{member.username}
+                  </span>
+                )}
+              </div>
+
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getRelationshipBadgeStyle(member.relationship)}`}>
                   {translatedRelationship}

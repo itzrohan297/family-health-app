@@ -6,10 +6,6 @@ import {
   MessageSquare,
   ArrowLeft,
   ShieldCheck,
-  Smartphone,
-  ExternalLink,
-  HelpCircle,
-  Sparkles,
 } from 'lucide-react'
 import { DashboardHeader } from '@/components/DashboardHeader'
 import { WhatsAppSimulator } from '@/components/WhatsAppSimulator'
@@ -59,7 +55,7 @@ export default function WhatsAppIntegrationPage() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-12 space-y-6">
         {/* Banner */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm">
           <div className="space-y-1">
@@ -83,6 +79,17 @@ export default function WhatsAppIntegrationPage() {
             >
               Account Linking Settings
             </Link>
+          </div>
+        </div>
+
+        {/* Sandbox Architecture & Privacy Disclosure */}
+        <div className="bg-[#DDF2E8]/60 dark:bg-[#193833]/40 border border-[#237C70]/20 rounded-2xl p-4 flex items-start space-x-3 text-xs">
+          <ShieldCheck className="w-5 h-5 text-[#237C70] dark:text-[#38A394] shrink-0 mt-0.5" />
+          <div className="text-[#123F3A] dark:text-[#DDF2E8] space-y-1">
+            <strong className="font-semibold">Live Sandbox Mode Disclosure:</strong>
+            <p className="text-[11px] leading-relaxed">
+              This interactive environment simulates how Meta WhatsApp Cloud API webhooks operate without incurring recurring vendor charges. Documents attached in this simulator are vaulted to your authenticated private Supabase storage with 100% strict Row-Level Security (RLS). Production external WhatsApp messaging requires Meta Business verification and webhook token configuration.
+            </p>
           </div>
         </div>
 

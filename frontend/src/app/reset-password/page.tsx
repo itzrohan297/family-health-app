@@ -18,6 +18,9 @@ import { supabase } from '@/lib/supabase'
 function ResetPasswordFormContent() {
   const searchParams = useSearchParams()
   const token = searchParams.get('token')
+  const code = searchParams.get('code')
+  const tokenHash = searchParams.get('token_hash')
+  const authType = searchParams.get('type')
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -26,22 +29,82 @@ function ResetPasswordFormContent() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
   const [sessionNotice, setSessionNotice] = useState<string | null>(null)
+  const [isVerifyingLink, setIsVerifyingLink] = useState(false)
 
   useEffect(() => {
     let isMounted = true
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (isMounted && !session?.user && !token) {
-        setSessionNotice(
-          'Please ensure you clicked the recovery link from your email. Without an active recovery session, password updates will not succeed.'
-        )
+
+    // Listen for Supabase auth state changes (e.g. PASSWORD_RECOVERY event or URL hash processing)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!isMounted) return
+      if (event === 'PASSWORD_RECOVERY' || (session && session.user)) {
+        setSessionNotice(null)
+      }
+    })
+
+    const initializeRecoverySession = async () => {
+      // 1. If PKCE authorization code is present in query string, exchange it for session
+      if (code) {
+        setIsVerifyingLink(true)
+        try {
+          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+          if (exchangeError) {
+            console.warn('[Password Reset] Code exchange notice:', exchangeError.message)
+          } else {
+            if (isMounted) setSessionNotice(null)
+          }
+        } catch (e) {
+          console.warn('[Password Reset] Code exchange exception:', e)
+        } finally {
+          if (isMounted) setIsVerifyingLink(false)
+        }
+      }
+
+      // 2. If token_hash and type are present in query string, verify OTP
+      if (tokenHash && authType) {
+        setIsVerifyingLink(true)
+        try {
+          const { error: otpError } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: authType as 'recovery' | 'email' | 'invite' | 'magiclink',
+          })
+          if (otpError) {
+            console.warn('[Password Reset] OTP verification notice:', otpError.message)
+          } else {
+            if (isMounted) setSessionNotice(null)
+          }
+        } catch (e) {
+          console.warn('[Password Reset] OTP verification exception:', e)
+        } finally {
+          if (isMounted) setIsVerifyingLink(false)
+        }
+      }
+
+      // 3. Check existing session
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+
+      if (isMounted && !session?.user && !token && !code && !tokenHash) {
+        // Also check if URL has hash fragment with access_token
+        const hasHashToken = typeof window !== 'undefined' && window.location.hash.includes('access_token')
+        if (!hasHashToken) {
+          setSessionNotice(
+            'Please ensure you clicked the recovery link from your email. Without an active recovery session, password updates will not succeed.'
+          )
+        }
       }
     }
-    checkSession()
+
+    initializeRecoverySession()
+
     return () => {
       isMounted = false
+      subscription.unsubscribe()
     }
-  }, [token])
+  }, [token, code, tokenHash, authType])
 
   const handleResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -127,7 +190,14 @@ function ResetPasswordFormContent() {
         </p>
       </div>
 
-      {sessionNotice && !error && !success && (
+      {isVerifyingLink && (
+        <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center gap-3 text-xs text-blue-800 dark:text-blue-300">
+          <Loader2 className="h-5 w-5 text-blue-500 animate-spin shrink-0" />
+          <p className="leading-relaxed">Verifying recovery credentials from your link...</p>
+        </div>
+      )}
+
+      {sessionNotice && !error && !success && !isVerifyingLink && (
         <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-300">
           <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
           <p className="leading-relaxed">{sessionNotice}</p>

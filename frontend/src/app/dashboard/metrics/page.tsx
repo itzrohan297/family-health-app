@@ -16,6 +16,11 @@ import {
   TrendingUp,
   ArrowLeft,
   Plus,
+  AlertTriangle,
+  Heart,
+  Droplets,
+  Info,
+  Camera,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -36,6 +41,147 @@ import {
   fetchAvailableMetricNames,
   fetchMetricTrend,
 } from '@/lib/services/metrics'
+
+interface AhaBpCategory {
+  category: 'Normal' | 'Elevated' | 'Stage 1 Hypertension' | 'Stage 2 Hypertension' | 'Hypertensive Crisis'
+  color: string
+  bg: string
+  border: string
+  advice: string
+  isCrisis: boolean
+}
+
+function evaluateAhaBp(systolic: number, diastolic: number): AhaBpCategory {
+  if (systolic > 180 || diastolic > 120) {
+    return {
+      category: 'Hypertensive Crisis',
+      color: 'text-rose-700 dark:text-rose-300',
+      bg: 'bg-rose-50 dark:bg-rose-950/60',
+      border: 'border-rose-300 dark:border-rose-900',
+      advice: 'Urgent Medical Attention Required: Readings exceeding 180 systolic or 120 diastolic require immediate professional evaluation. If accompanied by chest pain, shortness of breath, back pain, or numbness, call 108 / 112 immediately.',
+      isCrisis: true,
+    }
+  }
+  if (systolic >= 140 || diastolic >= 90) {
+    return {
+      category: 'Stage 2 Hypertension',
+      color: 'text-orange-700 dark:text-orange-300',
+      bg: 'bg-orange-50 dark:bg-orange-950/60',
+      border: 'border-orange-300 dark:border-orange-900',
+      advice: 'AHA guidelines recommend discussing treatment options, sodium restriction, and regular monitoring with your physician.',
+      isCrisis: false,
+    }
+  }
+  if ((systolic >= 130 && systolic <= 139) || (diastolic >= 80 && diastolic <= 89)) {
+    return {
+      category: 'Stage 1 Hypertension',
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-50 dark:bg-amber-950/60',
+      border: 'border-amber-300 dark:border-amber-900',
+      advice: 'Stage 1 Range per AHA guidelines. Lifestyle adjustments (diet, physical activity, stress reduction) are recommended.',
+      isCrisis: false,
+    }
+  }
+  if (systolic >= 120 && systolic <= 129 && diastolic < 80) {
+    return {
+      category: 'Elevated',
+      color: 'text-yellow-700 dark:text-yellow-300',
+      bg: 'bg-yellow-50 dark:bg-yellow-950/60',
+      border: 'border-yellow-300 dark:border-yellow-900',
+      advice: 'Elevated systolic pressure with normal diastolic. Healthy lifestyle choices help prevent progressive hypertension.',
+      isCrisis: false,
+    }
+  }
+  return {
+    category: 'Normal',
+    color: 'text-[#237C70] dark:text-[#38A394]',
+    bg: 'bg-[#DDF2E8] dark:bg-[#193833]',
+    border: 'border-[#237C70]/30',
+    advice: 'Optimal Blood Pressure (<120/<80 mmHg) per AHA clinical guidelines. Continue maintaining heart-healthy habits.',
+    isCrisis: false,
+  }
+}
+
+interface AdaGlucoseCategory {
+  category: 'Normal' | 'Pre-diabetes' | 'Elevated / Diabetic Range' | 'Hypoglycemia Alert'
+  color: string
+  bg: string
+  border: string
+  advice: string
+  isHypo: boolean
+}
+
+function evaluateAdaGlucose(val: number, context: 'Fasting' | 'Post-Meal' | 'Random'): AdaGlucoseCategory {
+  if (val < 70) {
+    return {
+      category: 'Hypoglycemia Alert',
+      color: 'text-rose-700 dark:text-rose-300',
+      bg: 'bg-rose-50 dark:bg-rose-950/60',
+      border: 'border-rose-300 dark:border-rose-900',
+      advice: 'Hypoglycemia (<70 mg/dL): Apply the "Rule of 15" — consume 15-20g fast-acting sugar (e.g. 1/2 cup fruit juice or 3-4 glucose tablets). Re-test in 15 minutes. Call 108 / 112 if symptoms or confusion worsen.',
+      isHypo: true,
+    }
+  }
+  if (context === 'Fasting') {
+    if (val < 100) {
+      return {
+        category: 'Normal',
+        color: 'text-[#237C70] dark:text-[#38A394]',
+        bg: 'bg-[#DDF2E8] dark:bg-[#193833]',
+        border: 'border-[#237C70]/30',
+        advice: 'Normal fasting blood sugar per ADA guidelines (70–99 mg/dL).',
+        isHypo: false,
+      }
+    }
+    if (val <= 125) {
+      return {
+        category: 'Pre-diabetes',
+        color: 'text-amber-700 dark:text-amber-300',
+        bg: 'bg-amber-50 dark:bg-amber-950/60',
+        border: 'border-amber-300 dark:border-amber-900',
+        advice: 'Impaired fasting glucose (100–125 mg/dL). Discuss lifestyle and nutrition interventions with your doctor.',
+        isHypo: false,
+      }
+    }
+    return {
+      category: 'Elevated / Diabetic Range',
+      color: 'text-orange-700 dark:text-orange-300',
+      bg: 'bg-orange-50 dark:bg-orange-950/60',
+      border: 'border-orange-300 dark:border-orange-900',
+      advice: 'Fasting blood glucose ≥126 mg/dL. Consult your physician for medical guidance and diagnostic confirmation.',
+      isHypo: false,
+    }
+  }
+  // Post-meal or Random
+  if (val < 140) {
+    return {
+      category: 'Normal',
+      color: 'text-[#237C70] dark:text-[#38A394]',
+      bg: 'bg-[#DDF2E8] dark:bg-[#193833]',
+      border: 'border-[#237C70]/30',
+      advice: 'Normal 2-hour postprandial glucose per ADA guidelines (<140 mg/dL).',
+      isHypo: false,
+    }
+  }
+  if (val <= 199) {
+    return {
+      category: 'Pre-diabetes',
+      color: 'text-amber-700 dark:text-amber-300',
+      bg: 'bg-amber-50 dark:bg-amber-950/60',
+      border: 'border-amber-300 dark:border-amber-900',
+      advice: 'Impaired glucose tolerance (140–199 mg/dL). Consider carbohydrate management and active routine.',
+      isHypo: false,
+    }
+  }
+  return {
+    category: 'Elevated / Diabetic Range',
+    color: 'text-orange-700 dark:text-orange-300',
+    bg: 'bg-orange-50 dark:bg-orange-950/60',
+    border: 'border-orange-300 dark:border-orange-900',
+    advice: 'Post-meal blood glucose ≥200 mg/dL. Clinical evaluation and review of medication or diet advised.',
+    isHypo: false,
+  }
+}
 
 export default function HealthMetricsPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -148,6 +294,40 @@ export default function HealthMetricsPage() {
 
   const selectedMemberName = members.find((m) => m.id === selectedMemberId)?.name || 'Family Member'
 
+  const isBloodPressure =
+    Boolean(trendSummary?.metricName.toLowerCase().includes('pressure')) ||
+    trendSummary?.direction === 'COMPOSITE_VALUE'
+
+  const isGlucose = Boolean(trendSummary?.metricName.toLowerCase().includes('glucose'))
+
+  // Evaluate AHA BP for latest reading
+  let ahaBp: AhaBpCategory | null = null
+  let latestSystolic: number | undefined
+  let latestDiastolic: number | undefined
+  if (isBloodPressure && trendSummary && trendSummary.chartSeries.length > 0) {
+    const lastPoint = trendSummary.chartSeries[trendSummary.chartSeries.length - 1]
+    if (lastPoint.systolic && lastPoint.diastolic) {
+      latestSystolic = lastPoint.systolic
+      latestDiastolic = lastPoint.diastolic
+      ahaBp = evaluateAhaBp(lastPoint.systolic, lastPoint.diastolic)
+    }
+  }
+
+  // Evaluate ADA Glucose for latest reading
+  let adaGlucose: AdaGlucoseCategory | null = null
+  let latestGlucoseVal: number | undefined
+  if (isGlucose && trendSummary && trendSummary.chartSeries.length > 0) {
+    const lastPoint = trendSummary.chartSeries[trendSummary.chartSeries.length - 1]
+    const val = typeof lastPoint.value === 'number' ? lastPoint.value : parseFloat(String(trendSummary.latestValue))
+    if (!isNaN(val)) {
+      latestGlucoseVal = val
+      const isPostMeal = trendSummary.metricName.toLowerCase().includes('post')
+      const isFasting = trendSummary.metricName.toLowerCase().includes('fasting')
+      const context = isPostMeal ? 'Post-Meal' : isFasting ? 'Fasting' : 'Random'
+      adaGlucose = evaluateAdaGlucose(val, context)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] flex flex-col font-sans">
       <DashboardHeader userEmail={userEmail} />
@@ -176,7 +356,7 @@ export default function HealthMetricsPage() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-12 space-y-6">
         {/* Top Banner Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm">
           <div className="space-y-1">
@@ -189,7 +369,7 @@ export default function HealthMetricsPage() {
               </h1>
             </div>
             <p className="text-xs text-[#697873] dark:text-[#8FA69F] max-w-2xl pl-11">
-              Historical medical measurement trends, exact units, reference ranges, and source document traceability.
+              Historical medical measurement trends, exact units, AHA/ADA clinical reference ranges, and source document traceability.
             </p>
           </div>
 
@@ -241,11 +421,49 @@ export default function HealthMetricsPage() {
           </div>
         </div>
 
+        {/* Quick Metric Navigation Chips */}
+        {availableMetrics.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 text-xs">
+            <span className="text-[#697873] dark:text-[#8FA69F] font-semibold text-[11px] shrink-0">
+              Quick Filter:
+            </span>
+            {availableMetrics.map((name) => {
+              const isSelected = selectedMetricName === name
+              const isBp = name.toLowerCase().includes('pressure')
+              const isGlucose = name.toLowerCase().includes('glucose')
+              const isHeart = name.toLowerCase().includes('heart') || name.toLowerCase().includes('pulse')
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setSelectedMetricName(name)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium shrink-0 transition-all ${
+                    isSelected
+                      ? 'bg-[#123F3A] text-white shadow-sm font-bold'
+                      : 'bg-white dark:bg-[#122825] text-[#263633] dark:text-[#EEF4EF] border border-[#E3EAE5] dark:border-white/10 hover:border-[#237C70]/40'
+                  }`}
+                >
+                  {isBp ? (
+                    <Heart className={`w-3.5 h-3.5 ${isSelected ? 'text-[#DDF2E8]' : 'text-rose-500'}`} />
+                  ) : isGlucose ? (
+                    <Droplets className={`w-3.5 h-3.5 ${isSelected ? 'text-[#DDF2E8]' : 'text-amber-500'}`} />
+                  ) : isHeart ? (
+                    <Activity className={`w-3.5 h-3.5 ${isSelected ? 'text-[#DDF2E8]' : 'text-emerald-500'}`} />
+                  ) : (
+                    <BarChart3 className="w-3.5 h-3.5 text-[#237C70]" />
+                  )}
+                  <span>{name}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         {/* Safety Notice */}
         <div className="bg-[#DDF2E8]/60 dark:bg-[#193833]/40 border border-[#237C70]/20 rounded-2xl p-4 flex items-start space-x-3">
           <ShieldCheck className="w-5 h-5 text-[#237C70] dark:text-[#38A394] shrink-0 mt-0.5" />
           <div className="text-xs text-[#123F3A] dark:text-[#DDF2E8]">
-            <strong className="font-semibold">Neutral Data Presentation:</strong> Trend directions (Increased, Decreased, Unchanged) represent raw mathematical comparisons. They do not constitute a medical judgment or diagnosis.
+            <strong className="font-semibold">Neutral Clinical Presentation:</strong> Trend curves and percentage changes represent raw mathematical comparisons between documented entries. They do not constitute an autonomous medical diagnosis. Always consult a licensed healthcare professional for clinical decisions.
           </div>
         </div>
 
@@ -266,13 +484,88 @@ export default function HealthMetricsPage() {
         </div>
       ) : trendSummary ? (
         <div className="space-y-6">
+          {/* Critical Clinical Alerts (Crisis or Hypoglycemia) */}
+          {ahaBp?.isCrisis && (
+            <div className="rounded-3xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/70 p-5 sm:p-6 text-rose-900 dark:text-rose-200 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-pulse">
+              <div className="flex items-start space-x-3.5">
+                <div className="p-2.5 bg-rose-500 text-white rounded-2xl shrink-0 mt-0.5">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-base font-extrabold tracking-tight">
+                    🚨 AHA Hypertensive Crisis Alert ({latestSystolic}/{latestDiastolic} mmHg)
+                  </h4>
+                  <p className="text-xs sm:text-sm text-rose-800 dark:text-rose-300 leading-relaxed max-w-2xl">
+                    {ahaBp.advice}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href="tel:108"
+                  className="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center gap-1.5"
+                >
+                  <span>Call 108 (India)</span>
+                </a>
+                <a
+                  href="tel:112"
+                  className="px-4 py-2.5 rounded-2xl bg-rose-800 hover:bg-rose-900 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center gap-1.5"
+                >
+                  <span>Call 112 (National)</span>
+                </a>
+              </div>
+            </div>
+          )}
+
+          {adaGlucose?.isHypo && (
+            <div className="rounded-3xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/70 p-5 sm:p-6 text-amber-900 dark:text-amber-200 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start space-x-3.5">
+                <div className="p-2.5 bg-amber-500 text-white rounded-2xl shrink-0 mt-0.5">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-base font-extrabold tracking-tight">
+                    ⚠️ Acute Hypoglycemia Alert ({latestGlucoseVal} mg/dL)
+                  </h4>
+                  <p className="text-xs sm:text-sm text-amber-800 dark:text-amber-300 leading-relaxed max-w-2xl">
+                    {adaGlucose.advice}
+                  </p>
+                </div>
+              </div>
+              <div className="shrink-0">
+                <a
+                  href="tel:108"
+                  className="px-4 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center gap-1.5"
+                >
+                  <span>Emergency Helpline 108</span>
+                </a>
+              </div>
+            </div>
+          )}
+
           {/* Stat Cards Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Card 1: Latest Value */}
+            {/* Card 1: Latest Value + Clinical Category */}
             <div className="bg-white dark:bg-[#122825] p-5 rounded-3xl border border-[#E3EAE5] dark:border-white/10 shadow-sm space-y-2 card-hover-lift">
-              <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
-                Latest Measurement
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
+                  Latest Measurement
+                </span>
+                {ahaBp && (
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border ${ahaBp.bg} ${ahaBp.color} ${ahaBp.border}`}
+                  >
+                    {ahaBp.category}
+                  </span>
+                )}
+                {adaGlucose && (
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border ${adaGlucose.bg} ${adaGlucose.color} ${adaGlucose.border}`}
+                  >
+                    {adaGlucose.category}
+                  </span>
+                )}
+              </div>
               <div className="flex items-baseline space-x-2">
                 <span className="text-3xl font-black text-[#123F3A] dark:text-[#EEF4EF]">
                   {trendSummary.latestValue !== null ? String(trendSummary.latestValue) : 'N/A'}
@@ -281,11 +574,19 @@ export default function HealthMetricsPage() {
                   {trendSummary.unit}
                 </span>
               </div>
-              {trendSummary.referenceRange && (
+              {trendSummary.referenceRange ? (
                 <div className="text-xs text-[#697873] dark:text-[#8FA69F] pt-1">
                   Documented Ref: {trendSummary.referenceRange}
                 </div>
-              )}
+              ) : ahaBp ? (
+                <div className="text-[11px] text-[#697873] dark:text-[#8FA69F] pt-1">
+                  AHA Target: &lt;120/&lt;80 mmHg
+                </div>
+              ) : adaGlucose ? (
+                <div className="text-[11px] text-[#697873] dark:text-[#8FA69F] pt-1">
+                  ADA Target: 70–99 mg/dL (Fasting)
+                </div>
+              ) : null}
             </div>
 
             {/* Card 2: Previous Value */}
@@ -373,7 +674,7 @@ export default function HealthMetricsPage() {
 
           {/* Recharts Visual Trend Section */}
           <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h3 className="text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
                   {trendSummary.metricName} Trend Chart ({trendSummary.unit})
@@ -382,6 +683,16 @@ export default function HealthMetricsPage() {
                   Real extracted values plotted chronologically across medical document dates.
                 </p>
               </div>
+
+              {/* Quick Actions in chart */}
+              <button
+                type="button"
+                onClick={() => setIsLogModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#237C70]/30 bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-xs hover:bg-[#c9ead9] transition-colors self-start sm:self-auto"
+              >
+                <Camera className="w-3.5 h-3.5 text-[#237C70]" />
+                <span>Log or Scan Reading</span>
+              </button>
             </div>
 
             {trendSummary.chartSeries.length === 0 ? (
@@ -438,6 +749,120 @@ export default function HealthMetricsPage() {
               </div>
             )}
           </div>
+
+          {/* Clinical Reference Guides (AHA / ADA) */}
+          {isBloodPressure && (
+            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Heart className="w-5 h-5 text-rose-500" />
+                <h4 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                  American Heart Association (AHA) Blood Pressure Reference Guide
+                </h4>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs">
+                <div
+                  className={`p-3 rounded-2xl border transition-all ${
+                    ahaBp?.category === 'Normal'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 font-bold ring-2 ring-emerald-500/30'
+                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                  }`}
+                >
+                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Normal</p>
+                  <p className="mt-1 font-mono text-[11px]">&lt;120 and &lt;80</p>
+                </div>
+
+                <div
+                  className={`p-3 rounded-2xl border transition-all ${
+                    ahaBp?.category === 'Elevated'
+                      ? 'bg-yellow-50 dark:bg-yellow-950/60 border-yellow-400 font-bold ring-2 ring-yellow-500/30'
+                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                  }`}
+                >
+                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Elevated</p>
+                  <p className="mt-1 font-mono text-[11px]">120–129 and &lt;80</p>
+                </div>
+
+                <div
+                  className={`p-3 rounded-2xl border transition-all ${
+                    ahaBp?.category === 'Stage 1 Hypertension'
+                      ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 font-bold ring-2 ring-amber-500/30'
+                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                  }`}
+                >
+                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Stage 1 HTN</p>
+                  <p className="mt-1 font-mono text-[11px]">130–139 or 80–89</p>
+                </div>
+
+                <div
+                  className={`p-3 rounded-2xl border transition-all ${
+                    ahaBp?.category === 'Stage 2 Hypertension'
+                      ? 'bg-orange-50 dark:bg-orange-950/60 border-orange-400 font-bold ring-2 ring-orange-500/30'
+                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                  }`}
+                >
+                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Stage 2 HTN</p>
+                  <p className="mt-1 font-mono text-[11px]">≥140 or ≥90</p>
+                </div>
+
+                <div
+                  className={`p-3 rounded-2xl border transition-all ${
+                    ahaBp?.category === 'Hypertensive Crisis'
+                      ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 font-bold ring-2 ring-rose-500/40 text-rose-700'
+                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                  }`}
+                >
+                  <p className="font-extrabold text-rose-700 dark:text-rose-400">Crisis</p>
+                  <p className="mt-1 font-mono text-[11px]">&gt;180 and/or &gt;120</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2 pt-1 text-[11px] text-[#697873] dark:text-[#8FA69F]">
+                <Info className="w-4 h-4 text-[#237C70] shrink-0 mt-0.5" />
+                <span>
+                  <strong>Standard Measurement Technique:</strong> Sit quietly for 5 minutes before reading. Keep back supported, feet flat on the floor, and arm supported at heart level with an appropriately sized cuff.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {isGlucose && (
+            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Droplets className="w-5 h-5 text-amber-500" />
+                <h4 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                  American Diabetes Association (ADA) Glycemic Target Guidelines
+                </h4>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-[#EEF4EF] dark:bg-[#193833] border border-[#E3EAE5] dark:border-white/10 space-y-1">
+                  <p className="font-bold text-[#123F3A] dark:text-[#EEF4EF]">Fasting Blood Glucose</p>
+                  <p className="text-[#697873] dark:text-[#8FA69F] text-[11px]">
+                    • Normal: 70–99 mg/dL<br />
+                    • Pre-diabetes: 100–125 mg/dL<br />
+                    • Diabetes threshold: ≥126 mg/dL
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#EEF4EF] dark:bg-[#193833] border border-[#E3EAE5] dark:border-white/10 space-y-1">
+                  <p className="font-bold text-[#123F3A] dark:text-[#EEF4EF]">Post-Meal (2 Hours)</p>
+                  <p className="text-[#697873] dark:text-[#8FA69F] text-[11px]">
+                    • Normal: &lt;140 mg/dL<br />
+                    • Pre-diabetes: 140–199 mg/dL<br />
+                    • Diabetes threshold: ≥200 mg/dL
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-300/40 space-y-1">
+                  <p className="font-bold text-amber-900 dark:text-amber-200">Rule of 15 (Hypoglycemia)</p>
+                  <p className="text-amber-800 dark:text-amber-300 text-[11px]">
+                    If glucose &lt;70 mg/dL: consume 15g fast-acting sugar (fruit juice or glucose tabs). Re-test in 15 minutes.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Historical Measurements Table */}
           <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm overflow-hidden">

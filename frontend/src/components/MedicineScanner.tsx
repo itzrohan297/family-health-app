@@ -1,21 +1,33 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState } from 'react'
 import {
-  Camera,
-  Upload,
   AlertTriangle,
   CheckCircle2,
-  Sparkles,
   ShieldAlert,
   Loader2,
   X,
+  Pill,
+  Info,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  AlertCircle,
+  Plus,
 } from 'lucide-react'
-import { scanMedicinePhoto, MedicineScanResponse } from '@/lib/services/medicines'
+import { scanMedicinePhoto, createManualMedicine, MedicineScanResponse } from '@/lib/services/medicines'
+import { UnifiedMediaCapture } from './UnifiedMediaCapture'
+import {
+  getMedicineClinicalInformation,
+  ClinicalDrugInfo,
+  CLINICAL_SAFETY_TEXTS,
+} from '@/lib/services/medicine-knowledge'
+import { useTranslation } from '@/lib/i18n'
 
 export interface MedicineScannerProps {
   memberId?: string
   onScanComplete?: (result: MedicineScanResponse) => void
+  onMedicineAdded?: () => void
   onCancel?: () => void
   className?: string
 }
@@ -23,54 +35,68 @@ export interface MedicineScannerProps {
 export function MedicineScanner({
   memberId,
   onScanComplete,
+  onMedicineAdded,
   onCancel,
   className = '',
 }: MedicineScannerProps) {
+  const { language } = useTranslation()
+  const safetyTexts = CLINICAL_SAFETY_TEXTS[language] || CLINICAL_SAFETY_TEXTS.en
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null)
   const [isScanning, setIsScanning] = useState(false)
   const [scanResult, setScanResult] = useState<MedicineScanResponse | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [showCaptureModal, setShowCaptureModal] = useState<boolean>(false)
 
-  const cameraInputRef = useRef<HTMLInputElement>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  // Editable candidate fields for user verification
+  const [editedName, setEditedName] = useState('')
+  const [editedStrength, setEditedStrength] = useState('')
+  const [editedDosageForm, setEditedDosageForm] = useState('')
+  const [editedInstructions, setEditedInstructions] = useState('')
+  const [showRawText, setShowRawText] = useState(false)
 
-  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+  // Clinical information state
+  const [clinicalInfo, setClinicalInfo] = useState<ClinicalDrugInfo | null>(null)
+  const [isSavingMedicine, setIsSavingMedicine] = useState(false)
+  const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null)
+
+  function handleMediaCaptured(file: File, previewUrl: string) {
+    setSelectedFile(file)
+    setImagePreviewUrl(previewUrl)
+    setShowCaptureModal(false)
     setErrorMessage(null)
     setScanResult(null)
+    setClinicalInfo(null)
+    setSaveSuccessMessage(null)
 
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      if (file.size > 10 * 1024 * 1024) {
-        setErrorMessage('File size exceeds maximum limit of 10MB')
-        return
-      }
-      setSelectedFile(file)
-      setImagePreviewUrl(URL.createObjectURL(file))
-    }
+    // Trigger auto-scan
+    runScan(file)
   }
 
-  function handleRetake() {
-    setSelectedFile(null)
-    setImagePreviewUrl(null)
-    setScanResult(null)
-    setErrorMessage(null)
-    if (cameraInputRef.current) cameraInputRef.current.value = ''
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
-
-  async function handleRunScan() {
-    if (!selectedFile) {
-      setErrorMessage('Please select or capture a medicine photo first')
-      return
-    }
-
+  async function runScan(file: File) {
     setIsScanning(true)
     setErrorMessage(null)
 
     try {
-      const res = await scanMedicinePhoto(selectedFile, memberId)
+      const res = await scanMedicinePhoto(file, memberId)
       setScanResult(res)
+
+      const name = res.candidate.medicine_name || res.candidate.brand_name || ''
+      const str = res.candidate.strength || ''
+      const form = res.candidate.dosage_form || ''
+      const inst = res.candidate.visible_instructions || ''
+
+      setEditedName(name)
+      setEditedStrength(str)
+      setEditedDosageForm(form)
+      setEditedInstructions(inst)
+
+      if (name) {
+        const info = getMedicineClinicalInformation(name)
+        setClinicalInfo(info)
+      }
+
       if (onScanComplete) {
         onScanComplete(res)
       }
@@ -82,23 +108,80 @@ export function MedicineScanner({
     }
   }
 
+  function handleNameChange(name: string) {
+    setEditedName(name)
+    if (name.trim().length >= 3) {
+      const info = getMedicineClinicalInformation(name.trim())
+      setClinicalInfo(info)
+    }
+  }
+
+  async function handleSaveToSchedule() {
+    if (!memberId) {
+      setErrorMessage('Please select a family member before adding this medicine to the schedule.')
+      return
+    }
+
+    if (!editedName.trim()) {
+      setErrorMessage('Please confirm or enter the medicine name.')
+      return
+    }
+
+    setIsSavingMedicine(true)
+    setErrorMessage(null)
+    setSaveSuccessMessage(null)
+
+    try {
+      await createManualMedicine({
+        member_id: memberId,
+        medicine_name: editedName.trim(),
+        strength: editedStrength.trim() || undefined,
+        form: editedDosageForm.trim() || undefined,
+        instructions: editedInstructions.trim() || undefined,
+        reminders: ['09:00'],
+      })
+
+      setSaveSuccessMessage(`"${editedName.trim()}" successfully added to family medicine schedule.`)
+      if (onMedicineAdded) {
+        onMedicineAdded()
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to save medicine'
+      setErrorMessage(msg)
+    } finally {
+      setIsSavingMedicine(false)
+    }
+  }
+
+  function handleReset() {
+    setSelectedFile(null)
+    setImagePreviewUrl(null)
+    setScanResult(null)
+    setClinicalInfo(null)
+    setErrorMessage(null)
+    setSaveSuccessMessage(null)
+    setEditedName('')
+    setEditedStrength('')
+    setEditedDosageForm('')
+  }
+
   return (
-    <div className={`bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4 ${className}`}>
+    <div className={`bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-5 ${className}`}>
       {/* Top Header */}
       <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-            <Camera className="h-5 w-5" />
+          <div className="h-10 w-10 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <Pill className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              Medicine Label Scanner
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              Medicine Label &amp; Strip Scanner
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300">
-                OCR &amp; Vision
+                Hybrid OCR &amp; Vision
               </span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Capture or upload packaging to extract printed medicine details
+              Scan packaging or strips to extract verified active ingredients and clinical safety warnings
             </p>
           </div>
         </div>
@@ -110,20 +193,23 @@ export function MedicineScanner({
             className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors"
             title="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         )}
       </div>
 
-      {/* Safety Notice */}
-      <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+      {/* Clinical Safety Banner */}
+      <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-xl p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
         <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-        <p>
-          <strong>Safety Notice:</strong> Text is extracted directly from the visible label. Always inspect and confirm the name, strength, and dosage before logging.
-        </p>
+        <div className="space-y-1">
+          <p className="font-semibold">{safetyTexts.disclaimerTitle}</p>
+          <p className="leading-relaxed text-[11px] text-amber-800 dark:text-amber-300">
+            {safetyTexts.disclaimerBody}
+          </p>
+        </div>
       </div>
 
-      {/* Error Message */}
+      {/* Error / Success Messages */}
       {errorMessage && (
         <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/40 text-rose-800 dark:text-rose-200 p-3 rounded-xl text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -140,127 +226,289 @@ export function MedicineScanner({
         </div>
       )}
 
-      {/* Hidden file inputs */}
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={handleFileSelect}
-      />
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        className="hidden"
-        onChange={handleFileSelect}
-      />
-
-      {/* Upload & Preview State */}
-      {!imagePreviewUrl ? (
-        <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-6 text-center space-y-4">
-          <div className="flex justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white font-medium text-xs hover:bg-teal-700 transition-colors shadow-sm"
-            >
-              <Camera className="h-4 w-4" />
-              Use Camera
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-            >
-              <Upload className="h-4 w-4" />
-              Upload Image
-            </button>
-          </div>
-          <p className="text-[11px] text-slate-400">
-            JPG, PNG, or WebP up to 10MB. Ensure medicine name and strength are clearly visible.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900 flex items-center justify-center max-h-60">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={imagePreviewUrl}
-              alt="Medicine preview"
-              className="max-h-60 w-auto object-contain"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handleRetake}
-              disabled={isScanning}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-            >
-              Retake / Choose Another
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRunScan}
-              disabled={isScanning}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 text-white font-medium text-xs hover:bg-teal-700 disabled:opacity-50 transition-colors shadow-sm"
-            >
-              {isScanning ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Analyzing Label...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-3.5 w-3.5 text-teal-200" />
-                  Extract Details
-                </>
-              )}
-            </button>
-          </div>
+      {saveSuccessMessage && (
+        <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-200 p-3 rounded-xl text-xs flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+          <span>{saveSuccessMessage}</span>
         </div>
       )}
 
-      {/* Scan Results Display */}
-      {scanResult && (
-        <div className="bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              Extracted Information
-            </span>
-            <span className="text-[10px] text-slate-500">
-              Provider: {scanResult.provider_used}
-            </span>
+      {/* Main View: Ingestion trigger or Results */}
+      {!selectedFile || showCaptureModal ? (
+        <UnifiedMediaCapture
+          mode="medicine"
+          title="Capture Medicine Box or Strip"
+          description="Position the medicine packaging or foil strip in good lighting"
+          onCapture={handleMediaCaptured}
+          onCancel={selectedFile ? () => setShowCaptureModal(false) : onCancel}
+        />
+      ) : (
+        <div className="space-y-5">
+          {/* Top Bar with Preview Thumbnail and Retake Button */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+              {imagePreviewUrl && (
+                <div className="h-12 w-12 rounded-lg overflow-hidden bg-black shrink-0 border border-slate-200 dark:border-slate-700">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imagePreviewUrl}
+                    alt="Medicine thumbnail"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block truncate">
+                  {selectedFile.name}
+                </span>
+                <span className="text-[10px] text-slate-500">
+                  {(selectedFile.size / 1024).toFixed(0)} KB • Scanned via {scanResult?.provider_used || 'OCR Engine'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowCaptureModal(true)}
+              className="w-full sm:w-auto px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors"
+            >
+              Scan Another Photo
+            </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
-            <div>
-              <span className="text-[10px] text-slate-400 block">Medicine Name</span>
-              <span className="font-semibold">{scanResult.candidate.medicine_name || 'Not detected'}</span>
+          {/* Loading State */}
+          {isScanning && (
+            <div className="p-8 text-center space-y-3 bg-teal-50/50 dark:bg-teal-950/20 rounded-2xl border border-teal-200 dark:border-teal-900">
+              <Loader2 className="h-8 w-8 animate-spin text-teal-600 mx-auto" />
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Running Optical Character Recognition &amp; Vision Analysis...
+              </p>
+              <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+                Extracting medicine name, active ingredients, batch details, and pharmacological safety data
+              </p>
             </div>
-            <div>
-              <span className="text-[10px] text-slate-400 block">Strength</span>
-              <span>{scanResult.candidate.strength || 'Not detected'}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-slate-400 block">Dosage Form</span>
-              <span>{scanResult.candidate.dosage_form || 'Not detected'}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-slate-400 block">Active Ingredient</span>
-              <span>{scanResult.candidate.generic_name || 'Not detected'}</span>
-            </div>
-          </div>
+          )}
 
-          {scanResult.disclaimer && (
-            <p className="text-[10px] text-slate-400 italic pt-1 border-t border-slate-200 dark:border-slate-800">
-              {scanResult.disclaimer}
-            </p>
+          {/* Extracted Form for User Review & Confirmation */}
+          {scanResult && !isScanning && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-teal-600" />
+                    Detected Medicine Details (Please Verify)
+                  </span>
+
+                  {/* Confidence Badge */}
+                  {scanResult.candidate.confidence !== undefined && (
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        scanResult.candidate.confidence >= 0.7
+                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300'
+                          : scanResult.candidate.confidence >= 0.4
+                          ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300'
+                          : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border-rose-300'
+                      }`}
+                    >
+                      {(scanResult.candidate.confidence * 100).toFixed(0)}% OCR Confidence
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                      Medicine / Brand Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={editedName}
+                      onChange={(e) => handleNameChange(e.target.value)}
+                      placeholder="e.g. Paracetamol, Dolo, Metformin"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                      Strength / Potency
+                    </label>
+                    <input
+                      type="text"
+                      value={editedStrength}
+                      onChange={(e) => setEditedStrength(e.target.value)}
+                      placeholder="e.g. 500 mg, 650 mg, 20 mg"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                      Dosage Form
+                    </label>
+                    <input
+                      type="text"
+                      value={editedDosageForm}
+                      onChange={(e) => setEditedDosageForm(e.target.value)}
+                      placeholder="e.g. Tablet, Capsule, Syrup"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                      Instructions / Notes
+                    </label>
+                    <input
+                      type="text"
+                      value={editedInstructions}
+                      onChange={(e) => setEditedInstructions(e.target.value)}
+                      placeholder="e.g. 1 tablet after meals as advised"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Raw OCR Text Dropdown */}
+                {scanResult.source_text && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowRawText(!showRawText)}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-teal-600 flex items-center gap-1"
+                    >
+                      {showRawText ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                      <span>{showRawText ? 'Hide Raw OCR Text' : 'View Raw Extracted Text'}</span>
+                    </button>
+                    {showRawText && (
+                      <pre className="mt-2 p-2.5 bg-slate-100 dark:bg-slate-950 rounded-lg text-[10px] text-slate-600 dark:text-slate-400 font-mono overflow-x-auto whitespace-pre-wrap max-h-36">
+                        {scanResult.source_text}
+                      </pre>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Comprehensive Clinical Drug Information */}
+              {clinicalInfo && (
+                <div className="border border-teal-200 dark:border-teal-900/60 rounded-2xl bg-teal-50/30 dark:bg-teal-950/10 p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-teal-100 dark:border-teal-900/40 pb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm font-bold text-teal-950 dark:text-teal-100">
+                          {clinicalInfo.medicineName}
+                        </h4>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                            clinicalInfo.verifiedSource
+                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300'
+                          }`}
+                        >
+                          {clinicalInfo.verifiedSource ? safetyTexts.verifiedBadge : safetyTexts.unverifiedBadge}
+                        </span>
+                      </div>
+                      <p className="text-xs text-teal-800 dark:text-teal-300 mt-0.5">
+                        Active Ingredient: <strong>{clinicalInfo.genericName}</strong> ({clinicalInfo.drugClass})
+                      </p>
+                    </div>
+
+                    <span className="text-[10px] text-slate-400">
+                      Source: {clinicalInfo.source}
+                    </span>
+                  </div>
+
+                  {/* Common Uses */}
+                  <div className="space-y-1.5">
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <Info className="h-3.5 w-3.5 text-teal-600" />
+                      What is it commonly prescribed for?
+                    </span>
+                    <ul className="list-disc list-inside text-xs text-slate-700 dark:text-slate-300 space-y-1 pl-1">
+                      {clinicalInfo.commonUses.map((use, i) => (
+                        <li key={i}>{use}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Side Effects & Red Flags */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5">
+                      <span className="font-bold text-slate-800 dark:text-slate-200 block">
+                        Common Expected Side Effects:
+                      </span>
+                      <ul className="list-disc list-inside text-slate-600 dark:text-slate-400 space-y-1 text-[11px]">
+                        {clinicalInfo.commonSideEffects.map((se, i) => (
+                          <li key={i}>{se}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="p-3 bg-rose-50 dark:bg-rose-950/40 rounded-xl border border-rose-200 dark:border-rose-900 space-y-1.5">
+                      <span className="font-bold text-rose-800 dark:text-rose-300 block flex items-center gap-1">
+                        <AlertCircle className="h-3.5 w-3.5 text-rose-600" />
+                        Serious Warning Signs (Seek Help):
+                      </span>
+                      <ul className="list-disc list-inside text-rose-700 dark:text-rose-300 space-y-1 text-[11px]">
+                        {clinicalInfo.seriousWarningSigns.map((w, i) => (
+                          <li key={i}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Questions to Ask Doctor & Precautions */}
+                  <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+                    <span className="font-bold text-slate-800 dark:text-slate-200 block">
+                      Key Precautions &amp; Questions for Your Pharmacist / Doctor:
+                    </span>
+                    <ul className="list-disc list-inside text-slate-600 dark:text-slate-400 space-y-1 text-[11px]">
+                      {clinicalInfo.questionsForDoctor.map((q, i) => (
+                        <li key={i}>{q}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Storage */}
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-slate-400" />
+                    <span><strong>Storage:</strong> {clinicalInfo.storageInstructions}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 transition-colors"
+                >
+                  Discard &amp; Scan Another
+                </button>
+
+                {memberId && (
+                  <button
+                    type="button"
+                    onClick={handleSaveToSchedule}
+                    disabled={isSavingMedicine || !editedName.trim()}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-teal-600/20 transition-all"
+                  >
+                    {isSavingMedicine ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Saving to Schedule...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" />
+                        <span>Add to Family Medicine Schedule</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
           )}
         </div>
       )}

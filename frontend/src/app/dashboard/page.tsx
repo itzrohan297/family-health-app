@@ -10,14 +10,10 @@ import {
   Search,
   ShieldCheck,
   Activity,
-  HeartPulse,
   FileQuestion,
   RefreshCw,
   Stethoscope,
   AlertCircle,
-  Upload,
-  ArrowRight,
-  Lock,
   Sparkles,
 } from 'lucide-react'
 
@@ -43,6 +39,8 @@ import { ExtractedMedicalRecord } from '@/lib/types/medical'
 import { useTranslation } from '@/lib/i18n'
 
 import { DashboardHeader } from '@/components/DashboardHeader'
+import { Emergency108Bar } from '@/components/Emergency108Bar'
+import { NearbyHospitalsCard } from '@/components/NearbyHospitalsCard'
 import { FamilyMemberCard } from '@/components/FamilyMemberCard'
 import { ReportCard } from '@/components/ReportCard'
 import { UploadButton } from '@/components/UploadButton'
@@ -153,6 +151,7 @@ export default function DashboardPage() {
     dateOfBirth?: string
     bloodGroup?: FamilyMember['bloodGroup']
     allergies?: string
+    username?: string
   }) => {
     const created = await createFamilyMember(payload)
     setFamilyMembers((prev) => [created, ...prev])
@@ -166,6 +165,8 @@ export default function DashboardPage() {
       dateOfBirth?: string
       bloodGroup: FamilyMember['bloodGroup']
       allergies?: string
+      username?: string | null
+      avatarUrl?: string | null
     }
   ) => {
     const updated = await updateFamilyMember(id, payload)
@@ -252,7 +253,10 @@ export default function DashboardPage() {
       <DashboardHeader userEmail={userEmail} />
 
       {/* Main Content Area */}
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 pb-28 lg:pb-8 sm:px-6 lg:px-8 space-y-8">
+        {/* ONE-TAP EMERGENCY 108 & 112 RESPONSE BAR */}
+        <Emergency108Bar />
+
         {/* NEW SOPHISTICATED HERO SECTION: 2-COLUMN BALANCED LAYOUT */}
         <section className="relative overflow-hidden rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 lg:p-10 shadow-sm">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -479,6 +483,9 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+
+        {/* NEARBY HOSPITALS & GOOGLE MAPS NAVIGATION */}
+        <NearbyHospitalsCard />
 
         {/* RECENT MEDICAL REPORTS SECTION */}
         <section className="space-y-4">

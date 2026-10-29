@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
-import { Pencil, X, Save, AlertCircle, RefreshCw } from 'lucide-react'
+import React, { useState, useRef } from 'react'
+import { Pencil, X, Save, AlertCircle, RefreshCw, Camera, Check } from 'lucide-react'
 import { FamilyMember } from '@/lib/mock-data'
 import { useTranslation } from '@/lib/i18n'
+import { validateUsernameFormat, uploadMemberAvatar } from '@/lib/services/family-members'
 
 interface EditMemberModalProps {
   member: FamilyMember | null
@@ -15,18 +16,26 @@ interface EditMemberModalProps {
     dateOfBirth?: string
     bloodGroup: FamilyMember['bloodGroup']
     allergies?: string
+    username?: string | null
+    avatarUrl?: string | null
   }) => Promise<void>
 }
 
 export function EditMemberModal({ member, isOpen, onClose, onSave }: EditMemberModalProps) {
   const { t } = useTranslation()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   const [name, setName] = useState(member?.name || '')
+  const [username, setUsername] = useState(member?.username || '')
+  const [usernameError, setUsernameError] = useState<string | null>(null)
   const [relation, setRelation] = useState<FamilyMember['relationship']>(member?.relationship || 'Child')
   const [dateOfBirth, setDateOfBirth] = useState(member?.dateOfBirth || '')
   const [bloodGroup, setBloodGroup] = useState<FamilyMember['bloodGroup']>(member?.bloodGroup || 'O+')
   const [allergiesInput, setAllergiesInput] = useState(
     member?.allergies ? (Array.isArray(member.allergies) ? member.allergies.join(', ') : member.allergies) : ''
   )
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(member?.avatarUrl || null)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -35,31 +44,88 @@ export function EditMemberModal({ member, isOpen, onClose, onSave }: EditMemberM
   if (member && member.id !== prevMemberId) {
     setPrevMemberId(member.id)
     setName(member.name || '')
+    setUsername(member.username || '')
+    setUsernameError(null)
     setRelation(member.relationship || 'Child')
     setDateOfBirth(member.dateOfBirth || '')
     setBloodGroup(member.bloodGroup || 'O+')
     setAllergiesInput(
       member.allergies ? (Array.isArray(member.allergies) ? member.allergies.join(', ') : member.allergies) : ''
     )
+    setAvatarPreview(member.avatarUrl || null)
+    setAvatarFile(null)
     setErrorMessage(null)
   }
 
   if (!isOpen || !member) return null
 
+  const handleUsernameChange = (val: string) => {
+    // Strip leading @ if user pasted it
+    const clean = val.replace(/^@+/, '')
+    setUsername(clean)
+    if (clean.length > 0) {
+      const check = validateUsernameFormat(clean)
+      setUsernameError(check.valid ? null : check.error || 'Invalid format')
+    } else {
+      setUsernameError(null)
+    }
+  }
+
+  const handleAvatarFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (file.size > 2 * 1024 * 1024) {
+      setErrorMessage('Avatar image size must be under 2 MB')
+      return
+    }
+
+    const ext = file.name.split('.').pop()?.toLowerCase() || ''
+    if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+      setErrorMessage('Please choose a valid JPG, PNG, or WEBP image')
+      return
+    }
+
+    setAvatarFile(file)
+    const previewUrl = URL.createObjectURL(file)
+    setAvatarPreview(previewUrl)
+    setErrorMessage(null)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name) return
+    if (!name.trim()) return
+
+    if (username.trim()) {
+      const check = validateUsernameFormat(username.trim())
+      if (!check.valid) {
+        setUsernameError(check.error || 'Invalid username')
+        return
+      }
+    }
 
     setIsSaving(true)
     setErrorMessage(null)
 
     try {
+      let uploadedAvatarUrl = member.avatarUrl || null
+
+      if (avatarFile) {
+        try {
+          uploadedAvatarUrl = await uploadMemberAvatar(member.id, avatarFile)
+        } catch (uploadErr) {
+          console.warn('Avatar upload failed, continuing with metadata update:', uploadErr)
+        }
+      }
+
       await onSave(member.id, {
-        name,
+        name: name.trim(),
         relation,
         dateOfBirth: dateOfBirth || undefined,
         bloodGroup,
         allergies: allergiesInput.trim() || undefined,
+        username: username.trim() || null,
+        avatarUrl: uploadedAvatarUrl,
       })
       onClose()
     } catch (err: unknown) {
@@ -70,9 +136,13 @@ export function EditMemberModal({ member, isOpen, onClose, onSave }: EditMemberM
     }
   }
 
+  const initials = member.name
+    ? member.name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()
+    : 'FM'
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-lg rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+      <div className="w-full max-w-lg rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-2xl my-6">
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3.5">
           <div className="flex items-center gap-2.5">
@@ -84,7 +154,7 @@ export function EditMemberModal({ member, isOpen, onClose, onSave }: EditMemberM
                 {t('modal.editMemberTitle', 'Edit Family Member')}
               </h3>
               <p className="text-xs text-[#697873] dark:text-[#8FA69F]">
-                Update profile details for {member.name}
+                Personalize health baseline & profile identity for {member.name}
               </p>
             </div>
           </div>
@@ -107,17 +177,116 @@ export function EditMemberModal({ member, isOpen, onClose, onSave }: EditMemberM
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
-              {t('modal.fullName', 'Full Name')} *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none"
-            />
+          {/* Avatar photo upload section */}
+          <div className="p-3.5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6]/80 dark:bg-[#0D1C1A]/50 flex items-center gap-4">
+            <div className="relative group shrink-0">
+              <div className="h-16 w-16 rounded-2xl overflow-hidden bg-gradient-to-tr from-[#123F3A] to-[#237C70] text-[#DDF2E8] font-bold text-lg flex items-center justify-center shadow-md">
+                {avatarPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarPreview}
+                    alt={member.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>{initials}</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute inset-0 bg-black/40 text-white rounded-2xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                title="Change Avatar"
+              >
+                <Camera className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF]">Profile Avatar</span>
+                {avatarFile && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
+                    <Check className="h-3 w-3" /> New image selected
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] mt-0.5">
+                Upload JPG, PNG or WEBP (max 2 MB). Stored securely in private health cloud.
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleAvatarFileSelect}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#237C70] dark:text-[#38A394] hover:underline"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  <span>{avatarPreview ? 'Change Photo' : 'Upload Photo'}</span>
+                </button>
+                {avatarPreview && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvatarPreview(null)
+                      setAvatarFile(null)
+                    }}
+                    className="text-xs text-rose-600 hover:underline ml-2"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Full Name & Username */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
+                {t('modal.fullName', 'Full Name')} *
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] mb-1">
+                Unique Handle / Username
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#697873] dark:text-[#8FA69F]">
+                  @
+                </span>
+                <input
+                  type="text"
+                  placeholder="e.g. rohan_01"
+                  value={username}
+                  onChange={(e) => handleUsernameChange(e.target.value)}
+                  className={`w-full rounded-xl border ${
+                    usernameError ? 'border-rose-400 bg-rose-50/20' : 'border-[#E3EAE5] dark:border-white/10'
+                  } bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-7 pr-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none`}
+                />
+              </div>
+              {usernameError ? (
+                <p className="text-[10px] text-rose-600 dark:text-rose-400 mt-1">{usernameError}</p>
+              ) : (
+                <p className="text-[10px] text-[#697873] dark:text-[#8FA69F] mt-1">
+                  3–30 chars (letters, numbers, underscores)
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -196,13 +365,13 @@ export function EditMemberModal({ member, isOpen, onClose, onSave }: EditMemberM
             </button>
             <button
               type="submit"
-              disabled={isSaving || !name.trim()}
+              disabled={isSaving || !name.trim() || Boolean(usernameError)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] hover:bg-[#123F3A] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all disabled:opacity-50"
             >
               {isSaving ? (
                 <>
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  <span>Saving Changes...</span>
+                  <span>Saving Profile...</span>
                 </>
               ) : (
                 <>

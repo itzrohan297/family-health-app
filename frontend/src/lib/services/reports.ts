@@ -746,3 +746,66 @@ export async function getSignedReportUrl(filePath: string): Promise<string | nul
     return null
   }
 }
+
+/**
+ * Safely deletes a medical report record and its associated storage file from 'family-health-files'.
+ * Enforces ownership check against authenticated user.
+ */
+export async function deleteHealthReport(reportId: string): Promise<void> {
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+
+  if (authError || !user) {
+    throw new Error('User not authenticated')
+  }
+
+  // 1. Fetch report details to identify member_id and file_url
+  const { data: report, error: fetchError } = await supabase
+    .from('health_reports')
+    .select('id, member_id, file_url')
+    .eq('id', reportId)
+    .maybeSingle()
+
+  if (fetchError || !report) {
+    throw new Error('Medical document not found')
+  }
+
+  // 2. Verify member belongs to this authenticated user
+  const { data: member, error: memberError } = await supabase
+    .from('family_members')
+    .select('id')
+    .eq('id', report.member_id)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (memberError || !member) {
+    throw new Error('Access denied: you do not have permission to delete this document')
+  }
+
+  // 3. Remove from private Supabase Storage if file_url is a storage key
+  if (report.file_url && !report.file_url.startsWith('http://') && !report.file_url.startsWith('https://')) {
+    let storageKey = report.file_url.trim()
+    if (storageKey.startsWith('family-health-files/')) {
+      storageKey = storageKey.replace('family-health-files/', '')
+    }
+    const { error: storageError } = await supabase.storage
+      .from('family-health-files')
+      .remove([storageKey])
+
+    if (storageError) {
+      console.warn('[Storage Notice] Could not delete file from storage bucket:', storageError.message)
+    }
+  }
+
+  // 4. Delete database record
+  const { error: deleteError } = await supabase
+    .from('health_reports')
+    .delete()
+    .eq('id', reportId)
+
+  if (deleteError) {
+    throw new Error(`Failed to delete medical document record: ${deleteError.message}`)
+  }
+}

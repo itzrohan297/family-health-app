@@ -492,19 +492,34 @@ function LoginFormContent() {
     setLoading(true)
 
     try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const origin = typeof window !== 'undefined' ? window.location.origin.replace(/\/+$/, '') : ''
       const callbackUrl = origin ? `${origin}/auth/callback?next=/reset-password` : undefined
+      const directResetUrl = origin ? `${origin}/reset-password` : undefined
 
-      // Attempt with the dedicated PKCE auth callback URL
+      // Attempt 1: With the dedicated PKCE auth callback URL
       let { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo: callbackUrl,
       })
 
-      // Graceful fallback: If Supabase rejects custom redirectTo because it is not in the Redirect URLs allowlist,
-      // retry without explicit redirectTo so Supabase uses its default configured Site URL.
+      // Attempt 2: If rejected, retry with direct /reset-password route
+      if (resetError && isRedirectRejection(resetError.message) && directResetUrl) {
+        console.warn(
+          `[Auth Notice] Custom redirect URL ${callbackUrl} rejected by Supabase allowlist. Retrying with direct ${directResetUrl}...`
+        )
+        const directResult = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: directResetUrl,
+        })
+        if (!directResult.error) {
+          resetError = null
+        } else {
+          resetError = directResult.error
+        }
+      }
+
+      // Attempt 3: If still rejected by allowlist, retry without explicit redirectTo so Supabase uses default Site URL
       if (resetError && isRedirectRejection(resetError.message)) {
         console.warn(
-          `[Auth Notice] Custom redirect URL ${callbackUrl} rejected by Supabase allowlist. Retrying with project Site URL...`
+          `[Auth Notice] Custom redirect rejected by Supabase allowlist. Retrying with project default Site URL...`
         )
         const retryResult = await supabase.auth.resetPasswordForEmail(cleanEmail)
         if (!retryResult.error) {

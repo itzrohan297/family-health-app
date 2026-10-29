@@ -9,8 +9,6 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
-  HeartPulse,
-  ShieldCheck,
 } from 'lucide-react'
 import { DashboardHeader } from '@/components/DashboardHeader'
 import { FamilyMemberCard } from '@/components/FamilyMemberCard'
@@ -71,6 +69,7 @@ export default function FamilyMembersPage() {
     dateOfBirth?: string
     bloodGroup?: FamilyMember['bloodGroup']
     allergies?: string
+    username?: string
   }) => {
     const created = await createFamilyMember(payload)
     setFamilyMembers((prev) => [created, ...prev])
@@ -84,6 +83,8 @@ export default function FamilyMembersPage() {
       dateOfBirth?: string
       bloodGroup: FamilyMember['bloodGroup']
       allergies?: string
+      username?: string | null
+      avatarUrl?: string | null
     }
   ) => {
     const updated = await updateFamilyMember(id, payload)
@@ -99,7 +100,7 @@ export default function FamilyMembersPage() {
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] flex flex-col font-sans">
       <DashboardHeader userEmail={userEmail} />
 
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 pb-28 lg:pb-8 sm:px-6 lg:px-8 space-y-6">
         {/* Breadcrumb & Sub-Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">

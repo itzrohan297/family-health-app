@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   ShieldCheck,
   FileQuestion,
-  Sparkles,
 } from 'lucide-react'
 
 import { supabase } from '@/lib/supabase'
@@ -22,6 +21,7 @@ import {
   fetchHealthReportById,
   mapDbReportToExtractedRecord,
   getSignedReportUrl,
+  deleteHealthReport,
 } from '@/lib/services/reports'
 import { ExtractedMedicalRecord } from '@/lib/types/medical'
 import { useTranslation } from '@/lib/i18n'
@@ -149,6 +149,21 @@ export default function DocumentsPage() {
     setSelectedExtractedRecord(fallbackRecord)
   }
 
+  const handleDeleteReport = async (report: MedicalReport) => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete "${report.title}"? This will permanently remove the document file from your private vault.`
+    )
+    if (!confirmDelete) return
+
+    try {
+      await deleteHealthReport(report.id)
+      setReports((prev) => prev.filter((r) => r.id !== report.id))
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete medical document'
+      alert(msg)
+    }
+  }
+
   const categories = [
     'All',
     'Blood Test',
@@ -199,7 +214,7 @@ export default function DocumentsPage() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-8 space-y-6">
         {/* Page Banner Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm">
           <div className="space-y-1">
@@ -315,6 +330,7 @@ export default function DocumentsPage() {
                 key={report.id}
                 report={report}
                 onView={(r) => handleViewReport(r)}
+                onDelete={(r) => handleDeleteReport(r)}
               />
             ))}
           </div>

@@ -101,16 +101,42 @@ export async function fetchMedicines(
     }
 
     const res = await fetch(url, { headers })
-    if (!res.ok) {
-      console.warn('Failed to fetch medicines from backend API, fallback to empty array')
-      return []
+    if (res.ok) {
+      const data = await res.json()
+      if (Array.isArray(data.data) && data.data.length > 0) {
+        return data.data
+      }
     }
-    const data = await res.json()
-    return data.data || []
-  } catch (err) {
-    console.error('Error fetching medicines:', err)
-    return []
+  } catch {
+    // Backend API unavailable, proceed to Supabase fallback
   }
+
+  // Direct Supabase fallback (operates seamlessly on Vercel without local backend)
+  try {
+    let query = supabase.from('current_medicines').select('*').eq('member_id', memberId)
+    if (statusFilter === 'active') {
+      query = query.eq('is_active', true)
+    }
+    const { data: dbMeds, error } = await query
+    if (!error && dbMeds && dbMeds.length > 0) {
+      return dbMeds.map((m) => ({
+        id: m.id,
+        member_id: m.member_id,
+        medicine_name: m.medicine_name,
+        generic_name: m.generic_name || undefined,
+        dosage: m.dosage || null,
+        frequency: m.frequency || null,
+        instructions: m.frequency || null,
+        is_active: m.is_active ?? true,
+        status: m.is_active ? 'active' : 'stopped',
+        created_at: m.created_at,
+      }))
+    }
+  } catch (err) {
+    console.warn('Direct Supabase fetchMedicines fallback error:', err)
+  }
+
+  return []
 }
 
 export async function confirmMedicine(
@@ -161,19 +187,88 @@ export async function createManualMedicine(payload: {
   reminders?: (string | ReminderConfigItem)[]
   timezone?: string
 }): Promise<MedicineItem | null> {
-  const headers = await getAuthHeader()
-  const res = await fetch(`${API_BASE_URL}/api/medicines/manual`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(payload),
-  })
+  // 1. Try backend API first
+  try {
+    const headers = await getAuthHeader()
+    const res = await fetch(`${API_BASE_URL}/api/medicines/manual`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    })
 
-  if (!res.ok) {
-    throw new Error('Failed to create manual medicine')
+    if (res.ok) {
+      const data = await res.json()
+      if (data && data.data) return data.data
+    }
+  } catch {
+    // Backend API unavailable, proceed to Supabase fallback
   }
 
-  const data = await res.json()
-  return data.data || null
+  // 2. Direct Supabase fallback
+  try {
+    const {
+      data: { user },
+      error: authErr,
+    } = await supabase.auth.getUser()
+    if (authErr || !user) throw new Error('User not authenticated')
+
+    const insertPayload = {
+      member_id: payload.member_id,
+      medicine_name: payload.medicine_name.trim(),
+      dosage: payload.dosage || payload.strength || null,
+      frequency: payload.frequency || payload.instructions || null,
+      prescribed_by: payload.prescribing_doctor || null,
+      start_date: payload.start_date || new Date().toISOString().split('T')[0],
+      end_date: payload.end_date || null,
+      is_active: true,
+    }
+
+    const { data, error } = await supabase
+      .from('current_medicines')
+      .insert([insertPayload])
+      .select()
+      .single()
+
+    if (error || !data) {
+      throw new Error(error?.message || 'Failed to save medicine to database')
+    }
+
+    // Insert reminder if specified
+    if (payload.reminders && payload.reminders.length > 0) {
+      try {
+        const reminderRows = payload.reminders.map((r) => {
+          const timeStr = typeof r === 'string' ? r : r.time
+          const isEnabled = typeof r === 'string' ? true : r.enabled
+          return {
+            user_id: user.id,
+            family_member_id: payload.member_id,
+            medicine_id: data.id,
+            reminder_time: timeStr,
+            timezone: payload.timezone || 'UTC',
+            enabled: isEnabled,
+          }
+        })
+        await supabase.from('medicine_reminders').insert(reminderRows)
+      } catch (reminderErr) {
+        console.warn('Could not insert medicine reminders:', reminderErr)
+      }
+    }
+
+    return {
+      id: data.id,
+      member_id: data.member_id,
+      medicine_name: data.medicine_name,
+      dosage: data.dosage,
+      frequency: data.frequency,
+      status: 'active',
+      is_active: true,
+      created_at: data.created_at,
+    }
+  } catch (err: unknown) {
+    console.error('Direct Supabase createManualMedicine error:', err)
+    const msg = err instanceof Error ? err.message : 'Failed to save medicine'
+    throw new Error(msg)
+  }
 }
 
 export async function updateMedicineStatus(
@@ -352,25 +447,52 @@ export async function scanMedicinePhoto(file: File, memberId?: string): Promise<
     throw new Error('User not authenticated')
   }
 
-  const formData = new FormData()
-  formData.append('file', file)
-  if (memberId) {
-    formData.append('member_id', memberId)
+  // 1. Attempt backend API first if running
+  try {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (memberId) {
+      formData.append('member_id', memberId)
+    }
+
+    const res = await fetch(`${API_BASE_URL}/api/medicines/scan`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${session.access_token}`
+      },
+      body: formData
+    })
+
+    if (res.ok) {
+      const data = await res.json()
+      if (data && data.success) {
+        return data
+      }
+    }
+  } catch (backendErr) {
+    console.warn('[Medicine Scan] Backend API unavailable, initiating in-browser client OCR fallback:', backendErr)
   }
 
-  const res = await fetch(`${API_BASE_URL}/api/medicines/scan`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${session.access_token}`
-    },
-    body: formData
-  })
-
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}))
-    throw new Error(errData.detail || 'Failed to scan medicine photo')
+  // 2. Client-side Tesseract OCR Fallback (Operates offline at ₹0 cost)
+  try {
+    const { runClientSideMedicineOCR } = await import('./medicine-knowledge')
+    return await runClientSideMedicineOCR(file)
+  } catch (ocrErr) {
+    console.error('[Medicine Scan] Client OCR fallback failed:', ocrErr)
+    return {
+      success: false,
+      provider_used: 'manual-entry-required',
+      is_fallback: true,
+      candidate: {
+        medicine_name: null,
+        strength: null,
+        dosage_form: null,
+        confidence: 0,
+      },
+      uncertain_fields: ['medicine_name', 'strength', 'dosage_form'],
+      source_text: '',
+      disclaimer: 'Automatic text extraction could not read the packaging clearly. Please enter the medicine name and strength manually.',
+    }
   }
-
-  return await res.json()
 }
 

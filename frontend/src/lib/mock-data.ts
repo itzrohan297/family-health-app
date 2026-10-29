@@ -7,6 +7,7 @@ export interface Vitals {
 export interface FamilyMember {
   id: string
   name: string
+  username?: string
   relationship: 'Self' | 'Spouse' | 'Parent' | 'Child' | 'Sibling' | 'Grandparent' | 'Other'
   age: number
   gender: 'Male' | 'Female' | 'Other'

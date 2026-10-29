@@ -14,6 +14,7 @@ import {
   Download,
   Building2,
   Stethoscope,
+  Trash2,
 } from 'lucide-react'
 import { useTranslation } from '@/lib/i18n'
 import { getSignedReportUrl } from '@/lib/services/reports'
@@ -26,9 +27,10 @@ interface AiSummaryData {
 interface ReportCardProps {
   report: MedicalReport
   onView?: (report: MedicalReport) => void
+  onDelete?: (report: MedicalReport) => void
 }
 
-export function ReportCard({ report, onView }: ReportCardProps) {
+export function ReportCard({ report, onView, onDelete }: ReportCardProps) {
   const { t } = useTranslation()
 
   const handleDownload = async () => {
@@ -156,17 +158,31 @@ export function ReportCard({ report, onView }: ReportCardProps) {
           <span>View Report</span>
         </button>
 
-        {report.fileUrl && (
-          <button
-            type="button"
-            onClick={handleDownload}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] transition-colors p-1"
-            title="Download Original Document"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Original</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {report.fileUrl && (
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] transition-colors p-1"
+              title="Download Original Document"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Original</span>
+            </button>
+          )}
+
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(report)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400 p-1 transition-colors"
+              title="Delete Document"
+              aria-label="Delete Medical Document"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

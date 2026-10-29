@@ -318,7 +318,7 @@ export default function MedicinesPage() {
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] flex flex-col font-sans">
       <DashboardHeader userEmail={userEmail} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 md:p-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 pb-28 sm:p-6 md:p-8 space-y-6">
         {/* Top Banner Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-sm">
           <div className="space-y-1">

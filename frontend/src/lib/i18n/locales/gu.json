@@ -6,7 +6,6 @@
   "signOut": "સાઇન આઉટ",
   "signingOut": "સાઇન આઉટ થઈ રહ્યું છે...",
   "primaryAccount": "મુખ્ય ખાતું",
-
   "banner": {
     "title": "કૌટુંબિક સ્વાસ્થ્ય સમીક્ષા",
     "welcome": "આવકારો",
@@ -20,7 +19,6 @@
     "attentionItems": "ધ્યાન આપવા જેવી બાબતો",
     "vaultSecurity": "વોલ્ટ સુરક્ષા"
   },
-
   "members": {
     "title": "પરિવારના સભ્યો",
     "active": "સક્રિય",
@@ -40,7 +38,6 @@
     "lastCheckup": "છેલ્લી તપાસ",
     "view": "જુઓ"
   },
-
   "reports": {
     "title": "તાજેતરના મેડિકલ રિપોર્ટ્સ",
     "shown": "દર્શાવેલ",
@@ -51,9 +48,9 @@
     "viewReport": "રિપોર્ટ જુઓ",
     "noReportsTitle": "કોઈ મેડિકલ રિપોર્ટ મળ્યા નથી",
     "noReportsSubtitle": "તમારી વર્તમાન ફિલ્ટર શરતો સાથે કોઈ રિપોર્ટ મેળ ખાતો નથી.",
-    "resetFilters": "ફિલ્ટર્સ રીસેટ કરો"
+    "resetFilters": "ફિલ્ટર્સ રીસેટ કરો",
+    "viewOriginal": "મૂળ દસ્તાવેજ જુઓ"
   },
-
   "quickActions": {
     "title": "ઝડપી સ્વાસ્થ્ય કાર્યો",
     "uploadTitle": "નવો મેડિકલ રિપોર્ટ અપલોડ કરો",
@@ -63,7 +60,6 @@
     "addMemberTitle": "પરિવારના સભ્ય ઉમેરો",
     "addMemberSubtitle": "વાઇટલ્સ, એલર્જી અને સંપર્કો સાથે નવી પ્રોફાઇલ બનાવો"
   },
-
   "categories": {
     "all": "તમામ",
     "bloodTest": "બ્લડ ટેસ્ટ",
@@ -73,14 +69,12 @@
     "labResult": "લેબ પરિણામ",
     "general": "સામાન્ય"
   },
-
   "status": {
     "normal": "સામાન્ય",
     "attention": "ધ્યાન આપવું જરૂરી",
     "critical": "ગંભીર",
     "processing": "પ્રક્રિયા ચાલુ છે"
   },
-
   "modal": {
     "addMemberTitle": "પરિવારના સભ્ય ઉમેરો",
     "addMemberSubtitle": "કૌટુંબિક સ્વાસ્થ્ય વર્તુળમાં પ્રોફાઇલ ઉમેરો",
@@ -99,13 +93,11 @@
     "submitMember": "સભ્ય ઉમેરો",
     "saveChanges": "ફેરફારો સાચવો",
     "saving": "સાચવી રહ્યું છે...",
-
     "confirmDeleteTitle": "સભ્ય કાઢી નાખો",
     "warningHeader": "ચેતવણી: કાયમી ક્રિયા",
     "confirmDeleteWarning": "શું તમે ખરેખર આ પરિવારના સભ્યને કાઢી નાખવા માંગો છો? સભ્યને કાઢી નાખવાથી તમામ રેકોર્ડ્સ કાયમ માટે દૂર થઈ શકે છે.",
     "deleteConfirmBtn": "હા, સભ્ય કાઢી નાખો",
     "deleting": "કાઢી નાખી રહ્યું છે...",
-
     "uploadTitle": "રિપોર્ટ અપલોડ કરો",
     "uploadSubtitle": "PDF, PNG, JPG (15MB સુધી) સપોર્ટેડ",
     "reportTitle": "રિપોર્ટ શીર્ષક",
@@ -115,13 +107,11 @@
     "submitUpload": "અપલોડ કરો અને વિશ્લેષણ કરો",
     "successTitle": "રિપોર્ટ ઉમેરાયો અને વિશ્લેષણ પૂર્ણ!",
     "successSubtitle": "કૌટુંબિક સ્વાસ્થ્ય રેકોર્ડ્સમાં ઉમેરાયો.",
-
     "emergencyTitle": "ઇમરજન્સી મેડિકલ પાસ",
     "emergencySubtitle": "તત્કાલ વિગતો માટે સ્કેન કરો",
     "selectMember": "પરિવારના સભ્યની પસંદગી કરો",
     "copyInfo": "વિગતો કૉપિ કરો",
     "copied": "માહિતી કૉપિ થઈ",
-
     "close": "બંધ કરો",
     "patient": "દર્દી",
     "date": "તારીખ",
@@ -129,7 +119,6 @@
     "hospital": "હોસ્પિટલ",
     "aiAnalysis": "AI વિસ્તૃત વિશ્લેષણ"
   },
-
   "relationships": {
     "self": "પોતે",
     "spouse": "જીવનસાથી",
@@ -139,13 +128,11 @@
     "grandparent": "દાદા-દાદી / નાના-નાની",
     "other": "અન્ય"
   },
-
   "viewer": {
     "ocrPendingTitle": "OCR અને AI નિષ્કર્ષણ બાકી છે",
     "ocrPendingSubtitle": "આ દસ્તાવેજ સુરક્ષિત રીતે અપલોડ અને સંગ્રહિત કરવામાં આવ્યો છે. આગળના તબક્કામાં સ્વચાલિત પ્રોસેસિંગ હાથ ધરવામાં આવશે.",
     "disclaimerTitle": "મેડિકલ અસ્વીકરણ:"
   },
-
   "ocr": {
     "ocrProcessing": "ઓસીઆર પ્રોસેસિંગ",
     "ocrPending": "ઓસીઆર પ્રોસેસિંગ પેન્ડિંગ",

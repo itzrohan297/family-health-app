@@ -26,6 +26,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import { useTranslation } from '@/lib/i18n'
 import { LanguageSelector } from '@/components/LanguageSelector'
+import { MobileBottomNav } from '@/components/MobileBottomNav'
 
 interface DashboardHeaderProps {
   userEmail?: string | null
@@ -357,6 +358,9 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
           </div>,
           document.body
         )}
+
+      {/* Persistent Mobile Bottom Navigation Bar (Thumb reachable on small viewports) */}
+      <MobileBottomNav />
     </>
   )
 }
