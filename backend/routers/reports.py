@@ -77,8 +77,35 @@ def verify_report_ownership(user_id: str, report_id: str) -> Dict[str, Any]:
     """
     Strict RLS & Authorization: Ensures current user owns the health report via family_members.
     Access chain: auth.uid() -> family_members.user_id -> health_reports.member_id -> report_id
-    Direct local SQLite verification for 0ms execution and zero deadlocks.
+    Checks Supabase PostgreSQL first if configured, falling back to local SQLite.
     """
+    supabase_url = (os.getenv("SUPABASE_URL") or SUPABASE_URL).rstrip("/")
+    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or SERVICE_ROLE_KEY
+
+    # 1. Try Supabase PostgreSQL first
+    if supabase_url and service_key:
+        try:
+            headers = {
+                "Authorization": f"Bearer {service_key}",
+                "apikey": service_key
+            }
+            res = make_supabase_request("get", f"{supabase_url}/rest/v1/health_reports?id=eq.{report_id}", headers=headers, timeout=(3, 5))
+            if res.status_code == 200 and res.json():
+                report = res.json()[0]
+                member_id = report.get("member_id")
+                # Verify member ownership
+                fm_res = make_supabase_request("get", f"{supabase_url}/rest/v1/family_members?id=eq.{member_id}&user_id=eq.{user_id}", headers=headers, timeout=(3, 5))
+                if fm_res.status_code == 200 and fm_res.json():
+                    return report
+                else:
+                    raise HTTPException(status_code=403, detail="Forbidden: You do not own this medical report")
+        except HTTPException:
+            raise
+        except Exception as e:
+            # Fall back to SQLite if network request to Supabase timed out or errored
+            pass
+
+    # 2. Fallback to local SQLite
     from database import get_connection
     conn = get_connection()
     try:
@@ -87,7 +114,7 @@ def verify_report_ownership(user_id: str, report_id: str) -> Dict[str, Any]:
         row = cursor.fetchone()
         if not row:
             raise HTTPException(status_code=404, detail=f"Health report {report_id} not found")
-        
+
         report = dict(row)
         member_id = report.get("member_id")
 

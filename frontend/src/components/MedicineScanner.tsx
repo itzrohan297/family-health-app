@@ -93,7 +93,7 @@ export function MedicineScanner({
       setEditedInstructions(inst)
 
       if (name) {
-        const info = getMedicineClinicalInformation(name)
+        const info = getMedicineClinicalInformation(name, language)
         setClinicalInfo(info)
       }
 
@@ -111,7 +111,7 @@ export function MedicineScanner({
   function handleNameChange(name: string) {
     setEditedName(name)
     if (name.trim().length >= 3) {
-      const info = getMedicineClinicalInformation(name.trim())
+      const info = getMedicineClinicalInformation(name.trim(), language)
       setClinicalInfo(info)
     }
   }
@@ -292,11 +292,29 @@ export function MedicineScanner({
           {/* Extracted Form for User Review & Confirmation */}
           {scanResult && !isScanning && (
             <div className="space-y-4">
+              {!scanResult.success || !scanResult.candidate.medicine_name ? (
+                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-2">
+                  <div className="flex items-center gap-2 font-bold">
+                    <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>Medicine Not Confidently Identified</span>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
+                    {scanResult.disclaimer || 'The label could not be recognized with certainty. Please type the medicine name below or capture a clearer photo.'}
+                  </p>
+                </div>
+              ) : null}
+
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-teal-600" />
-                    Detected Medicine Details (Please Verify)
+                    {scanResult.success && scanResult.candidate.medicine_name ? (
+                      <CheckCircle2 className="h-4 w-4 text-teal-600" />
+                    ) : (
+                      <Pill className="h-4 w-4 text-slate-500" />
+                    )}
+                    {scanResult.success && scanResult.candidate.medicine_name
+                      ? 'Detected Medicine Details (Please Verify)'
+                      : 'Enter Medicine Details'}
                   </span>
 
                   {/* Confidence Badge */}

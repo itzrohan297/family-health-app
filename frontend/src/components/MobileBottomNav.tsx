@@ -9,7 +9,6 @@ import {
   Camera,
   HeartPulse,
   Bell,
-  PhoneCall,
 } from 'lucide-react'
 
 export function MobileBottomNav() {
@@ -46,22 +45,10 @@ export function MobileBottomNav() {
   ]
 
   return (
-    <>
-      {/* Floating Emergency SOS Pill for mobile devices */}
-      <a
-        href="tel:108"
-        aria-label="Emergency SOS: Call 108"
-        className="fixed bottom-[4.25rem] right-3 z-40 lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-600 text-white text-xs font-black shadow-lg shadow-rose-900/30 border border-white/30 active:scale-95 transition-transform"
-      >
-        <PhoneCall className="h-3.5 w-3.5 text-white animate-bounce" />
-        <span>SOS 108</span>
-      </a>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6]/95 dark:bg-[#0D1C1A]/95 backdrop-blur-md px-2 py-1 shadow-lg transition-colors pb-[max(0.25rem,env(safe-area-inset-bottom))]"
-      >
+    <nav
+      aria-label="Mobile Navigation"
+      className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6]/95 dark:bg-[#0D1C1A]/95 backdrop-blur-md px-2 py-1 shadow-lg transition-colors pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+    >
         <div className="flex items-center justify-around max-w-md mx-auto">
           {navItems.map((item) => {
             const Icon = item.icon
@@ -117,6 +104,5 @@ export function MobileBottomNav() {
           })}
         </div>
       </nav>
-    </>
-  )
+    )
 }

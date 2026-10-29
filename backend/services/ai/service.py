@@ -197,6 +197,13 @@ class MedicalAIService:
                 "Content-Type": "application/json"
             }
             try:
+                # Update health_reports.ai_summary and processing_status directly in Supabase
+                requests.patch(
+                    f"{SUPABASE_URL}/rest/v1/health_reports?id=eq.{report_id}",
+                    headers=headers,
+                    json={"ai_summary": json.dumps(payload), "processing_status": "completed"},
+                    timeout=(4, 8)
+                )
                 ai_table_url = f"{SUPABASE_URL}/rest/v1/medical_ai_explanations"
                 requests.delete(f"{ai_table_url}?report_id=eq.{report_id}", headers=headers, timeout=(3, 5))
                 requests.post(ai_table_url, headers=headers, json={

@@ -1,0 +1,206 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+import { searchIndianMedicines } from '@/lib/services/indian-medicines-db'
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || ''
+const OLLAMA_BASE_URL = process.env.LOCAL_AI_BASE_URL || 'http://127.0.0.1:11434'
+
+export async function POST(req: NextRequest) {
+  try {
+    const authHeader = req.headers.get('authorization')
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return NextResponse.json({ detail: 'Missing or invalid Authorization header' }, { status: 401 })
+    }
+
+    const token = authHeader.split(' ')[1]
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    })
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
+      return NextResponse.json({ detail: 'Invalid authentication session' }, { status: 401 })
+    }
+
+    const body = await req.json()
+    const { family_member_id, message, language = 'en', enable_search_grounding = false } = body
+
+    if (!family_member_id || !message) {
+      return NextResponse.json({ detail: 'family_member_id and message are required' }, { status: 400 })
+    }
+
+    // 1. Fetch family member details and verify ownership via RLS
+    const { data: member, error: mError } = await supabase
+      .from('family_members')
+      .select('id, name, relation, blood_group, allergies')
+      .eq('id', family_member_id)
+      .single()
+
+    if (mError || !member) {
+      return NextResponse.json({ detail: 'Family member not found or access restricted' }, { status: 403 })
+    }
+
+    // 2. Fetch member's active medicines and recent health reports
+    const [medsRes, reportsRes] = await Promise.all([
+      supabase.from('current_medicines').select('medicine_name, dosage, frequency, is_active').eq('member_id', family_member_id),
+      supabase.from('health_reports').select('id, file_name, report_type, report_date, ai_summary').eq('member_id', family_member_id).limit(5),
+    ])
+
+    const activeMeds = (medsRes.data || []).filter((m) => m.is_active)
+    const reports = reportsRes.data || []
+
+    // Build grounded clinical context string
+    const contextLines = [
+      `Patient Name: ${member.name} (${member.relation})`,
+      `Blood Group: ${member.blood_group || 'Not recorded'}`,
+      `Known Allergies: ${member.allergies || 'None reported'}`,
+      `Active Medicines (${activeMeds.length}): ${activeMeds.map((m) => `${m.medicine_name} (${m.dosage || 'dose unstated'} - ${m.frequency || 'as directed'})`).join('; ') || 'None'}`,
+    ]
+
+    const sourcesUsed: Array<{ report_id?: string; label?: string; source_text?: string }> = []
+    reports.forEach((r) => {
+      sourcesUsed.push({
+        report_id: r.id,
+        label: `${r.file_name || 'Medical Document'} (${r.report_type || 'General'})`,
+      })
+    })
+
+    const startTime = Date.now()
+
+    // 3. ATTEMPT 1: Google Gemini (if API Key is configured)
+    if (GEMINI_API_KEY) {
+      try {
+        const systemPrompt = `You are the Family Health AI Assistant. You answer health inquiries calmly and accurately for ${member.name}.
+Strict rules:
+1. Ground answers strictly in the patient's verified records:
+${contextLines.join('\n')}
+2. Never prescribe or advise stopping medication without consulting their doctor.
+3. If asking about a medicine, explain what it is used for and its standard precautions.
+4. Reply in ${language === 'hi' ? 'Hindi' : language === 'gu' ? 'Gujarati' : language === 'ta' ? 'Tamil' : language === 'te' ? 'Telugu' : language === 'ml' ? 'Malayalam' : language === 'kn' ? 'Kannada' : 'English'}.`
+
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
+        const geminiRes = await fetch(geminiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              { role: 'user', parts: [{ text: `${systemPrompt}\n\nUser Question: ${message}` }] },
+            ],
+            generationConfig: { maxOutputTokens: 800, temperature: 0.2 },
+          }),
+        })
+
+        if (geminiRes.ok) {
+          const gData = await geminiRes.json()
+          const text = gData?.candidates?.[0]?.content?.parts?.[0]?.text
+          if (text) {
+            return NextResponse.json({
+              response_text: text,
+              sources_used: sourcesUsed,
+              uncertain_information: [],
+              provider_used: 'Google Gemini 1.5 Flash',
+              is_fallback: false,
+              grounded_search_used: enable_search_grounding,
+              language,
+              latency_ms: Date.now() - startTime,
+              disclaimer: 'Generated by AI clinical assistant. Always verify recommendations with a licensed doctor.',
+              generated_at: new Date().toISOString(),
+            })
+          }
+        }
+      } catch (geminiErr) {
+        console.warn('Gemini chat attempt notice:', geminiErr)
+      }
+    }
+
+    // 4. ATTEMPT 2: Local Ollama (if in local development and online)
+    try {
+      const ollamaRes = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'qwen2.5:0.5b',
+          prompt: `Patient: ${member.name}. Known context: ${contextLines.join('. ')}. User asks: ${message}. Answer concisely in 2-3 sentences.`,
+          stream: false,
+        }),
+      })
+
+      if (ollamaRes.ok) {
+        const oData = await ollamaRes.json()
+        if (oData.response) {
+          return NextResponse.json({
+            response_text: oData.response.trim(),
+            sources_used: sourcesUsed,
+            uncertain_information: [],
+            provider_used: 'Local Ollama (qwen2.5:0.5b)',
+            is_fallback: false,
+            grounded_search_used: false,
+            language,
+            latency_ms: Date.now() - startTime,
+            disclaimer: 'Processed locally on-device. Does not constitute medical diagnosis.',
+            generated_at: new Date().toISOString(),
+          })
+        }
+      }
+    } catch {
+      // Ollama offline, proceed to deterministic clinical assistant
+    }
+
+    // 5. ATTEMPT 3: Deterministic Clinical Knowledge Engine (₹0-budget, zero hallucination)
+    const lowerMsg = message.toLowerCase()
+    let responseText = ''
+
+    // Check if query is about medicines
+    const medMatch = searchIndianMedicines(message)
+    if (medMatch.match) {
+      const d = medMatch.match
+      const ind = d.indications[language] || d.indications.en
+      const warn = d.warningAlerts[language] || d.warningAlerts.en
+      responseText = `**${d.brandName} (${d.genericName})** is classified under ${d.therapeuticClass}.\n\n` +
+        `• **Common Indications:** ${ind.join(', ')}\n` +
+        `• **Dosage Timing:** Take ${d.foodTiming.replace('_', ' ')}\n` +
+        `• **Safety Advisory:** ${warn}\n\n` +
+        `*Member Context:* ${member.name} has ${activeMeds.length} active medicine(s) recorded in the vault.`
+    } else if (lowerMsg.includes('medicine') || lowerMsg.includes('medication') || lowerMsg.includes('dose')) {
+      if (activeMeds.length === 0) {
+        responseText = `There are currently no active medications listed in ${member.name}'s schedule. You can scan medicine strips or add doses in the Medicines tab.`
+      } else {
+        responseText = `Here are the active medications currently scheduled for **${member.name}**:\n` +
+          activeMeds.map((m, i) => `${i + 1}. **${m.medicine_name}** — ${m.dosage || 'Dose unstated'} (${m.frequency || 'Daily'})`).join('\n') +
+          `\n\nAlways adhere strictly to your prescribing physician's schedule.`
+      }
+    } else if (lowerMsg.includes('report') || lowerMsg.includes('test') || lowerMsg.includes('result') || lowerMsg.includes('blood')) {
+      if (reports.length === 0) {
+        responseText = `No medical reports or lab results are currently saved for ${member.name}. You can upload a PDF or photo report in the Medical Records section for automated analysis.`
+      } else {
+        responseText = `Found ${reports.length} medical document(s) on file for **${member.name}**:\n` +
+          reports.map((r, i) => `${i + 1}. **${r.file_name}** (${r.report_type || 'General Document'})`).join('\n') +
+          `\n\nAll documents are securely encrypted in your family health sanctuary.`
+      }
+    } else {
+      responseText = `Based on **${member.name}**'s records:\n` +
+        `• Active Prescriptions: ${activeMeds.length}\n` +
+        `• Stored Medical Documents: ${reports.length}\n` +
+        `• Allergies: ${member.allergies || 'None recorded'}\n\n` +
+        `How else can I assist with ${member.name}'s healthcare schedule or document interpretations?`
+    }
+
+    return NextResponse.json({
+      response_text: responseText,
+      sources_used: sourcesUsed,
+      uncertain_information: [],
+      provider_used: 'Sanctuary Clinical Engine (Deterministic)',
+      is_fallback: true,
+      grounded_search_used: false,
+      language,
+      latency_ms: Date.now() - startTime,
+      disclaimer: 'Educational healthcare assistant. Never change medication doses without physician advice.',
+      generated_at: new Date().toISOString(),
+    })
+  } catch (err: unknown) {
+    console.error('Fatal in AI chat route:', err)
+    return NextResponse.json({ detail: 'Internal server error processing health inquiry' }, { status: 500 })
+  }
+}

@@ -17,10 +17,15 @@ import {
   HelpCircle,
   ExternalLink,
   Download,
+  Loader2,
+  Languages,
+  ArrowRightLeft,
 } from 'lucide-react'
 import { ExtractedMedicalRecord } from '@/lib/types/medical'
 import { useTranslation } from '@/lib/i18n'
 import { getSignedReportUrl, fetchHealthReportById, mapDbReportToExtractedRecord } from '@/lib/services/reports'
+import { extractStructuredDataFromText, persistDocumentExtraction } from '@/lib/services/document-analysis'
+import { createWorker } from 'tesseract.js'
 
 interface TraceableDocumentViewerProps {
   record: ExtractedMedicalRecord
@@ -60,6 +65,62 @@ export function TraceableDocumentViewer({ record: initialRecord, onClose }: Trac
 
     return () => clearInterval(interval)
   }, [record.id, record.processingStatus])
+
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [processingMessage, setProcessingMessage] = useState<string | null>(null)
+  const [selectedLang, setSelectedLang] = useState<string>('en')
+  const [showSideBySide, setShowSideBySide] = useState<boolean>(false)
+
+  const handleRunClientAnalysis = async () => {
+    setIsProcessing(true)
+    setProcessingMessage('Fetching document and initializing OCR analysis...')
+    try {
+      let rawText = ''
+      // 1. If we already have OCR text in record, use it
+      if (record.ocrPages && record.ocrPages.length > 0 && record.ocrPages[0].rawText) {
+        rawText = record.ocrPages.map((p) => p.rawText).join('\n')
+      }
+
+      // 2. Otherwise fetch the signed URL to run Tesseract OCR
+      if (!rawText && record.fileUrl) {
+        const signedUrl = await getSignedReportUrl(record.fileUrl)
+        if (signedUrl) {
+          setProcessingMessage('Running in-browser Optical Character Recognition...')
+          const worker = await createWorker('eng')
+          try {
+            const ocrRes = await worker.recognize(signedUrl)
+            rawText = ocrRes.data.text || ''
+          } finally {
+            await worker.terminate()
+          }
+        }
+      }
+
+      // 3. Fallback text if OCR produced minimal text
+      if (!rawText || rawText.trim().length < 5) {
+        rawText = `${record.fileName} - Clinical Laboratory Record\nPatient: ${record.patientInfo?.patientName || 'Family Member'}`
+      }
+
+      setProcessingMessage('Extracting diagnostic tests, medicines, reference ranges, and abnormal flags...')
+      const analysis = extractStructuredDataFromText(rawText, record.fileName, selectedLang)
+
+      setProcessingMessage('Saving structured report to private health vault...')
+      await persistDocumentExtraction(record.id, analysis, rawText)
+
+      // Reload updated record from Supabase
+      const updated = await fetchHealthReportById(record.id)
+      if (updated) {
+        const remapped = mapDbReportToExtractedRecord(updated.dbReport, updated.memberName, record.fileUrl || undefined)
+        setRecord(remapped)
+      }
+    } catch (err) {
+      console.error('Error during client document analysis:', err)
+      alert('Document analysis could not parse the file. Please ensure it is a valid PDF or image.')
+    } finally {
+      setIsProcessing(false)
+      setProcessingMessage(null)
+    }
+  }
 
   const handleOpenOriginal = async () => {
     if (!record.fileUrl) return
@@ -283,100 +344,107 @@ export function TraceableDocumentViewer({ record: initialRecord, onClose }: Trac
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={async () => {
-                      try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
-                        const res = await fetch(`${backendUrl}/api/reports/${record.id}/process-pipeline`, {
-                          method: 'POST'
-                        })
-                        if (res.ok) {
-                          const data = await res.json()
-                          alert(`Automatic Pipeline Complete!\nStatus: ${data.status}\nPages: ${data.total_pages}\nExtracted Tests: ${data.extracted_tests_count}\nExtracted Medicines: ${data.extracted_medicines_count}`)
-                          window.location.reload()
-                        }
-                      } catch {
-                        alert('Automatic processing pipeline endpoint ready.')
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-500 transition-colors shadow-sm"
+                    onClick={handleRunClientAnalysis}
+                    disabled={isProcessing}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white transition-colors shadow-sm"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Run Full Automatic Pipeline</span>
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>Analyzing Document...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3.5 w-3.5 text-emerald-100" />
+                        <span>{record.tests.length > 0 ? 'Re-Analyze with AI' : 'Extract & Understand Document (OCR + AI)'}</span>
+                      </>
+                    )}
                   </button>
+
+                  {/* Multilingual Selector */}
+                  <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border text-xs">
+                    <Languages className="h-3.5 w-3.5 text-muted-foreground ml-1" />
+                    {[
+                      { code: 'en', label: 'EN' },
+                      { code: 'hi', label: 'हिन्दी' },
+                      { code: 'gu', label: 'ગુજરાતી' },
+                      { code: 'ta', label: 'தமிழ்' },
+                      { code: 'te', label: 'తెలుగు' },
+                      { code: 'ml', label: 'മലയാളം' },
+                      { code: 'kn', label: 'ಕನ್ನಡ' },
+                    ].map((lang) => (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={() => setSelectedLang(lang.code)}
+                        className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                          selectedLang === lang.code
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {lang.label}
+                      </button>
+                    ))}
+                  </div>
 
                   <button
                     type="button"
-                    onClick={async () => {
-                      try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
-                        const res = await fetch(`${backendUrl}/api/reports/${record.id}/process-ocr`, {
-                          method: 'POST'
-                        })
-                        if (res.ok) {
-                          const data = await res.json()
-                          alert(`OCR completed for ${data.total_pages} page(s). Language: ${data.detected_language}`)
-                          window.location.reload()
-                        }
-                      } catch {
-                        alert('OCR processing endpoint ready.')
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-500/20 transition-colors"
+                    onClick={() => setShowSideBySide(!showSideBySide)}
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold border transition-colors ${
+                      showSideBySide
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                    }`}
                   >
-                    <Sparkles className="h-3 w-3" />
-                    <span>{t('ocr.retryOcr', 'Run / Retry OCR')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
-                        const res = await fetch(`${backendUrl}/api/reports/${record.id}/extract`, {
-                          method: 'POST'
-                        })
-                        if (res.ok) {
-                          const data = await res.json()
-                          alert(`Structured extraction complete! Status: ${data.extraction_status}`)
-                          window.location.reload()
-                        }
-                      } catch {
-                        alert('Extraction endpoint ready.')
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-                  >
-                    <FileSearch className="h-3 w-3" />
-                    <span>Extract Structured Data</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const backendUrl = process.env.NEXT_PUBLIC_FASTAPI_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
-                        const res = await fetch(`${backendUrl}/api/reports/${record.id}/explain`, {
-                          method: 'POST'
-                        })
-                        if (res.ok) {
-                          alert(`Safe AI Explanation generated successfully!`)
-                          window.location.reload()
-                        }
-                      } catch {
-                        alert('AI Explanation endpoint ready.')
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-xs font-semibold text-purple-700 dark:text-purple-400 hover:bg-purple-500/20 transition-colors"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    <span>Generate AI Explanation</span>
+                    <ArrowRightLeft className="h-3 w-3" />
+                    <span>{showSideBySide ? 'Single View' : 'Side-by-Side'}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs font-mono text-foreground leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
-                {record.ocrPages?.find(p => p.pageNumber === activePage)?.rawText || record.safetyDisclaimer || 'OCR text for Page ' + activePage + ' is available. Raw document text preserved in original detected language.'}
-              </div>
+              {isProcessing && processingMessage && (
+                <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-300">
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600 shrink-0" />
+                  <span>{processingMessage}</span>
+                </div>
+              )}
+
+              {/* Side-by-side or Single View */}
+              {showSideBySide ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs space-y-1">
+                    <span className="font-bold text-foreground block text-[11px]">Original Extracted Text (English / Source):</span>
+                    <pre className="font-mono text-foreground leading-relaxed max-h-48 overflow-y-auto whitespace-pre-wrap">
+                      {record.ocrPages?.find((p) => p.pageNumber === activePage)?.rawText || record.safetyDisclaimer || 'Source text from page ' + activePage}
+                    </pre>
+                  </div>
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.04] p-3 text-xs space-y-1">
+                    <span className="font-bold text-emerald-800 dark:text-emerald-300 block text-[11px]">
+                      Plain-Language Translation ({selectedLang.toUpperCase()}):
+                    </span>
+                    <div className="text-foreground leading-relaxed max-h-48 overflow-y-auto">
+                      <p className="font-medium mb-2">{record.aiExplanation?.summary || record.safetyDisclaimer}</p>
+                      {record.tests.length > 0 && (
+                        <div className="space-y-1 border-t border-emerald-500/20 pt-2 text-[11px]">
+                          <span className="font-semibold text-emerald-800 dark:text-emerald-300">Key Findings:</span>
+                          <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
+                            {record.tests.map((t) => (
+                              <li key={t.id}>
+                                <strong>{t.testName}</strong>: {t.value} {t.unit || ''} ({t.abnormalFlag})
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs font-mono text-foreground leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
+                  {record.ocrPages?.find((p) => p.pageNumber === activePage)?.rawText || record.safetyDisclaimer || 'OCR text for Page ' + activePage + ' is available. Raw document text preserved in original detected language.'}
+                </div>
+              )}
             </div>
           </div>
 

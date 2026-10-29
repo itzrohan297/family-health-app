@@ -38,17 +38,30 @@ class DocumentPipelineService:
         uploaded -> queued -> ocr_processing -> ocr_completed -> extraction_processing
         -> extraction_completed -> (partially_completed / requires_review / completed / failed)
         """
-        # 1. Fetch Report Metadata directly from SQLite
+        # 1. Fetch Report Metadata from Supabase first, fallback to SQLite
         report = None
-        conn = get_connection()
-        try:
-            cursor = conn.cursor()
-            cursor.execute("SELECT * FROM health_reports WHERE id = ?", (report_id,))
-            row = cursor.fetchone()
-            if row:
-                report = dict(row)
-        finally:
-            conn.close()
+        if SUPABASE_URL and SERVICE_ROLE_KEY and not any(h in SUPABASE_URL for h in ["localhost", "127.0.0.1", "0.0.0.0"]):
+            try:
+                headers = {
+                    "Authorization": f"Bearer {SERVICE_ROLE_KEY}",
+                    "apikey": SERVICE_ROLE_KEY
+                }
+                res = requests.get(f"{SUPABASE_URL}/rest/v1/health_reports?id=eq.{report_id}", headers=headers, timeout=(4, 8))
+                if res.status_code == 200 and res.json():
+                    report = res.json()[0]
+            except Exception as e:
+                print(f"Notice: Supabase report fetch fallback to SQLite: {e}")
+
+        if not report:
+            conn = get_connection()
+            try:
+                cursor = conn.cursor()
+                cursor.execute("SELECT * FROM health_reports WHERE id = ?", (report_id,))
+                row = cursor.fetchone()
+                if row:
+                    report = dict(row)
+            finally:
+                conn.close()
 
         if not report:
             return {

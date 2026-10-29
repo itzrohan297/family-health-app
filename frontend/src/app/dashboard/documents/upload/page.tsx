@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
-  ShieldCheck,
   X,
   FileUp,
 } from 'lucide-react'
@@ -19,6 +18,8 @@ import { DashboardHeader } from '@/components/DashboardHeader'
 import { supabase } from '@/lib/supabase'
 import { fetchFamilyMembers } from '@/lib/services/family-members'
 import { uploadHealthReport } from '@/lib/services/reports'
+import { extractStructuredDataFromText } from '@/lib/services/document-analysis'
+import { createWorker } from 'tesseract.js'
 import { FamilyMember, MedicalReport } from '@/lib/mock-data'
 
 export default function DocumentUploadPage() {
@@ -92,11 +93,50 @@ export default function DocumentUploadPage() {
       setIsUploading(true)
       setErrorMsg(null)
 
+      let extractedRawText: string | undefined
+      let extractedAiSummary: Record<string, unknown> | undefined
+
+      if (selectedFile.type.startsWith('image/')) {
+        try {
+          const worker = await createWorker('eng')
+          const imgUrl = URL.createObjectURL(selectedFile)
+          const ocrRes = await worker.recognize(imgUrl)
+          URL.revokeObjectURL(imgUrl)
+          await worker.terminate()
+
+          extractedRawText = ocrRes.data.text || ''
+          if (extractedRawText) {
+            const analysis = extractStructuredDataFromText(extractedRawText, reportTitle || selectedFile.name)
+            extractedAiSummary = {
+              summary: analysis.summary,
+              document_type: analysis.documentType,
+              patient_info: {
+                patient_name: analysis.patientName,
+                doctor_name: analysis.doctorName,
+                hospital_name: analysis.hospitalName,
+                document_date: analysis.documentDate,
+              },
+              tests: analysis.tests,
+              medicines: analysis.medicines,
+              vitals: analysis.vitals,
+              plain_language_explanation: analysis.plainLanguageExplanation,
+              key_questions: analysis.keyQuestionsForDoctor,
+              abnormal_summary: analysis.abnormalSummary,
+              processed_at: new Date().toISOString(),
+            }
+          }
+        } catch (ocrErr) {
+          console.warn('Notice: Background upload OCR notice:', ocrErr)
+        }
+      }
+
       const created = await uploadHealthReport({
         file: selectedFile,
         memberId: selectedMemberId,
         reportTitle: reportTitle || selectedFile.name,
         category,
+        rawText: extractedRawText,
+        aiSummary: extractedAiSummary,
       })
 
       setIsSuccess(true)

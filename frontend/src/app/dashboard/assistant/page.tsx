@@ -231,7 +231,7 @@ export default function AIAssistantPage() {
               <h1 className="text-xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF] flex items-center gap-2">
                 AI Health Assistant
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] border border-[#237C70]/30">
-                  <Sparkles className="h-3 w-3 inline mr-1 text-[#237C70]" /> Multi-LLM Router
+                  <Sparkles className="h-3 w-3 inline mr-1 text-[#237C70]" /> {aiHealth?.provider_name || 'Multi-LLM Router'}
                 </span>
               </h1>
               <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-0.5">

@@ -122,7 +122,6 @@ class LocalOllamaVisionProvider(BaseVisionProvider):
             "prompt": prompt,
             "images": [b64_image],
             "stream": False,
-            "format": "json"
         }
 
         try:
@@ -138,35 +137,74 @@ class LocalOllamaVisionProvider(BaseVisionProvider):
                 if resp.status == 200:
                     res_data = json.loads(resp.read().decode("utf-8"))
                     raw_content = res_data.get("response", "").strip()
-                    parsed = json.loads(raw_content)
+
+                    # Clean markdown code blocks if present
+                    clean_content = raw_content
+                    if "```json" in clean_content:
+                        clean_content = clean_content.split("```json")[1].split("```")[0].strip()
+                    elif "```" in clean_content:
+                        clean_content = clean_content.split("```")[1].split("```")[0].strip()
+
+                    parsed = {}
+                    try:
+                        parsed = json.loads(clean_content)
+                    except Exception:
+                        # Attempt to extract JSON object via regex
+                        import re
+                        json_match = re.search(r"\{[\s\S]*\}", raw_content)
+                        if json_match:
+                            try:
+                                parsed = json.loads(json_match.group(0))
+                            except Exception:
+                                pass
 
                     uncertain = []
                     med_name = parsed.get("medicine_name") or parsed.get("brand_name")
                     if not med_name:
-                        uncertain.append("medicine_name")
-                    if not parsed.get("strength"):
-                        uncertain.append("strength")
-                    if not parsed.get("dosage_form"):
-                        uncertain.append("dosage_form")
+                        # Fallback heuristic: look for medicine name words in raw_content
+                        import re
+                        med_re = re.search(r'(?:medicine|drug|name)[:\s]+([A-Za-z0-9\-\s]{3,30})', raw_content, re.I)
+                        if med_re:
+                            med_name = med_re.group(1).strip()
+                        else:
+                            uncertain.append("medicine_name")
+
+                    strength = parsed.get("strength")
+                    if not strength:
+                        import re
+                        str_re = re.search(r'\b(\d+(?:\.\d+)?)\s*(mg|g|mcg|ml|%)\b', raw_content, re.I)
+                        if str_re:
+                            strength = f"{str_re.group(1)} {str_re.group(2).upper()}"
+                        else:
+                            uncertain.append("strength")
+
+                    dosage_form = parsed.get("dosage_form")
+                    if not dosage_form:
+                        import re
+                        form_re = re.search(r'\b(tablet|capsule|syrup|injection|ointment|drops|inhaler)\b', raw_content, re.I)
+                        if form_re:
+                            dosage_form = form_re.group(1).capitalize()
+                        else:
+                            uncertain.append("dosage_form")
 
                     candidate = MedicineScanCandidate(
-                        medicine_name=parsed.get("medicine_name"),
-                        brand_name=parsed.get("brand_name"),
+                        medicine_name=med_name,
+                        brand_name=parsed.get("brand_name") or med_name,
                         generic_name=parsed.get("generic_name"),
-                        strength=parsed.get("strength"),
-                        dosage_form=parsed.get("dosage_form"),
+                        strength=strength,
+                        dosage_form=dosage_form,
                         manufacturer=parsed.get("manufacturer"),
                         visible_instructions=parsed.get("visible_instructions"),
                         confidence=0.85 if med_name else 0.3
                     )
 
                     return MedicineScanResponse(
-                        success=True,
+                        success=bool(med_name),
                         provider_used="ollama-vision",
                         is_fallback=False,
                         candidate=candidate,
                         uncertain_fields=uncertain,
-                        source_text=parsed.get("source_text", ""),
+                        source_text=raw_content,
                         generated_at=now_str
                     )
 

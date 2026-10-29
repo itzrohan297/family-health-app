@@ -561,8 +561,10 @@ export async function uploadHealthReport(params: {
   memberId: string
   reportTitle: string
   category?: string
+  rawText?: string
+  aiSummary?: Record<string, unknown>
 }): Promise<MedicalReport> {
-  const { file, memberId, reportTitle, category } = params
+  const { file, memberId, reportTitle, category, rawText, aiSummary } = params
 
   if (!file) {
     throw new Error('No file selected')
@@ -664,9 +666,9 @@ export async function uploadHealthReport(params: {
     report_date: null,
     hospital_name: null,
     doctor_name: null,
-    raw_text: null,
-    ai_summary: null,
-    processing_status: 'uploaded',
+    raw_text: rawText || null,
+    ai_summary: aiSummary ? JSON.stringify(aiSummary) : null,
+    processing_status: aiSummary ? 'completed' : 'uploaded',
   }
 
   let insertedData: DbHealthReport | null = null

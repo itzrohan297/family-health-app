@@ -5,16 +5,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
-  FileText,
   Loader2,
   AlertCircle,
-  CheckCircle2,
   Download,
-  Sparkles,
-  ExternalLink,
   ShieldCheck,
-  Activity,
-  AlertTriangle,
 } from 'lucide-react'
 import { DashboardHeader } from '@/components/DashboardHeader'
 import { TraceableDocumentViewer } from '@/components/TraceableDocumentViewer'

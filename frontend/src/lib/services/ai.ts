@@ -74,6 +74,16 @@ async function getAuthHeader(): Promise<Record<string, string>> {
 
 export async function fetchAiHealth(): Promise<AIHealthStatus | null> {
   try {
+    const res = await fetch('/api/ai/diagnostics')
+    if (res.ok) {
+      const list = await res.json()
+      return list.find((p: AIHealthStatus) => p.online) || list[0] || null
+    }
+  } catch {
+    // Fallback to FastAPI
+  }
+
+  try {
     const res = await fetch(`${API_BASE_URL}/api/ai/health`)
     if (!res.ok) return null
     return await res.json()
@@ -85,6 +95,16 @@ export async function fetchAiHealth(): Promise<AIHealthStatus | null> {
 
 export async function fetchAllAiProviders(): Promise<AIHealthStatus[]> {
   try {
+    const res = await fetch('/api/ai/diagnostics')
+    if (res.ok) {
+      const data = await res.json()
+      if (Array.isArray(data) && data.length > 0) return data
+    }
+  } catch {
+    // Fallback to FastAPI
+  }
+
+  try {
     const res = await fetch(`${API_BASE_URL}/api/ai/providers`)
     if (!res.ok) return []
     return await res.json()
@@ -95,6 +115,16 @@ export async function fetchAllAiProviders(): Promise<AIHealthStatus[]> {
 }
 
 export async function testAiProviderConnections(): Promise<AIHealthStatus[]> {
+  try {
+    const res = await fetch('/api/ai/diagnostics', { method: 'POST' })
+    if (res.ok) {
+      const data = await res.json()
+      if (Array.isArray(data) && data.length > 0) return data
+    }
+  } catch {
+    // Fallback to FastAPI
+  }
+
   try {
     const res = await fetch(`${API_BASE_URL}/api/ai/providers/test`, {
       method: 'POST',
@@ -109,6 +139,23 @@ export async function testAiProviderConnections(): Promise<AIHealthStatus[]> {
 
 export async function sendAiChatMessage(request: AIChatRequest): Promise<AIChatResponse> {
   const headers = await getAuthHeader()
+
+  // 1. Next.js App Router API endpoint (works natively on Vercel and local)
+  try {
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(request),
+    })
+
+    if (res.ok) {
+      return await res.json()
+    }
+  } catch (clientErr) {
+    console.warn('Next.js /api/ai/chat unavailable, attempting backend proxy:', clientErr)
+  }
+
+  // 2. Fallback to local FastAPI if reachable
   const res = await fetch(`${API_BASE_URL}/api/ai/chat`, {
     method: 'POST',
     headers,

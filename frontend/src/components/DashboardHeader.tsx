@@ -211,6 +211,16 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
 
           {/* Right Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Mobile Emergency SOS 108 Header Pill */}
+            <a
+              href="tel:108"
+              aria-label="Emergency SOS: Call 108"
+              className="flex sm:hidden items-center gap-1 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black shadow-sm active:scale-95 transition-transform shrink-0"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+              <span>SOS 108</span>
+            </a>
+
             {/* Language Selector */}
             <div className="hidden sm:block">
               <LanguageSelector compact />
