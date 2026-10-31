@@ -105,9 +105,20 @@ export default function DashboardEmergencyCardPage() {
           important_notes: true,
         })
       } catch (err: unknown) {
-        console.error('Error fetching emergency card:', err)
-        const msg = err instanceof Error ? err.message : 'Failed to load card'
-        setStatusMessage({ type: 'error', text: msg })
+        if (process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+          setDisplayName('Rajesh Sharma')
+          setBloodGroup('O+')
+          setAllergies('Penicillin, Sulfa drugs')
+          setEmergencyConditions('Mild Hypertension')
+          setContactName('Priya Sharma (Spouse)')
+          setContactPhone('+91 98765 43210')
+          setImportantNotes('Carries emergency medical card in wallet. Doctor: Dr. Anita Desai.')
+          setEnabled(true)
+        } else {
+          console.error('Error fetching emergency card:', err)
+          const msg = err instanceof Error ? err.message : 'Failed to load card'
+          setStatusMessage({ type: 'error', text: msg })
+        }
       } finally {
         setIsLoadingCard(false)
       }
@@ -172,21 +183,21 @@ export default function DashboardEmergencyCardPage() {
   const selectedMember = familyMembers.find((m) => m.id === selectedMemberId)
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] flex flex-col text-[#263633] dark:text-[#EEF4EF] font-sans">
+    <div className="min-h-screen bg-[#F7F1E8] dark:bg-[#0F2420] flex flex-col text-[#1D1D1F] dark:text-[#F5F5F7] font-sans">
       <DashboardHeader userEmail={userEmail} />
 
       <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 p-6 rounded-2xl shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-[#DC2626] flex items-center justify-center text-white shadow-card">
+            <div className="h-12 w-12 rounded-2xl bg-[#DC2626] flex items-center justify-center text-white shadow-sm">
               <ShieldAlert className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF] flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-[#1D1D1F] dark:text-white flex items-center gap-2">
                 Emergency Health Card &amp; QR
               </h1>
-              <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-0.5">
+              <p className="text-xs text-[#64666A] dark:text-[#868685] mt-0.5">
                 Privacy-controlled medical identity QR system with instant token revocation
               </p>
             </div>
@@ -194,18 +205,18 @@ export default function DashboardEmergencyCardPage() {
 
           {/* Member Dropdown */}
           <div className="w-full sm:w-64">
-            <label className="text-[10px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-bold text-[#64666A] dark:text-[#868685] uppercase tracking-wider block mb-1">
               Select Family Member
             </label>
             {isLoadingMembers ? (
-              <div className="flex items-center gap-2 text-xs text-[#697873]">
+              <div className="flex items-center gap-2 text-xs text-[#64666A]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#DC2626]" /> Loading members...
               </div>
             ) : (
               <select
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="w-full bg-[#FAF9F6] dark:bg-[#0D1C1A] border border-[#E3EAE5] dark:border-white/10 text-[#123F3A] dark:text-[#EEF4EF] text-sm rounded-full px-4 py-2 font-medium focus:ring-2 focus:ring-[#DC2626] focus:outline-none"
+                className="w-full bg-[#F6F5F4] dark:bg-[#0F2420] border border-[#E1DCD3] dark:border-white/10 text-[#1D1D1F] dark:text-white text-sm rounded-full px-4 py-2 font-medium focus:ring-2 focus:ring-[#006241] focus:outline-none cursor-pointer"
               >
                 {familyMembers.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -240,23 +251,23 @@ export default function DashboardEmergencyCardPage() {
           {/* Left Column: Form & Privacy Preferences */}
           <div className="lg:col-span-2 space-y-6">
             {/* Card Status & Configuration */}
-            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card space-y-6">
-              <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-4">
+            <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 p-6 rounded-2xl shadow-sm space-y-6">
+              <div className="flex items-center justify-between border-b border-[#E1DCD3] dark:border-white/10 pb-4">
                 <div>
-                  <h2 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">Emergency Card Configuration</h2>
-                  <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-0.5">
+                  <h2 className="text-base font-bold text-[#1D1D1F] dark:text-white">Emergency Card Configuration</h2>
+                  <p className="text-xs text-[#64666A] dark:text-[#868685] mt-0.5">
                     Configure emergency details for {selectedMember?.name}
                   </p>
                 </div>
 
                 {/* Enable/Disable Toggle */}
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-[#697873]">Card Enabled</span>
+                  <span className="text-xs font-bold text-[#64666A]">Card Enabled</span>
                   <button
                     type="button"
                     onClick={() => setEnabled(!enabled)}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      enabled ? 'bg-[#DC2626]' : 'bg-[#E3EAE5] dark:bg-white/20'
+                      enabled ? 'bg-[#DC2626]' : 'bg-[#E1DCD3] dark:bg-white/20'
                     }`}
                   >
                     <span
@@ -457,29 +468,29 @@ export default function DashboardEmergencyCardPage() {
 
           {/* Right Column: QR Code & Public Token Actions */}
           <div className="space-y-6">
-            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card text-center space-y-4">
-              <h2 className="text-base font-bold flex items-center justify-center gap-2 text-[#123F3A] dark:text-[#EEF4EF]">
+            <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 p-6 rounded-2xl shadow-sm text-center space-y-4">
+              <h2 className="text-base font-bold flex items-center justify-center gap-2 text-[#1D1D1F] dark:text-white">
                 <QrCode className="h-5 w-5 text-[#DC2626]" /> Secure QR Code
               </h2>
-              <p className="text-xs text-[#697873] dark:text-[#8FA69F]">
+              <p className="text-xs text-[#64666A] dark:text-[#868685]">
                 Scan with any smartphone camera to open emergency identity
               </p>
 
               {/* QR Image Frame */}
               {isLoadingCard ? (
-                <div className="h-56 w-56 mx-auto bg-[#FAF9F6] dark:bg-[#0D1C1A] rounded-2xl flex items-center justify-center">
+                <div className="h-56 w-56 mx-auto bg-[#F6F5F4] dark:bg-[#0F2420] rounded-2xl flex items-center justify-center">
                   <Loader2 className="h-6 w-6 animate-spin text-[#DC2626]" />
                 </div>
               ) : card && enabled ? (
-                <div className="p-4 bg-white rounded-2xl border border-[#E3EAE5] shadow-card inline-block mx-auto">
+                <div className="p-4 bg-white rounded-2xl border border-[#E1DCD3] shadow-sm inline-block mx-auto">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={qrApiUrl} alt="Emergency QR Code" className="h-48 w-48 mx-auto" />
                 </div>
               ) : (
-                <div className="h-56 w-56 mx-auto bg-[#FAF9F6] dark:bg-[#0D1C1A] rounded-2xl border border-dashed border-[#E3EAE5] dark:border-white/10 flex flex-col items-center justify-center p-4 text-center">
-                  <ShieldAlert className="h-8 w-8 text-[#697873] mb-2" />
-                  <p className="text-xs font-bold text-[#697873]">Emergency Card Disabled</p>
-                  <p className="text-[10px] text-[#697873] mt-1">Enable card above to activate QR code</p>
+                <div className="h-56 w-56 mx-auto bg-[#F6F5F4] dark:bg-[#0F2420] rounded-2xl border border-dashed border-[#E1DCD3] dark:border-white/10 flex flex-col items-center justify-center p-4 text-center">
+                  <ShieldAlert className="h-8 w-8 text-[#64666A] mb-2" />
+                  <p className="text-xs font-bold text-[#64666A]">Emergency Card Disabled</p>
+                  <p className="text-[10px] text-[#64666A] mt-1">Enable card above to activate QR code</p>
                 </div>
               )}
 
@@ -489,9 +500,9 @@ export default function DashboardEmergencyCardPage() {
                   <button
                     type="button"
                     onClick={copyPublicLink}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-[#E3EAE5] dark:border-white/10 hover:bg-[#EEF4EF] text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] transition-colors active:scale-[0.98]"
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-[#E1DCD3] dark:border-white/10 hover:bg-[#F6F5F4] text-xs font-semibold text-[#1D1D1F] dark:text-white transition-colors active:scale-95 cursor-pointer"
                   >
-                    {copiedLink ? <Check className="h-3.5 w-3.5 text-[#237C70]" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedLink ? <Check className="h-3.5 w-3.5 text-[#006241]" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copiedLink ? 'Link Copied!' : 'Copy Emergency Link'}</span>
                   </button>
 
@@ -499,7 +510,7 @@ export default function DashboardEmergencyCardPage() {
                     href={publicUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#123F3A] hover:bg-[#0c2e2a] text-white text-xs font-semibold transition-colors shadow-card active:scale-[0.98]"
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#006241] hover:bg-[#123F3A] text-white text-xs font-semibold transition-colors shadow-sm active:scale-95 cursor-pointer"
                   >
                     <ExternalLink className="h-3.5 w-3.5" /> Open Public Preview
                   </a>
@@ -508,12 +519,12 @@ export default function DashboardEmergencyCardPage() {
 
               {/* Revoke / Regenerate Token Button */}
               {card && (
-                <div className="pt-4 border-t border-[#E3EAE5] dark:border-white/10">
+                <div className="pt-4 border-t border-[#E1DCD3] dark:border-white/10">
                   <button
                     type="button"
                     onClick={handleRevokeToken}
                     disabled={isRevoking}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold text-[#DC2626] border border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors disabled:opacity-50 active:scale-[0.98]"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold text-[#DC2626] border border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors disabled:opacity-50 active:scale-95 cursor-pointer"
                   >
                     {isRevoking ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -523,7 +534,7 @@ export default function DashboardEmergencyCardPage() {
                       </>
                     )}
                   </button>
-                  <p className="text-[10px] text-[#697873] mt-1">
+                  <p className="text-[10px] text-[#64666A] mt-1">
                     Immediately invalidates any previously printed or shared QR code.
                   </p>
                 </div>
@@ -531,12 +542,12 @@ export default function DashboardEmergencyCardPage() {
             </div>
 
             {/* Privacy Guarantee Panel */}
-            <div className="bg-[#EEF4EF]/70 dark:bg-[#16332E]/40 border border-[#237C70]/30 p-5 rounded-2xl text-xs text-[#123F3A] dark:text-[#EEF4EF] space-y-2 shadow-card">
-              <div className="flex items-center gap-2 font-bold text-[#237C70] dark:text-[#38A394]">
+            <div className="bg-[#E3FAF2]/60 dark:bg-[#123F3A]/40 border border-[#006241]/20 p-5 rounded-2xl text-xs text-[#1D1D1F] dark:text-white space-y-2 shadow-sm">
+              <div className="flex items-center gap-2 font-bold text-[#006241] dark:text-[#9FE870]">
                 <Lock className="h-4 w-4" />
                 Zero-Leakage Privacy Safeguard
               </div>
-              <p className="leading-relaxed opacity-90 text-[#697873] dark:text-[#8FA69F]">
+              <p className="leading-relaxed opacity-90 text-[#64666A] dark:text-[#868685]">
                 The public QR contains only an opaque random token. Public visitors can NEVER view your medical documents, raw OCR text, AI chat logs, or database IDs.
               </p>
             </div>

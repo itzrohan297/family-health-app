@@ -51,7 +51,7 @@ function MedicineScannerContent() {
   }, [initialMemberId])
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] font-sans transition-colors pb-24 lg:pb-12">
+    <div className="min-h-screen bg-[#F7F1E8] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-[#F5F5F7] font-sans transition-colors pb-24 lg:pb-12">
       <DashboardHeader userEmail={userEmail} />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-8 space-y-6">
@@ -59,29 +59,29 @@ function MedicineScannerContent() {
         <div className="flex items-center justify-between">
           <Link
             href="/dashboard/medicines"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64666A] dark:text-[#868685] hover:text-[#006241] dark:hover:text-[#9FE870] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Medicines</span>
           </Link>
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64666A] dark:text-[#868685]">
+            <Sparkles className="h-3.5 w-3.5 text-[#006241]" />
             <span>₹0 Free In-Browser OCR</span>
           </span>
         </div>
 
         {/* Member Selector Bar */}
-        <div className="bg-white dark:bg-[#122825] p-4 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#16332E] p-4 rounded-2xl border border-[#E1DCD3] dark:border-white/10 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <div className="h-9 w-9 rounded-xl bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] flex items-center justify-center">
               <User className="h-4 w-4" />
             </div>
             <div>
-              <label htmlFor="member-select" className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+              <label htmlFor="member-select" className="text-xs font-bold text-[#1D1D1F] dark:text-white block">
                 Assign to Family Member
               </label>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-[#64666A] dark:text-[#868685]">
                 Extracted medicine and reminders will be linked to this member
               </p>
             </div>
@@ -92,7 +92,7 @@ function MedicineScannerContent() {
             value={selectedMemberId}
             onChange={(e) => setSelectedMemberId(e.target.value)}
             disabled={isLoading || members.length === 0}
-            className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 max-w-xs"
+            className="px-3 py-2 rounded-lg border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#0F2420] text-xs font-semibold text-[#1D1D1F] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#006241] max-w-xs"
           >
             {members.length === 0 ? (
               <option value="">{isLoading ? 'Loading members...' : 'No family members found'}</option>

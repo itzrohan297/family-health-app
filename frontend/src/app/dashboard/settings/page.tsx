@@ -133,16 +133,16 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] flex flex-col text-[#263633] dark:text-[#EEF4EF] font-sans">
+    <div className="min-h-screen bg-[#F7F1E8] dark:bg-[#122825] flex flex-col text-[#1D1D1F] dark:text-[#EEF4EF] font-sans">
       <DashboardHeader userEmail={userEmail} />
 
       <main className="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         {/* Header Title */}
-        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card">
+        <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 p-6 rounded-2xl shadow-card">
           <h1 className="text-xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF] flex items-center gap-2">
             Account &amp; Integration Settings
           </h1>
-          <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-1">
+          <p className="text-xs text-[#64666A] dark:text-[#8FA69F] mt-1">
             Manage your connected channels, privacy settings, and security controls
           </p>
         </div>
@@ -152,12 +152,12 @@ export default function SettingsPage() {
           <div
             className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
               statusMessage.type === 'success'
-                ? 'bg-[#DDF2E8] dark:bg-[#193833]/60 border-[#237C70]/30 text-[#123F3A] dark:text-[#DDF2E8]'
+                ? 'bg-[#E3FAF2] dark:bg-[#193833]/60 border-[#006241]/30 text-[#123F3A] dark:text-[#E3FAF2]'
                 : 'bg-red-50 dark:bg-red-950/50 border-red-200 text-red-800 dark:text-red-300'
             }`}
           >
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#237C70]" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#006241]" />
             ) : (
               <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
             )}
@@ -166,7 +166,7 @@ export default function SettingsPage() {
         )}
 
         {/* WhatsApp Integration Card */}
-        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card space-y-6">
+        <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 p-6 rounded-2xl shadow-card space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">

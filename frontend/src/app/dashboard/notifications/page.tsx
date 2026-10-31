@@ -95,6 +95,66 @@ export default function NotificationsPage() {
       } = await supabase.auth.getUser()
 
       if (!user) {
+        if (process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+          const { INITIAL_FAMILY_MEMBERS: mockMems } = await import('@/lib/mock-data')
+          setMembers(mockMems)
+          setUserEmail('rajesh.sharma@healthvault.org')
+          setCheckups([
+            {
+              id: 'chk-1',
+              memberId: 'mem-1',
+              memberName: 'Rajesh Sharma',
+              type: 'bp',
+              title: 'Monthly Blood Pressure Checkup',
+              dueDate: new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0],
+              frequency: 'monthly',
+              status: 'PENDING',
+              notes: 'Morning measurement before breakfast. Target < 130/80 mmHg.',
+            },
+            {
+              id: 'chk-2',
+              memberId: 'mem-1',
+              memberName: 'Rajesh Sharma',
+              type: 'glucose',
+              title: 'Fasting Blood Glucose Test',
+              dueDate: new Date(Date.now() + 86400000 * 7).toISOString().split('T')[0],
+              frequency: 'monthly',
+              status: 'PENDING',
+              notes: 'Fasting 8-10 hours prior to test.',
+            },
+            {
+              id: 'chk-3',
+              memberId: 'mem-2',
+              memberName: 'Priya Sharma',
+              type: 'appointment',
+              title: 'Annual Health Checkup & Lipid Profile',
+              dueDate: new Date(Date.now() + 86400000 * 14).toISOString().split('T')[0],
+              frequency: 'custom',
+              status: 'PENDING',
+              notes: 'Routine executive health checkup.',
+            },
+          ])
+          setNotifications([
+            {
+              id: 'notif-1',
+              title: 'Security Policy Active',
+              message: 'Session verified with PostgreSQL Row-Level Security encryption.',
+              type: 'security',
+              timestamp: 'Just now',
+              read: true,
+            },
+            {
+              id: 'notif-2',
+              title: 'New Blood Report Analyzed',
+              message: 'Complete Metabolic Panel for Rajesh Sharma processed with 0 critical flags.',
+              type: 'clinical',
+              timestamp: '2 hours ago',
+              read: false,
+            },
+          ])
+          setIsLoading(false)
+          return
+        }
         setNotifications([])
         setCheckups([])
         setIsLoading(false)
@@ -336,27 +396,27 @@ export default function NotificationsPage() {
   })
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F1E8] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col font-sans">
       <DashboardHeader userEmail={userEmail} />
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 py-8 pb-28 lg:pb-12 sm:px-6 space-y-6">
         {/* Navigation Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs text-[#697873] dark:text-[#8FA69F]">
-          <Link href="/dashboard" className="hover:text-[#237C70] transition-colors flex items-center gap-1">
+        <div className="flex items-center gap-2 text-xs text-[#64666A] dark:text-[#868685]">
+          <Link href="/dashboard" className="hover:text-[#006241] transition-colors flex items-center gap-1">
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Sanctuary Overview</span>
           </Link>
           <span>/</span>
-          <span className="font-semibold text-[#123F3A] dark:text-[#EEF4EF]">Reminders &amp; Notification Center</span>
+          <span className="font-semibold text-[#1D1D1F] dark:text-white">Reminders &amp; Notification Center</span>
         </div>
 
         {/* Title Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1D1D1F] dark:text-white">
               Reminders &amp; Alerts Center
             </h1>
-            <p className="text-xs sm:text-sm text-[#697873] dark:text-[#8FA69F]">
+            <p className="text-xs sm:text-sm text-[#64666A] dark:text-[#868685]">
               Scheduled monthly checkups, blood pressure &amp; glucose monitoring, and clinical health vault notifications.
             </p>
           </div>
@@ -366,7 +426,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={loadData}
               disabled={isLoading}
-              className="rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-3 py-1.5 text-xs font-semibold text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] transition-colors shadow-sm inline-flex items-center gap-1.5"
+              className="rounded-xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] px-3 py-1.5 text-xs font-semibold text-[#64666A] hover:text-[#1D1D1F] dark:hover:text-white transition-colors shadow-sm inline-flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -374,25 +434,25 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={() => setIsAddReminderOpen(true)}
-              className="rounded-xl border border-[#237C70]/30 bg-[#237C70] hover:bg-[#1b6258] text-white px-3 py-1.5 text-xs font-semibold transition-colors shadow-sm inline-flex items-center gap-1.5"
+              className="rounded-xl bg-[#006241] hover:bg-[#123F3A] text-white px-3.5 py-1.5 text-xs font-semibold transition-colors shadow-sm inline-flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 text-[#9FE870]" />
               <span>Add Checkup</span>
             </button>
           </div>
         </div>
 
         {/* Web Push Notification Banner */}
-        <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div className="rounded-2xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] flex items-center justify-center shrink-0">
+            <div className="h-9 w-9 rounded-xl bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] flex items-center justify-center shrink-0">
               {notificationPermission === 'granted' ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
             </div>
             <div>
-              <p className="text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+              <p className="text-xs font-bold text-[#1D1D1F] dark:text-white">
                 Browser Push Notifications: {notificationPermission === 'granted' ? 'Enabled ✅' : 'In-App Mode'}
               </p>
-              <p className="text-[11px] text-[#697873] dark:text-[#8FA69F]">
+              <p className="text-[11px] text-[#64666A] dark:text-[#868685]">
                 {notificationPermission === 'granted'
                   ? 'You will receive native desktop/mobile alerts when checkups or doses are due.'
                   : 'Enable browser notifications for audio/pop-up alerts on scheduled checkup dates.'}
@@ -405,7 +465,7 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={requestNotificationAccess}
-                className="px-3 py-1.5 text-xs font-bold rounded-xl bg-[#237C70] hover:bg-[#1b6258] text-white shadow-sm transition-colors shrink-0"
+                className="px-3 py-1.5 text-xs font-bold rounded-xl bg-[#006241] hover:bg-[#123F3A] active:scale-95 text-white shadow-sm transition-colors shrink-0 cursor-pointer"
               >
                 Enable Notifications
               </button>
@@ -414,7 +474,7 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={sendTestNotification}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-colors shrink-0"
+                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-white hover:bg-[#E3FAF2] transition-colors shrink-0 active:scale-95 cursor-pointer"
               >
                 Test Alert
               </button>
@@ -422,20 +482,20 @@ export default function NotificationsPage() {
           </div>
         </div>
         {pushStatusMessage && (
-          <p className="text-xs text-[#237C70] dark:text-[#38A394] font-medium px-1">
+          <p className="text-xs text-[#006241] dark:text-[#9FE870] font-medium px-1">
             {pushStatusMessage}
           </p>
         )}
 
         {/* Primary Tab Switcher */}
-        <div className="flex items-center gap-2 border-b border-[#E3EAE5] dark:border-white/10 pb-3">
+        <div className="flex items-center gap-2 border-b border-[#E1DCD3] dark:border-white/10 pb-3">
           <button
             type="button"
             onClick={() => setActiveTab('reminders')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all inline-flex items-center gap-2 ${
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer active:scale-95 ${
               activeTab === 'reminders'
-                ? 'bg-[#123F3A] text-white shadow-sm'
-                : 'text-[#697873] hover:bg-[#EEF4EF] hover:text-[#123F3A]'
+                ? 'bg-[#006241] text-white shadow-sm'
+                : 'text-[#64666A] hover:bg-[#E3FAF2] hover:text-[#006241]'
             }`}
           >
             <Calendar className="h-3.5 w-3.5" />
@@ -444,10 +504,10 @@ export default function NotificationsPage() {
           <button
             type="button"
             onClick={() => setActiveTab('alerts')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all inline-flex items-center gap-2 ${
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer active:scale-95 ${
               activeTab === 'alerts'
-                ? 'bg-[#123F3A] text-white shadow-sm'
-                : 'text-[#697873] hover:bg-[#EEF4EF] hover:text-[#123F3A]'
+                ? 'bg-[#006241] text-white shadow-sm'
+                : 'text-[#64666A] hover:bg-[#E3FAF2] hover:text-[#006241]'
             }`}
           >
             <Bell className="h-3.5 w-3.5" />
@@ -472,10 +532,10 @@ export default function NotificationsPage() {
                   key={f.key}
                   type="button"
                   onClick={() => setReminderFilter(f.key)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold capitalize transition-all ${
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold capitalize transition-all cursor-pointer active:scale-95 ${
                     reminderFilter === f.key
-                      ? 'bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold shadow-sm border border-[#237C70]/30'
-                      : 'text-[#697873] hover:bg-[#EEF4EF] hover:text-[#123F3A]'
+                      ? 'bg-[#006241] text-white font-bold shadow-sm'
+                      : 'text-[#64666A] hover:bg-[#E3FAF2] hover:text-[#006241]'
                   }`}
                 >
                   {f.label}
@@ -485,19 +545,19 @@ export default function NotificationsPage() {
 
             {/* Checkups List */}
             {isLoading ? (
-              <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-card space-y-3">
-                <Loader2 className="h-6 w-6 text-[#237C70] animate-spin mx-auto" />
-                <p className="text-xs text-[#697873] dark:text-[#8FA69F]">Loading scheduled health checkups...</p>
+              <div className="rounded-2xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] p-12 text-center shadow-sm space-y-3">
+                <Loader2 className="h-6 w-6 text-[#006241] animate-spin mx-auto" />
+                <p className="text-xs text-[#64666A] dark:text-[#868685]">Loading scheduled health checkups...</p>
               </div>
             ) : filteredCheckups.length === 0 ? (
-              <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-card space-y-3">
-                <div className="h-12 w-12 rounded-2xl bg-[#EEF4EF] dark:bg-[#16332E] text-[#237C70] flex items-center justify-center mx-auto">
+              <div className="rounded-2xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] p-12 text-center shadow-sm space-y-3">
+                <div className="h-12 w-12 rounded-2xl bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] flex items-center justify-center mx-auto">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <h3 className="text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-white">
                   {reminderFilter === 'completed' ? 'No Completed Checkups Yet' : 'All Checkups Completed!'}
                 </h3>
-                <p className="text-xs text-[#697873] dark:text-[#8FA69F]">
+                <p className="text-xs text-[#64666A] dark:text-[#868685]">
                   {reminderFilter === 'completed'
                     ? 'Checkups marked as completed will be archived here for your health records.'
                     : 'You are completely caught up with all routine family healthcare screenings.'}
@@ -516,10 +576,10 @@ export default function NotificationsPage() {
                       key={item.id}
                       className={`rounded-2xl border p-4 sm:p-5 transition-all shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                         isCompleted
-                          ? 'border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#122825]/60 opacity-80'
+                          ? 'border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#16332E]/60 opacity-80'
                           : isSnoozed
                           ? 'border-yellow-200 dark:border-yellow-900/40 bg-yellow-50/40 dark:bg-yellow-950/20'
-                          : 'border-[#237C70]/30 bg-white dark:bg-[#122825] ring-1 ring-[#237C70]/10'
+                          : 'border-[#E1DCD3] bg-white dark:bg-[#16332E] ring-1 ring-[#006241]/10'
                       }`}
                     >
                       <div className="flex items-start gap-3.5">
@@ -529,7 +589,7 @@ export default function NotificationsPage() {
                               ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40'
                               : isGlucose
                               ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40'
-                              : 'bg-[#DDF2E8] text-[#237C70] dark:bg-[#193833]'
+                              : 'bg-[#E3FAF2] text-[#006241] dark:bg-[#123F3A]'
                           }`}
                         >
                           {isBp ? (
@@ -543,7 +603,7 @@ export default function NotificationsPage() {
 
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                            <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-white">
                               {item.title}
                             </h3>
                             {isCompleted && (
@@ -552,21 +612,21 @@ export default function NotificationsPage() {
                               </span>
                             )}
                             {isSnoozed && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-yellow-100 text-yellow-800 dark:bg-yellow-950/60 dark:text-yellow-300">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#FFF7D6] text-[#B86700] dark:bg-yellow-950/60 dark:text-yellow-300">
                                 <Clock className="w-3 h-3" /> Snoozed to {item.snoozedUntil}
                               </span>
                             )}
                             {!isCompleted && !isSnoozed && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#DDF2E8] text-[#123F3A] dark:bg-[#193833] dark:text-[#DDF2E8]">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#E3FAF2] text-[#006241] dark:bg-[#123F3A] dark:text-[#9FE870]">
                                 Due Routine
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-[#697873] dark:text-[#8FA69F]">
+                          <p className="text-xs text-[#64666A] dark:text-[#868685]">
                             Member: <strong>{item.memberName}</strong> • Target Date: {item.dueDate}
                           </p>
                           {item.notes && (
-                            <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] pt-0.5">
+                            <p className="text-[11px] text-[#64666A] dark:text-[#868685] pt-0.5">
                               {item.notes}
                             </p>
                           )}
@@ -583,7 +643,7 @@ export default function NotificationsPage() {
                               setLogVitalDefaultMemberId(item.memberId)
                               setIsLogVitalOpen(true)
                             }}
-                            className="px-3 py-1.5 text-xs font-bold rounded-xl bg-[#237C70] hover:bg-[#1b6258] text-white shadow-sm transition-colors inline-flex items-center gap-1"
+                            className="px-3 py-1.5 text-xs font-bold rounded-xl bg-[#006241] hover:bg-[#123F3A] active:scale-95 text-white shadow-sm transition-colors inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span>Log Now</span>
                             <ChevronRight className="w-3 h-3" />
@@ -595,7 +655,7 @@ export default function NotificationsPage() {
                             <button
                               type="button"
                               onClick={() => handleCompleteReminder(item.id)}
-                              className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors inline-flex items-center gap-1"
+                              className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors inline-flex items-center gap-1 active:scale-95 cursor-pointer"
                               title="Mark as completed"
                             >
                               <Check className="w-3.5 h-3.5" />
@@ -664,10 +724,10 @@ export default function NotificationsPage() {
                   key={key}
                   type="button"
                   onClick={() => setAlertFilter(key)}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold capitalize transition-all ${
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold capitalize transition-all cursor-pointer active:scale-95 ${
                     alertFilter === key
-                      ? 'bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold shadow-sm border border-[#237C70]/30'
-                      : 'text-[#697873] hover:bg-[#EEF4EF] hover:text-[#123F3A]'
+                      ? 'bg-[#006241] text-white font-bold shadow-sm'
+                      : 'text-[#64666A] hover:bg-[#E3FAF2] hover:text-[#006241]'
                   }`}
                 >
                   {key === 'all' ? 'All Alerts' : key}
@@ -677,17 +737,17 @@ export default function NotificationsPage() {
 
             {/* Notifications List */}
             {isLoading ? (
-              <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-card space-y-3">
-                <Loader2 className="h-6 w-6 text-[#237C70] animate-spin mx-auto" />
-                <p className="text-xs text-[#697873] dark:text-[#8FA69F]">Checking health vault for updates...</p>
+              <div className="rounded-2xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] p-12 text-center shadow-sm space-y-3">
+                <Loader2 className="h-6 w-6 text-[#006241] animate-spin mx-auto" />
+                <p className="text-xs text-[#64666A] dark:text-[#868685]">Checking health vault for updates...</p>
               </div>
             ) : filteredAlerts.length === 0 ? (
-              <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-card space-y-3">
-                <div className="h-12 w-12 rounded-2xl bg-[#EEF4EF] dark:bg-[#16332E] text-[#237C70] flex items-center justify-center mx-auto">
+              <div className="rounded-2xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] p-12 text-center shadow-sm space-y-3">
+                <div className="h-12 w-12 rounded-2xl bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] flex items-center justify-center mx-auto">
                   <Bell className="h-6 w-6" />
                 </div>
-                <h3 className="text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF]">No Alerts Found</h3>
-                <p className="text-xs text-[#697873] dark:text-[#8FA69F]">You are fully caught up with all family health updates.</p>
+                <h3 className="text-sm font-bold text-[#1D1D1F] dark:text-white">No Alerts Found</h3>
+                <p className="text-xs text-[#64666A] dark:text-[#868685]">You are fully caught up with all family health updates.</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -696,8 +756,8 @@ export default function NotificationsPage() {
                     key={item.id}
                     className={`rounded-2xl border p-4 transition-all shadow-sm flex items-start gap-3.5 ${
                       item.read
-                        ? 'border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825]'
-                        : 'border-[#237C70]/30 bg-[#FAF9F6] dark:bg-[#122825] ring-1 ring-[#237C70]/20'
+                        ? 'border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E]'
+                        : 'border-[#006241]/30 bg-[#F6F5F4] dark:bg-[#16332E] ring-1 ring-[#006241]/20'
                     }`}
                   >
                     <div
@@ -705,7 +765,7 @@ export default function NotificationsPage() {
                         item.type === 'security'
                           ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40'
                           : item.type === 'clinical'
-                          ? 'bg-[#DDF2E8] text-[#237C70] dark:bg-[#193833]'
+                          ? 'bg-[#E3FAF2] text-[#006241] dark:bg-[#123F3A]'
                           : 'bg-blue-50 text-blue-600 dark:bg-blue-950/40'
                       }`}
                     >
@@ -720,20 +780,20 @@ export default function NotificationsPage() {
 
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs sm:text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF] truncate">
+                        <h3 className="text-xs sm:text-sm font-bold text-[#1D1D1F] dark:text-white truncate">
                           {item.title}
                         </h3>
-                        <span className="text-[10px] text-[#697873] dark:text-[#8FA69F] shrink-0">
+                        <span className="text-[10px] text-[#64666A] dark:text-[#868685] shrink-0">
                           {item.timestamp}
                         </span>
                       </div>
-                      <p className="text-xs text-[#697873] dark:text-[#8FA69F] leading-relaxed">
+                      <p className="text-xs text-[#64666A] dark:text-[#868685] leading-relaxed">
                         {item.message}
                       </p>
                       {item.actionUrl && (
                         <Link
                           href={item.actionUrl}
-                          className="inline-block text-[11px] font-bold text-[#237C70] hover:text-[#123F3A] transition-colors pt-1"
+                          className="inline-block text-[11px] font-bold text-[#006241] hover:text-[#123F3A] transition-colors pt-1"
                         >
                           View Details &rarr;
                         </Link>
@@ -762,15 +822,15 @@ export default function NotificationsPage() {
       {/* Add Custom Checkup Modal */}
       {isAddReminderOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#122825] rounded-2xl border border-[#E3EAE5] dark:border-white/10 max-w-md w-full p-6 shadow-card-elevated space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
-              <h3 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+          <div className="bg-white dark:bg-[#16332E] rounded-2xl border border-[#E1DCD3] dark:border-white/10 max-w-md w-full p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E1DCD3] dark:border-white/10 pb-3">
+              <h3 className="text-base font-bold text-[#1D1D1F] dark:text-white">
                 Add Scheduled Checkup or Reminder
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddReminderOpen(false)}
-                className="p-1.5 rounded-full text-[#697873] hover:bg-[#EEF4EF] active:scale-[0.98] transition-transform"
+                className="p-1.5 rounded-full text-[#64666A] hover:bg-[#F6F5F4] dark:hover:bg-white/5 active:scale-95 transition-transform cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -778,7 +838,7 @@ export default function NotificationsPage() {
 
             <form onSubmit={handleAddCustomReminder} className="space-y-3.5">
               <div>
-                <label className="text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] block mb-1">
+                <label className="text-xs font-semibold text-[#1D1D1F] dark:text-white block mb-1">
                   Checkup Title
                 </label>
                 <input
@@ -787,18 +847,18 @@ export default function NotificationsPage() {
                   placeholder="e.g. Annual Eye Screening, HbA1c Lab Test"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl text-xs border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] outline-none focus:ring-2 focus:ring-[#237C70]"
+                  className="w-full px-3.5 py-2 rounded-lg text-xs border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#006241]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] block mb-1">
+                <label className="text-xs font-semibold text-[#1D1D1F] dark:text-white block mb-1">
                   Family Member
                 </label>
                 <select
                   value={newMemberId}
                   onChange={(e) => setNewMemberId(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl text-xs border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] outline-none focus:ring-2 focus:ring-[#237C70]"
+                  className="w-full px-3.5 py-2 rounded-lg text-xs border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#006241]"
                 >
                   {members.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -810,7 +870,7 @@ export default function NotificationsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] block mb-1">
+                  <label className="text-xs font-semibold text-[#1D1D1F] dark:text-white block mb-1">
                     Checkup Type
                   </label>
                   <select
@@ -818,7 +878,7 @@ export default function NotificationsPage() {
                     onChange={(e) =>
                       setNewType(e.target.value as 'bp' | 'glucose' | 'appointment' | 'medicine')
                     }
-                    className="w-full px-3 py-2 rounded-xl text-xs border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] outline-none focus:ring-2 focus:ring-[#237C70]"
+                    className="w-full px-3 py-2 rounded-lg text-xs border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#006241]"
                   >
                     <option value="bp">Blood Pressure</option>
                     <option value="glucose">Blood Glucose</option>
@@ -828,20 +888,20 @@ export default function NotificationsPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] block mb-1">
+                  <label className="text-xs font-semibold text-[#1D1D1F] dark:text-white block mb-1">
                     Target Due Date
                   </label>
                   <input
                     type="date"
                     value={newDueDate}
                     onChange={(e) => setNewDueDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl text-xs border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] outline-none focus:ring-2 focus:ring-[#237C70]"
+                    className="w-full px-3 py-2 rounded-lg text-xs border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#006241]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] block mb-1">
+                <label className="text-xs font-semibold text-[#1D1D1F] dark:text-white block mb-1">
                   Clinical Notes / Instructions
                 </label>
                 <textarea
@@ -849,21 +909,21 @@ export default function NotificationsPage() {
                   placeholder="e.g. Fasting required for 10 hours before test"
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl text-xs border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] outline-none focus:ring-2 focus:ring-[#237C70]"
+                  className="w-full px-3.5 py-2 rounded-lg text-xs border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-white outline-none focus:ring-2 focus:ring-[#006241]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E3EAE5] dark:border-white/10">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E1DCD3] dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setIsAddReminderOpen(false)}
-                  className="px-4 py-2 rounded-full text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] active:scale-[0.98] transition-transform"
+                  className="px-4 py-2 rounded-full text-xs font-semibold text-[#64666A] hover:bg-[#F6F5F4] active:scale-95 transition-transform cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-full text-xs font-bold bg-[#237C70] hover:bg-[#1b6258] active:scale-[0.98] text-white shadow-sm transition-transform"
+                  className="px-5 py-2 rounded-full text-xs font-bold bg-[#006241] hover:bg-[#123F3A] active:scale-95 text-white shadow-sm transition-transform cursor-pointer"
                 >
                   Save Reminder
                 </button>

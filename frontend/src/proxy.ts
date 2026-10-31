@@ -50,7 +50,7 @@ export async function proxy(request: NextRequest) {
   const isLoginRoute = pathname === '/login'
 
   // 1. Unauthenticated users trying to access dashboard routes are redirected to login with next param
-  if (!user && isDashboardRoute) {
+  if (!user && isDashboardRoute && process.env.SCREENSHOT_MODE !== '1') {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.searchParams.set('next', pathname)

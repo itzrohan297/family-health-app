@@ -121,13 +121,14 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
   const hasCustomAvatar = Boolean(profile?.avatarUrl) && !avatarError
   const initial = hasDisplayName ? displayName.charAt(0).toUpperCase() : 'U'
 
-  // Streamlined desktop navigation - 5 core items on lg+
+  // Desktop navigation with complete routes as specified
   const primaryNavItems = [
     { href: '/dashboard', label: t('nav.dashboard', 'Dashboard'), icon: LayoutDashboard },
     { href: '/dashboard/members', label: t('nav.members', 'Members'), icon: Users },
     { href: '/dashboard/medicines', label: t('nav.medicines', 'Medicines'), icon: Pill },
-    { href: '/dashboard/documents', label: t('nav.documents', 'Records'), icon: FolderOpen },
+    { href: '/dashboard/documents', label: t('nav.documents', 'Reports'), icon: FolderOpen },
     { href: '/dashboard/metrics', label: t('nav.metrics', 'Vitals'), icon: HeartPulse },
+    { href: '/dashboard/timeline', label: 'Timeline', icon: Clock },
   ]
 
   // Complete organized sections for the Universal Navigation Drawer
@@ -169,27 +170,27 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
           {/* Left: Brand + Desktop Primary Nav */}
           <div className="flex items-center gap-3 xl:gap-5 min-w-0">
             <Link href="/dashboard" className="flex items-center gap-2.5 group shrink-0">
-              {/* Sanctuary Healthcare Shield & Leaf Emblem */}
-              <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[#123F3A] to-[#237C70] text-white shadow-md shadow-[#123F3A]/20 group-hover:scale-105 transition-transform shrink-0">
-                <HeartPulse className="h-5 w-5 text-[#DDF2E8]" />
+              {/* Healthcare Shield Emblem */}
+              <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[#123F3A] to-[#006241] text-white shadow-md shadow-[#123F3A]/20 group-hover:scale-105 transition-transform shrink-0">
+                <HeartPulse className="h-5 w-5 text-[#E3FAF2]" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-base sm:text-lg font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF] truncate">
+                  <span className="text-base sm:text-lg font-bold tracking-tight text-[#1D1D1F] dark:text-[#EEF4EF] truncate">
                     Family Health
                   </span>
-                  <span className="hidden sm:inline-flex items-center rounded-full bg-[#DDF2E8] dark:bg-[#193833] px-2 py-0.5 text-[10px] font-semibold text-[#123F3A] dark:text-[#DDF2E8] shrink-0 border border-[#237C70]/20">
-                    <ShieldCheck className="mr-0.5 h-3 w-3 text-[#237C70] dark:text-[#38A394]" /> Sanctuary
+                  <span className="hidden sm:inline-flex items-center rounded-full bg-[#E3FAF2] dark:bg-[#193833] px-2 py-0.5 text-[10px] font-semibold text-[#006241] dark:text-[#E3FAF2] shrink-0 border border-[#006241]/20">
+                    <ShieldCheck className="mr-0.5 h-3 w-3 text-[#006241] dark:text-[#38A394]" /> Sanctuary
                   </span>
                 </div>
-                <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] hidden xl:block truncate">
+                <p className="text-[11px] text-[#64666A] dark:text-[#8FA69F] hidden xl:block truncate">
                   Calm, Intelligent Care &amp; Health Vault
                 </p>
               </div>
             </Link>
 
             {/* Desktop Streamlined Navigation */}
-            <nav className="hidden lg:flex items-center gap-1 pl-3 border-l border-[#E3EAE5] dark:border-white/10">
+            <nav className="hidden lg:flex items-center gap-1 pl-3 border-l border-[#E1DCD3] dark:border-white/10">
               {primaryNavItems.map((item) => {
                 const Icon = item.icon
                 const isActive = pathname === item.href
@@ -197,13 +198,13 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all shrink-0 active:scale-[0.98] ${
+                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all shrink-0 active:scale-95 ${
                       isActive
-                        ? 'bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] shadow-sm border border-[#237C70]/30'
-                        : 'text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] dark:hover:text-[#EEF4EF]'
+                        ? 'bg-[#E3FAF2] dark:bg-[#193833] text-[#006241] dark:text-[#E3FAF2] shadow-sm border border-[#006241]/20'
+                        : 'text-[#64666A] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] dark:hover:text-[#EEF4EF]'
                     }`}
                   >
-                    <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-[#237C70] dark:text-[#38A394]' : ''}`} />
+                    <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-[#006241] dark:text-[#38A394]' : ''}`} />
                     <span>{item.label}</span>
                   </Link>
                 )
@@ -231,11 +232,20 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
             {/* Notifications Button */}
             <Link
               href="/dashboard/notifications"
-              className="relative rounded-xl p-2 text-[#697873] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] transition-colors shrink-0"
+              className="relative rounded-xl p-2 text-[#64666A] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] transition-colors shrink-0"
               title={t('notifications', 'Notifications')}
             >
               <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#237C70] ring-2 ring-[#FAF9F6] dark:ring-[#0D1C1A]" />
+              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#006241] ring-2 ring-[#FAF9F6] dark:ring-[#0D1C1A]" />
+            </Link>
+
+            {/* Settings Quick Link */}
+            <Link
+              href="/dashboard/settings"
+              className="hidden sm:flex rounded-xl p-2 text-[#64666A] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] transition-colors shrink-0"
+              title={t('settings', 'Settings')}
+            >
+              <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
             </Link>
 
             {/* User Profile Badge (Clickable, opens EditProfileModal) */}

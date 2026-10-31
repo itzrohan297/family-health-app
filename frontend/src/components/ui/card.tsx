@@ -3,20 +3,27 @@ import { cn } from "@/lib/utils";
 
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { variant?: "default" | "elevated" | "flat" | "sanctuary" }
->(({ className, variant = "default", ...props }, ref) => {
+  React.HTMLAttributes<HTMLDivElement> & { variant?: "default" | "elevated" | "flat" | "sanctuary"; size?: "default" | "compact" | "large" }
+>(({ className, variant = "default", size = "default", ...props }, ref) => {
   const variantStyles = {
-    default: "bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover",
-    elevated: "bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 shadow-card-elevated",
-    flat: "bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10",
-    sanctuary: "bg-white/85 dark:bg-[#122825]/90 backdrop-blur-md border border-[#E3EAE5]/80 dark:border-white/10 shadow-card",
+    default: "bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 shadow-card hover:shadow-card-hover",
+    elevated: "bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 shadow-card-elevated",
+    flat: "bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10",
+    sanctuary: "bg-white/90 dark:bg-[#16332E]/90 backdrop-blur-md border border-[#E1DCD3]/80 dark:border-white/10 shadow-card",
+  };
+
+  const sizeRadius = {
+    compact: "rounded-xl",
+    default: "rounded-2xl",
+    large: "rounded-2xl",
   };
 
   return (
     <div
       ref={ref}
       className={cn(
-        "rounded-2xl text-[#263633] dark:text-[#EEF4EF] transition-all duration-200",
+        sizeRadius[size],
+        "text-[#1D1D1F] dark:text-[#EEF4EF] transition-all duration-200",
         variantStyles[variant],
         className
       )}

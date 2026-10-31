@@ -436,6 +436,10 @@ export async function fetchHealthReports(
   } = await supabase.auth.getUser()
 
   if (authError || !user) {
+    if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+      const { INITIAL_REPORTS } = await import('@/lib/mock-data')
+      return INITIAL_REPORTS
+    }
     const diag = extractDiagnosticError(authError, 'authentication')
     logDiagnosticError(diag)
     throw new Error('User not authenticated', { cause: authError })

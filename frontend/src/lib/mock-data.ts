@@ -176,3 +176,5 @@ export const INITIAL_MEDICAL_REPORTS: MedicalReport[] = [
     aiSummary: 'Normal sinus rhythm at 72 bpm. PR and QT intervals are within standard parameters with no ischemic ST changes.',
   },
 ]
+
+export const INITIAL_REPORTS = INITIAL_MEDICAL_REPORTS

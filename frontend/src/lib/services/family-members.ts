@@ -54,6 +54,10 @@ export function mapDbMemberToUi(db: DbFamilyMember): FamilyMember {
 export async function fetchFamilyMembers(): Promise<FamilyMember[]> {
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) {
+    if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+      const { INITIAL_FAMILY_MEMBERS } = await import('@/lib/mock-data')
+      return INITIAL_FAMILY_MEMBERS
+    }
     throw new Error('User not authenticated')
   }
 

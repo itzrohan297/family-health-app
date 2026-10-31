@@ -89,6 +89,13 @@ export default function DocumentsPage() {
             setFamilyMembers(realMembers)
             setReports(realReports)
           }
+        } else if (process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+          const { INITIAL_FAMILY_MEMBERS: mockMems, INITIAL_REPORTS: mockReps } = await import('@/lib/mock-data')
+          if (!ignore) {
+            setUserEmail('rajesh.sharma@healthvault.org')
+            setFamilyMembers(mockMems)
+            setReports(mockReps)
+          }
         }
       } catch (err: unknown) {
         if (!ignore) {
@@ -241,16 +248,16 @@ export default function DocumentsPage() {
         </div>
 
         {/* Filter & Search Bar */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-4 shadow-card items-center">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 rounded-2xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] p-4 shadow-card items-center">
           {/* Search Input */}
           <div className="relative sm:col-span-5">
-            <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#697873]" />
+            <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#64666A]" />
             <input
               type="text"
               placeholder={t('reports.searchPlaceholder', 'Search documents, tests, or doctors...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873] focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
+              className="w-full rounded-lg border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#122825] pl-10 pr-3.5 py-2 text-xs text-[#1D1D1F] dark:text-[#EEF4EF] placeholder:text-[#64666A] focus:border-[#006241] focus:ring-2 focus:ring-[#006241]/20 focus:outline-none transition-all"
             />
           </div>
 
@@ -259,7 +266,7 @@ export default function DocumentsPage() {
             <select
               value={selectedMemberFilter}
               onChange={(e) => setSelectedMemberFilter(e.target.value)}
-              className="w-full rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none font-medium transition-all"
+              className="w-full rounded-lg border border-[#E1DCD3] dark:border-white/10 bg-[#F6F5F4] dark:bg-[#122825] px-3.5 py-2 text-xs text-[#1D1D1F] dark:text-[#EEF4EF] focus:border-[#006241] focus:ring-2 focus:ring-[#006241]/20 focus:outline-none font-medium transition-all cursor-pointer"
             >
               <option value="All">{t('reports.allMembers', 'All Family Members')}</option>
               {familyMembers.map((m) => (
@@ -275,9 +282,9 @@ export default function DocumentsPage() {
             <button
               type="button"
               onClick={loadData}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#16332E] px-4 py-2 text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E1DCD3] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#193833] px-4 py-2 text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#E3FAF2] transition-all active:scale-95"
             >
-              <RefreshCw className="h-3.5 w-3.5 text-[#237C70]" />
+              <RefreshCw className="h-3.5 w-3.5 text-[#006241]" />
               <span>Refresh Vault</span>
             </button>
           </div>
@@ -290,10 +297,10 @@ export default function DocumentsPage() {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
+              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-95 ${
                 selectedCategory === cat
-                  ? 'bg-[#123F3A] text-white dark:bg-[#237C70] shadow-sm'
-                  : 'bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] hover:text-[#123F3A]'
+                  ? 'bg-[#006241] text-white shadow-sm'
+                  : 'bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 text-[#64666A] dark:text-[#8FA69F] hover:bg-[#EEF4EF] hover:text-[#1D1D1F]'
               }`}
             >
               {cat}

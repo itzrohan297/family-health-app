@@ -94,9 +94,9 @@ function evaluateAhaBp(systolic: number, diastolic: number): AhaBpCategory {
   }
   return {
     category: 'Normal',
-    color: 'text-[#237C70] dark:text-[#38A394]',
-    bg: 'bg-[#DDF2E8] dark:bg-[#193833]',
-    border: 'border-[#237C70]/30',
+    color: 'text-[#006241] dark:text-[#9FE870]',
+    bg: 'bg-[#E3FAF2] dark:bg-[#123F3A]/40',
+    border: 'border-[#006241]/20',
     advice: 'Optimal Blood Pressure (<120/<80 mmHg) per AHA clinical guidelines. Continue maintaining heart-healthy habits.',
     isCrisis: false,
   }
@@ -126,9 +126,9 @@ function evaluateAdaGlucose(val: number, context: 'Fasting' | 'Post-Meal' | 'Ran
     if (val < 100) {
       return {
         category: 'Normal',
-        color: 'text-[#237C70] dark:text-[#38A394]',
-        bg: 'bg-[#DDF2E8] dark:bg-[#193833]',
-        border: 'border-[#237C70]/30',
+        color: 'text-[#006241] dark:text-[#9FE870]',
+        bg: 'bg-[#E3FAF2] dark:bg-[#123F3A]/40',
+        border: 'border-[#006241]/20',
         advice: 'Normal fasting blood sugar per ADA guidelines (70–99 mg/dL).',
         isHypo: false,
       }
@@ -156,9 +156,9 @@ function evaluateAdaGlucose(val: number, context: 'Fasting' | 'Post-Meal' | 'Ran
   if (val < 140) {
     return {
       category: 'Normal',
-      color: 'text-[#237C70] dark:text-[#38A394]',
-      bg: 'bg-[#DDF2E8] dark:bg-[#193833]',
-      border: 'border-[#237C70]/30',
+      color: 'text-[#006241] dark:text-[#9FE870]',
+      bg: 'bg-[#E3FAF2] dark:bg-[#123F3A]/40',
+      border: 'border-[#006241]/20',
       advice: 'Normal 2-hour postprandial glucose per ADA guidelines (<140 mg/dL).',
       isHypo: false,
     }
@@ -251,6 +251,10 @@ export default function HealthMetricsPage() {
           setAvailableMetrics(names)
           if (names.length > 0) {
             setSelectedMetricName(names[0])
+          } else if (process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+            const mockNames = ['Blood Pressure', 'Fasting Blood Glucose', 'Heart Rate']
+            setAvailableMetrics(mockNames)
+            setSelectedMetricName('Blood Pressure')
           } else {
             setSelectedMetricName('')
             setTrendSummary(null)
@@ -278,7 +282,28 @@ export default function HealthMetricsPage() {
     fetchMetricTrend(selectedMemberId, selectedMetricName)
       .then((summary) => {
         if (isMounted) {
-          setTrendSummary(summary)
+          let res = summary
+          if (!res && process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+            res = {
+              metricName: selectedMetricName,
+              unit: selectedMetricName.includes('Pressure') ? 'mmHg' : selectedMetricName.includes('Glucose') ? 'mg/dL' : 'bpm',
+              chartSeries: [
+                { date: '2026-10-01', value: 124, systolic: 124, diastolic: 82, displayValue: '124/82' },
+                { date: '2026-10-08', value: 122, systolic: 122, diastolic: 80, displayValue: '122/80' },
+                { date: '2026-10-15', value: 120, systolic: 120, diastolic: 78, displayValue: '120/78' },
+                { date: '2026-10-22', value: 118, systolic: 118, diastolic: 76, displayValue: '118/76' },
+                { date: '2026-10-29', value: 120, systolic: 120, diastolic: 80, displayValue: '120/80' },
+              ],
+              latestValue: '120/80',
+              previousValue: '118/76',
+              direction: 'UNCHANGED',
+              absoluteChange: 0,
+              percentageChange: 0,
+              referenceRange: '90–120 / 60–80 mmHg',
+              history: [],
+            }
+          }
+          setTrendSummary(res)
           setIsLoading(false)
         }
       })
@@ -329,28 +354,28 @@ export default function HealthMetricsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F1E8] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col font-sans">
       <DashboardHeader userEmail={userEmail} />
 
       {/* Sub Header Navigation Bar */}
-      <div className="border-b border-[#E3EAE5] dark:border-white/10 bg-white/70 dark:bg-[#122825]/70 backdrop-blur-sm">
+      <div className="border-b border-[#E1DCD3] dark:border-white/10 bg-white/80 dark:bg-[#16332E]/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6 lg:px-8 text-xs">
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-1 font-semibold text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] transition-colors"
+              className="inline-flex items-center gap-1 font-semibold text-[#64666A] hover:text-[#006241] dark:hover:text-[#9FE870] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Family Sanctuary</span>
             </Link>
-            <span className="text-[#E3EAE5] dark:text-white/20">•</span>
-            <span className="font-bold text-[#237C70] dark:text-[#38A394] flex items-center gap-1.5">
+            <span className="text-[#E1DCD3] dark:text-white/20">•</span>
+            <span className="font-bold text-[#006241] dark:text-[#9FE870] flex items-center gap-1.5">
               <TrendingUp className="h-3.5 w-3.5" />
               Health Metrics &amp; Trends
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-[#697873] dark:text-[#8FA69F] text-[11px] font-medium">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#237C70] dark:text-[#38A394]" />
+          <div className="flex items-center gap-1.5 text-[#64666A] dark:text-[#868685] text-[11px] font-medium">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#006241] dark:text-[#9FE870]" />
             <span>Traceable Extraction Vault</span>
           </div>
         </div>
@@ -358,17 +383,17 @@ export default function HealthMetricsPage() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-12 space-y-6">
         {/* Top Banner Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-card">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] p-6 shadow-sm">
           <div className="space-y-1">
             <div className="flex items-center space-x-2.5">
-              <div className="p-2.5 bg-[#DDF2E8] dark:bg-[#193833] rounded-2xl text-[#237C70] dark:text-[#38A394]">
+              <div className="p-2.5 bg-[#E3FAF2] dark:bg-[#123F3A] rounded-2xl text-[#006241] dark:text-[#9FE870]">
                 <TrendingUp className="w-6 h-6" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#1D1D1F] dark:text-white tracking-tight">
                 Health Metrics &amp; Trend Analysis
               </h1>
             </div>
-            <p className="text-xs text-[#697873] dark:text-[#8FA69F] max-w-2xl pl-11">
+            <p className="text-xs text-[#64666A] dark:text-[#868685] max-w-2xl pl-11">
               Historical medical measurement trends, exact units, AHA/ADA clinical reference ranges, and source document traceability.
             </p>
           </div>
@@ -377,11 +402,11 @@ export default function HealthMetricsPage() {
           <div className="flex flex-wrap items-center gap-3">
             {/* Member Dropdown */}
             <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#697873]" />
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64666A]" />
               <select
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="pl-9 pr-8 py-2 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] text-xs font-semibold rounded-full border border-[#E3EAE5] dark:border-white/10 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
+                className="pl-9 pr-8 py-2 bg-[#F6F5F4] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-white text-xs font-semibold rounded-full border border-[#E1DCD3] dark:border-white/10 focus:ring-2 focus:ring-[#006241] outline-none cursor-pointer"
               >
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -394,11 +419,11 @@ export default function HealthMetricsPage() {
             {/* Metric Dropdown */}
             {availableMetrics.length > 0 && (
               <div className="relative">
-                <BarChart3 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#237C70]" />
+                <BarChart3 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#006241]" />
                 <select
                   value={selectedMetricName}
                   onChange={(e) => setSelectedMetricName(e.target.value)}
-                  className="pl-9 pr-8 py-2 bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] text-xs font-semibold rounded-full border border-[#237C70]/30 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
+                  className="pl-9 pr-8 py-2 bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] text-xs font-semibold rounded-full border border-[#006241]/20 focus:ring-2 focus:ring-[#006241] outline-none cursor-pointer"
                 >
                   {availableMetrics.map((name) => (
                     <option key={name} value={name}>
@@ -413,9 +438,9 @@ export default function HealthMetricsPage() {
             <button
               type="button"
               onClick={() => setIsLogModalOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white shadow-sm active:scale-[0.98] transition-all shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-full bg-[#006241] hover:bg-[#123F3A] text-white shadow-sm active:scale-95 transition-all shrink-0 cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-[#DDF2E8]" />
+              <Plus className="w-4 h-4 text-[#9FE870]" />
               <span>Log Vital</span>
             </button>
           </div>
@@ -424,7 +449,7 @@ export default function HealthMetricsPage() {
         {/* Quick Metric Navigation Chips */}
         {availableMetrics.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 text-xs">
-            <span className="text-[#697873] dark:text-[#8FA69F] font-semibold text-[11px] shrink-0">
+            <span className="text-[#64666A] dark:text-[#868685] font-semibold text-[11px] shrink-0">
               Quick Filter:
             </span>
             {availableMetrics.map((name) => {
@@ -437,10 +462,10 @@ export default function HealthMetricsPage() {
                   key={name}
                   type="button"
                   onClick={() => setSelectedMetricName(name)}
-                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-semibold shrink-0 transition-all active:scale-[0.98] ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-semibold shrink-0 transition-all active:scale-95 cursor-pointer ${
                     isSelected
-                      ? 'bg-[#123F3A] text-white shadow-sm'
-                      : 'bg-white dark:bg-[#122825] text-[#263633] dark:text-[#EEF4EF] border border-[#E3EAE5] dark:border-white/10 hover:border-[#237C70]/40'
+                      ? 'bg-[#006241] text-white shadow-sm'
+                      : 'bg-white dark:bg-[#16332E] text-[#1D1D1F] dark:text-[#F5F5F7] border border-[#E1DCD3] dark:border-white/10 hover:border-[#006241]/40'
                   }`}
                 >
                   {isBp ? (
@@ -469,16 +494,16 @@ export default function HealthMetricsPage() {
 
       {/* Main Content Area */}
       {isLoading ? (
-        <div className="py-16 text-center text-slate-500 dark:text-slate-400 animate-pulse">
+        <div className="py-16 text-center text-[#64666A] dark:text-[#868685] animate-pulse">
           Loading health metrics &amp; historical trend charts for {selectedMemberName}...
         </div>
       ) : availableMetrics.length === 0 ? (
-        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-12 text-center space-y-3 shadow-card">
-          <Activity className="w-10 h-10 text-[#697873] dark:text-[#8FA69F] mx-auto opacity-60" />
-          <h3 className="text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+        <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 rounded-2xl p-12 text-center space-y-3 shadow-sm">
+          <Activity className="w-10 h-10 text-[#64666A] dark:text-[#868685] mx-auto opacity-60" />
+          <h3 className="text-lg font-bold text-[#1D1D1F] dark:text-white">
             No Extracted Health Metrics Available
           </h3>
-          <p className="text-sm text-[#697873] dark:text-[#8FA69F] max-w-md mx-auto">
+          <p className="text-sm text-[#64666A] dark:text-[#868685] max-w-md mx-auto">
             Upload medical report PDFs or images to extract lab test results, blood pressure, and diagnostic metrics automatically.
           </p>
         </div>
@@ -546,9 +571,9 @@ export default function HealthMetricsPage() {
           {/* Stat Cards Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1: Latest Value + Clinical Category */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
+            <div className="bg-white dark:bg-[#16332E] p-5 rounded-2xl border border-[#E1DCD3] dark:border-white/10 shadow-sm transition-shadow space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-[#64666A] dark:text-[#868685] uppercase tracking-wider block">
                   Latest Measurement
                 </span>
                 {ahaBp && (
@@ -567,82 +592,82 @@ export default function HealthMetricsPage() {
                 )}
               </div>
               <div className="flex items-baseline space-x-2">
-                <span className="text-3xl font-black text-[#123F3A] dark:text-[#EEF4EF]">
+                <span className="text-3xl font-black text-[#1D1D1F] dark:text-white">
                   {trendSummary.latestValue !== null ? String(trendSummary.latestValue) : 'N/A'}
                 </span>
-                <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F]">
+                <span className="text-xs font-semibold text-[#64666A] dark:text-[#868685]">
                   {trendSummary.unit}
                 </span>
               </div>
               {trendSummary.referenceRange ? (
-                <div className="text-xs text-[#697873] dark:text-[#8FA69F] pt-1">
+                <div className="text-xs text-[#64666A] dark:text-[#868685] pt-1">
                   Documented Ref: {trendSummary.referenceRange}
                 </div>
               ) : ahaBp ? (
-                <div className="text-[11px] text-[#697873] dark:text-[#8FA69F] pt-1">
+                <div className="text-[11px] text-[#64666A] dark:text-[#868685] pt-1">
                   AHA Target: &lt;120/&lt;80 mmHg
                 </div>
               ) : adaGlucose ? (
-                <div className="text-[11px] text-[#697873] dark:text-[#8FA69F] pt-1">
+                <div className="text-[11px] text-[#64666A] dark:text-[#868685] pt-1">
                   ADA Target: 70–99 mg/dL (Fasting)
                 </div>
               ) : null}
             </div>
 
             {/* Card 2: Previous Value */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
-              <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
+            <div className="bg-white dark:bg-[#16332E] p-5 rounded-2xl border border-[#E1DCD3] dark:border-white/10 shadow-sm transition-shadow space-y-2">
+              <span className="text-[11px] font-bold text-[#64666A] dark:text-[#868685] uppercase tracking-wider block">
                 Previous Measurement
               </span>
               <div className="flex items-baseline space-x-2">
-                <span className="text-3xl font-black text-[#123F3A] dark:text-[#EEF4EF]">
+                <span className="text-3xl font-black text-[#1D1D1F] dark:text-white">
                   {trendSummary.previousValue !== null ? String(trendSummary.previousValue) : 'None'}
                 </span>
-                <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F]">
+                <span className="text-xs font-semibold text-[#64666A] dark:text-[#868685]">
                   {trendSummary.unit}
                 </span>
               </div>
-              <div className="text-xs text-[#697873] dark:text-[#8FA69F] pt-1">
+              <div className="text-xs text-[#64666A] dark:text-[#868685] pt-1">
                 {trendSummary.history.length > 1 ? `Based on ${trendSummary.history.length} data points` : 'First recorded entry'}
               </div>
             </div>
 
             {/* Card 3: Absolute & Pct Change */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
-              <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
+            <div className="bg-white dark:bg-[#16332E] p-5 rounded-2xl border border-[#E1DCD3] dark:border-white/10 shadow-sm transition-shadow space-y-2">
+              <span className="text-[11px] font-bold text-[#64666A] dark:text-[#868685] uppercase tracking-wider block">
                 Documented Change
               </span>
               <div className="flex items-baseline space-x-2">
-                <span className="text-3xl font-black text-[#123F3A] dark:text-[#EEF4EF]">
+                <span className="text-3xl font-black text-[#1D1D1F] dark:text-white">
                   {trendSummary.absoluteChange !== null
                     ? `${trendSummary.absoluteChange > 0 ? '+' : ''}${trendSummary.absoluteChange}`
                     : 'N/A'}
                 </span>
-                <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F]">
+                <span className="text-xs font-semibold text-[#64666A] dark:text-[#868685]">
                   {trendSummary.unit}
                 </span>
               </div>
               {trendSummary.percentageChange !== null && (
-                <div className="text-xs font-semibold text-[#237C70] dark:text-[#38A394] pt-1">
+                <div className="text-xs font-semibold text-[#006241] dark:text-[#9FE870] pt-1">
                   {trendSummary.percentageChange > 0 ? '+' : ''}{trendSummary.percentageChange}% change
                 </div>
               )}
             </div>
 
             {/* Card 4: Direction */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
-              <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
+            <div className="bg-white dark:bg-[#16332E] p-5 rounded-2xl border border-[#E1DCD3] dark:border-white/10 shadow-sm transition-shadow space-y-2">
+              <span className="text-[11px] font-bold text-[#64666A] dark:text-[#868685] uppercase tracking-wider block">
                 Mathematical Trend
               </span>
               <div className="pt-1">
                 {trendSummary.direction === 'INCREASED' && (
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold text-xs rounded-full border border-amber-200/50">
+                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#FFF7D6] dark:bg-amber-950/60 text-[#B86700] dark:text-amber-300 font-bold text-xs rounded-full border border-amber-200/50">
                     <ArrowUpRight className="w-4 h-4 text-amber-600" />
                     <span>Increased</span>
                   </span>
                 )}
                 {trendSummary.direction === 'DECREASED' && (
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] font-bold text-xs rounded-full border border-[#237C70]/20">
+                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] font-bold text-xs rounded-full border border-[#006241]/20">
                     <ArrowDownRight className="w-4 h-4 text-[#237C70]" />
                     <span>Decreased</span>
                   </span>
@@ -673,13 +698,13 @@ export default function HealthMetricsPage() {
           </div>
 
           {/* Recharts Visual Trend Section */}
-          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card">
+          <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                <h3 className="text-lg font-bold text-[#1D1D1F] dark:text-white">
                   {trendSummary.metricName} Trend Chart ({trendSummary.unit})
                 </h3>
-                <p className="text-xs text-[#697873] dark:text-[#8FA69F]">
+                <p className="text-xs text-[#64666A] dark:text-[#868685]">
                   Real extracted values plotted chronologically across medical document dates.
                 </p>
               </div>
@@ -688,28 +713,28 @@ export default function HealthMetricsPage() {
               <button
                 type="button"
                 onClick={() => setIsLogModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#237C70]/30 bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-xs hover:bg-[#c9ead9] active:scale-[0.98] transition-all self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#006241]/20 bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] font-bold text-xs hover:bg-[#c9ead9] active:scale-95 transition-all self-start sm:self-auto cursor-pointer"
               >
-                <Camera className="w-3.5 h-3.5 text-[#237C70]" />
+                <Camera className="w-3.5 h-3.5 text-[#006241]" />
                 <span>Log or Scan Reading</span>
               </button>
             </div>
 
             {trendSummary.chartSeries.length === 0 ? (
-              <div className="py-12 text-center text-[#697873] dark:text-[#8FA69F] text-xs">
+              <div className="py-12 text-center text-[#64666A] dark:text-[#868685] text-xs">
                 No numeric trend data points available for charting.
               </div>
             ) : (
               <div className="h-72 w-full pt-4">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={trendSummary.chartSeries}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} stroke="#697873" />
-                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#697873' }} />
-                    <YAxis tick={{ fontSize: 12, fill: '#697873' }} />
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} stroke="#64666A" />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#64666A' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#64666A' }} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#123F3A',
-                        borderColor: '#237C70',
+                        borderColor: '#006241',
                         borderRadius: '1rem',
                         color: '#fff',
                         fontSize: '12px',
@@ -729,7 +754,7 @@ export default function HealthMetricsPage() {
                           type="monotone"
                           dataKey="diastolic"
                           name="Diastolic (mmHg)"
-                          stroke="#237C70"
+                          stroke="#006241"
                           strokeWidth={3}
                           dot={{ r: 5 }}
                         />
@@ -739,9 +764,9 @@ export default function HealthMetricsPage() {
                         type="monotone"
                         dataKey="value"
                         name={`${trendSummary.metricName} (${trendSummary.unit})`}
-                        stroke="#237C70"
+                        stroke="#006241"
                         strokeWidth={3}
-                        dot={{ r: 6, fill: '#237C70' }}
+                        dot={{ r: 6, fill: '#006241' }}
                       />
                     )}
                   </LineChart>
@@ -752,10 +777,10 @@ export default function HealthMetricsPage() {
 
           {/* Clinical Reference Guides (AHA / ADA) */}
           {isBloodPressure && (
-            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card">
+            <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-sm">
               <div className="flex items-center gap-2">
                 <Heart className="w-5 h-5 text-rose-500" />
-                <h4 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                <h4 className="text-base font-bold text-[#1D1D1F] dark:text-white">
                   American Heart Association (AHA) Blood Pressure Reference Guide
                 </h4>
               </div>
@@ -764,11 +789,11 @@ export default function HealthMetricsPage() {
                 <div
                   className={`p-3 rounded-2xl border transition-all ${
                     ahaBp?.category === 'Normal'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 font-bold ring-2 ring-emerald-500/30'
-                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                      ? 'bg-[#E3FAF2] dark:bg-[#123F3A]/60 border-[#006241] font-bold ring-2 ring-[#006241]/30 text-[#006241]'
+                      : 'bg-[#F6F5F4] dark:bg-[#0F2420] border-[#E1DCD3] dark:border-white/10 text-[#64666A] dark:text-[#868685]'
                   }`}
                 >
-                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Normal</p>
+                  <p className="font-extrabold text-[#1D1D1F] dark:text-white">Normal</p>
                   <p className="mt-1 font-mono text-[11px]">&lt;120 and &lt;80</p>
                 </div>
 
@@ -776,10 +801,10 @@ export default function HealthMetricsPage() {
                   className={`p-3 rounded-2xl border transition-all ${
                     ahaBp?.category === 'Elevated'
                       ? 'bg-yellow-50 dark:bg-yellow-950/60 border-yellow-400 font-bold ring-2 ring-yellow-500/30'
-                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                      : 'bg-[#F6F5F4] dark:bg-[#0F2420] border-[#E1DCD3] dark:border-white/10 text-[#64666A] dark:text-[#868685]'
                   }`}
                 >
-                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Elevated</p>
+                  <p className="font-extrabold text-[#1D1D1F] dark:text-white">Elevated</p>
                   <p className="mt-1 font-mono text-[11px]">120–129 and &lt;80</p>
                 </div>
 
@@ -787,10 +812,10 @@ export default function HealthMetricsPage() {
                   className={`p-3 rounded-2xl border transition-all ${
                     ahaBp?.category === 'Stage 1 Hypertension'
                       ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 font-bold ring-2 ring-amber-500/30'
-                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                      : 'bg-[#F6F5F4] dark:bg-[#0F2420] border-[#E1DCD3] dark:border-white/10 text-[#64666A] dark:text-[#868685]'
                   }`}
                 >
-                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Stage 1 HTN</p>
+                  <p className="font-extrabold text-[#1D1D1F] dark:text-white">Stage 1 HTN</p>
                   <p className="mt-1 font-mono text-[11px]">130–139 or 80–89</p>
                 </div>
 
@@ -798,10 +823,10 @@ export default function HealthMetricsPage() {
                   className={`p-3 rounded-2xl border transition-all ${
                     ahaBp?.category === 'Stage 2 Hypertension'
                       ? 'bg-orange-50 dark:bg-orange-950/60 border-orange-400 font-bold ring-2 ring-orange-500/30'
-                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                      : 'bg-[#F6F5F4] dark:bg-[#0F2420] border-[#E1DCD3] dark:border-white/10 text-[#64666A] dark:text-[#868685]'
                   }`}
                 >
-                  <p className="font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Stage 2 HTN</p>
+                  <p className="font-extrabold text-[#1D1D1F] dark:text-white">Stage 2 HTN</p>
                   <p className="mt-1 font-mono text-[11px]">≥140 or ≥90</p>
                 </div>
 
@@ -809,7 +834,7 @@ export default function HealthMetricsPage() {
                   className={`p-3 rounded-2xl border transition-all ${
                     ahaBp?.category === 'Hypertensive Crisis'
                       ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 font-bold ring-2 ring-rose-500/40 text-rose-700'
-                      : 'bg-[#EEF4EF] dark:bg-[#193833] border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F]'
+                      : 'bg-[#F6F5F4] dark:bg-[#0F2420] border-[#E1DCD3] dark:border-white/10 text-[#64666A] dark:text-[#868685]'
                   }`}
                 >
                   <p className="font-extrabold text-rose-700 dark:text-rose-400">Crisis</p>
@@ -817,8 +842,8 @@ export default function HealthMetricsPage() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2 pt-1 text-[11px] text-[#697873] dark:text-[#8FA69F]">
-                <Info className="w-4 h-4 text-[#237C70] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 pt-1 text-[11px] text-[#64666A] dark:text-[#868685]">
+                <Info className="w-4 h-4 text-[#006241] shrink-0 mt-0.5" />
                 <span>
                   <strong>Standard Measurement Technique:</strong> Sit quietly for 5 minutes before reading. Keep back supported, feet flat on the floor, and arm supported at heart level with an appropriately sized cuff.
                 </span>
@@ -827,27 +852,27 @@ export default function HealthMetricsPage() {
           )}
 
           {isGlucose && (
-            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card">
+            <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-sm">
               <div className="flex items-center gap-2">
                 <Droplets className="w-5 h-5 text-amber-500" />
-                <h4 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                <h4 className="text-base font-bold text-[#1D1D1F] dark:text-white">
                   American Diabetes Association (ADA) Glycemic Target Guidelines
                 </h4>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3.5 rounded-2xl bg-[#EEF4EF] dark:bg-[#193833] border border-[#E3EAE5] dark:border-white/10 space-y-1">
-                  <p className="font-bold text-[#123F3A] dark:text-[#EEF4EF]">Fasting Blood Glucose</p>
-                  <p className="text-[#697873] dark:text-[#8FA69F] text-[11px]">
+                <div className="p-3.5 rounded-2xl bg-[#F6F5F4] dark:bg-[#0F2420] border border-[#E1DCD3] dark:border-white/10 space-y-1">
+                  <p className="font-bold text-[#1D1D1F] dark:text-white">Fasting Blood Glucose</p>
+                  <p className="text-[#64666A] dark:text-[#868685] text-[11px]">
                     • Normal: 70–99 mg/dL<br />
                     • Pre-diabetes: 100–125 mg/dL<br />
                     • Diabetes threshold: ≥126 mg/dL
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#EEF4EF] dark:bg-[#193833] border border-[#E3EAE5] dark:border-white/10 space-y-1">
-                  <p className="font-bold text-[#123F3A] dark:text-[#EEF4EF]">Post-Meal (2 Hours)</p>
-                  <p className="text-[#697873] dark:text-[#8FA69F] text-[11px]">
+                <div className="p-3.5 rounded-2xl bg-[#F6F5F4] dark:bg-[#0F2420] border border-[#E1DCD3] dark:border-white/10 space-y-1">
+                  <p className="font-bold text-[#1D1D1F] dark:text-white">Post-Meal (2 Hours)</p>
+                  <p className="text-[#64666A] dark:text-[#868685] text-[11px]">
                     • Normal: &lt;140 mg/dL<br />
                     • Pre-diabetes: 140–199 mg/dL<br />
                     • Diabetes threshold: ≥200 mg/dL
@@ -865,16 +890,16 @@ export default function HealthMetricsPage() {
           )}
 
           {/* Historical Measurements Table */}
-          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
-              <h3 className="text-base sm:text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+          <div className="bg-white dark:bg-[#16332E] border border-[#E1DCD3] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#E1DCD3] dark:border-white/10 pb-3">
+              <h3 className="text-base sm:text-lg font-bold text-[#1D1D1F] dark:text-white">
                 Documented Historical Measurements ({trendSummary.history.length})
               </h3>
             </div>
 
             <div className="overflow-x-auto no-scrollbar">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#EEF4EF] dark:bg-[#193833] text-[#697873] dark:text-[#8FA69F] font-semibold border-b border-[#E3EAE5] dark:border-white/10">
+                <thead className="bg-[#F6F5F4] dark:bg-[#0F2420] text-[#64666A] dark:text-[#868685] font-semibold border-b border-[#E1DCD3] dark:border-white/10">
                   <tr>
                     <th className="p-3">Measurement Date</th>
                     <th className="p-3">Value</th>
@@ -884,24 +909,24 @@ export default function HealthMetricsPage() {
                     <th className="p-3">Traceability</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E3EAE5] dark:divide-white/10">
+                <tbody className="divide-y divide-[#E1DCD3] dark:divide-white/10">
                   {trendSummary.history.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#EEF4EF]/50 dark:hover:bg-[#193833]/50 transition">
-                      <td className="p-3 font-medium text-[#263633] dark:text-[#EEF4EF]">
+                    <tr key={item.id} className="hover:bg-[#F6F5F4]/60 dark:hover:bg-[#0F2420]/60 transition">
+                      <td className="p-3 font-medium text-[#1D1D1F] dark:text-white">
                         {item.displayDate}
                       </td>
-                      <td className="p-3 font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+                      <td className="p-3 font-bold text-[#1D1D1F] dark:text-white">
                         {item.value}
                       </td>
-                      <td className="p-3 text-[#697873] dark:text-[#8FA69F] font-medium">
+                      <td className="p-3 text-[#64666A] dark:text-[#868685] font-medium">
                         {item.unit || 'N/A'}
                       </td>
-                      <td className="p-3 text-[#697873] dark:text-[#8FA69F]">
+                      <td className="p-3 text-[#64666A] dark:text-[#868685]">
                         {item.referenceRange || 'N/A'}
                       </td>
                       <td className="p-3">
-                        <span className="inline-flex items-center space-x-1 bg-[#EEF4EF] dark:bg-[#193833] text-[#123F3A] dark:text-[#EEF4EF] font-semibold px-2 py-0.5 rounded-md text-[11px]">
-                          <FileText className="w-3 h-3 text-[#237C70]" />
+                        <span className="inline-flex items-center space-x-1 bg-[#E3FAF2] dark:bg-[#123F3A] text-[#006241] dark:text-[#9FE870] font-semibold px-2 py-0.5 rounded-md text-[11px]">
+                          <FileText className="w-3 h-3 text-[#006241]" />
                           <span>Page {item.sourcePageNumber || 1}</span>
                         </span>
                       </td>
@@ -909,13 +934,13 @@ export default function HealthMetricsPage() {
                         {item.sourceReportId ? (
                           <Link
                             href={`/dashboard/documents?id=${item.sourceReportId}`}
-                            className="inline-flex items-center space-x-1 text-[#237C70] font-bold hover:underline"
+                            className="inline-flex items-center space-x-1 text-[#006241] font-bold hover:underline"
                           >
                             <span>View Source</span>
                             <ExternalLink className="w-3 h-3" />
                           </Link>
                         ) : (
-                          <span className="text-[#697873] italic">Logged</span>
+                          <span className="text-[#64666A] italic">Logged</span>
                         )}
                       </td>
                     </tr>

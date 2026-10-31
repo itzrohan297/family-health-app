@@ -8,21 +8,21 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-[#237C70] text-white hover:bg-[#1f6f64] dark:bg-[#38A394] dark:text-[#0D1C1A]",
+          "border-transparent bg-[#006241] text-white hover:bg-[#004e34] dark:bg-[#38A394] dark:text-[#0D1C1A]",
         forest:
-          "border-transparent bg-[#123F3A] text-white hover:bg-[#0e322e] dark:bg-[#DDF2E8] dark:text-[#123F3A]",
+          "border-transparent bg-[#123F3A] text-white hover:bg-[#0e322e] dark:bg-[#E3FAF2] dark:text-[#123F3A]",
         secondary:
-          "border-transparent bg-[#EEF4EF] text-[#123F3A] dark:bg-[#193833] dark:text-[#DDF2E8]",
+          "border-transparent bg-[#EEF4EF] text-[#123F3A] dark:bg-[#193833] dark:text-[#E3FAF2]",
         mint:
-          "border-transparent bg-[#DDF2E8] text-[#123F3A] dark:bg-[#193833] dark:text-[#DDF2E8]",
+          "border-transparent bg-[#E3FAF2] text-[#123F3A] dark:bg-[#193833] dark:text-[#E3FAF2]",
         success:
-          "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300",
+          "border-emerald-200 bg-emerald-50 text-[#2EAD4B] dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300",
         warning:
-          "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300",
+          "border-[#B86700]/30 bg-[#FFF7D6] text-[#B86700] dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300",
         destructive:
-          "border-red-200 bg-red-50 text-red-800 dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300",
+          "border-[#DC2626]/30 bg-[#FEF2F2] text-[#DC2626] dark:border-red-800/40 dark:bg-red-950/40 dark:text-red-300",
         outline:
-          "border-[#E3EAE5] text-[#263633] dark:border-white/10 dark:text-[#EEF4EF]",
+          "border-[#E1DCD3] text-[#1D1D1F] dark:border-white/10 dark:text-[#EEF4EF]",
       },
       size: {
         sm: "px-2 py-0.2 text-[10px]",

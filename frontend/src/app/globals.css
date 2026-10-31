@@ -11,16 +11,39 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
 
-  /* Sanctuary Healthcare Theme Tokens */
+  /* Master Healthcare Design System Tokens (Part 2.1) */
   --color-forest: #123F3A;
-  --color-healthcare-primary: #237C70;
-  --color-mint: #DDF2E8;
-  --color-ivory: #FAF9F6;
+  --color-healthcare-green: #006241;
+  --color-healthcare-teal: #237C70;
+  --color-supporting-teal: #38A394;
+  --color-pale-mint: #E3FAF2;
+  --color-soft-sage: #EEF4EF;
+  --color-warm-ivory: #F7F1E8;
+  --color-warm-canvas: #F6F5F4;
+  --color-white-surface: #FFFFFF;
+  --color-light-neutral: #F7F7F7;
+  --color-main-ink: #1D1D1F;
+  --color-secondary-ink: #3D4045;
+  --color-muted-text: #64666A;
+  --color-faint-text: #868685;
+  --color-lime-highlight: #9FE870;
+  --color-info-blue: #4B99E6;
+  --color-action-blue: #0066CC;
+  --color-semantic-success: #2EAD4B;
+  --color-semantic-warning: #B86700;
+  --color-semantic-warning-bg: #FFF7D6;
+  --color-semantic-error: #DC2626;
+  --color-semantic-error-bg: #FEF2F2;
+  --color-critical-emergency: #B91C1C;
+
+  /* Backward Compatibility Aliases */
+  --color-mint: #E3FAF2;
+  --color-ivory: #F7F1E8;
   --color-sage: #EEF4EF;
-  --color-slate-text: #263633;
-  --color-secondary-text: #697873;
-  --color-soft-border: #E3EAE5;
-  --color-attention: #E8B45A;
+  --color-slate-text: #1D1D1F;
+  --color-secondary-text: #64666A;
+  --color-soft-border: #E1DCD3;
+  --color-attention: #B86700;
   --color-critical: #DC2626;
 
   --color-sidebar-ring: var(--sidebar-ring);
@@ -64,62 +87,62 @@
 :root {
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   /* Warm Ivory Background for reduced eye strain and hospital sanctuary feel */
-  --background: #FAF9F6;
-  --foreground: #263633;
+  --background: #F7F1E8;
+  --foreground: #1D1D1F;
   --card: #FFFFFF;
-  --card-foreground: #263633;
+  --card-foreground: #1D1D1F;
   --popover: #FFFFFF;
-  --popover-foreground: #263633;
-  --primary: #237C70;
+  --popover-foreground: #1D1D1F;
+  --primary: #006241;
   --primary-foreground: #FFFFFF;
   --secondary: #EEF4EF;
   --secondary-foreground: #123F3A;
   --muted: #EEF4EF;
-  --muted-foreground: #697873;
-  --accent: #DDF2E8;
+  --muted-foreground: #64666A;
+  --accent: #E3FAF2;
   --accent-foreground: #123F3A;
   --destructive: #DC2626;
-  --border: #E3EAE5;
-  --input: #E3EAE5;
-  --ring: #237C70;
-  --chart-1: #237C70;
+  --border: #E1DCD3;
+  --input: #E1DCD3;
+  --ring: #006241;
+  --chart-1: #006241;
   --chart-2: #123F3A;
-  --chart-3: #E8B45A;
-  --chart-4: #DDF2E8;
-  --chart-5: #697873;
+  --chart-3: #B86700;
+  --chart-4: #E3FAF2;
+  --chart-5: #64666A;
   --radius: 0.75rem;
-  --sidebar: #FAF9F6;
-  --sidebar-foreground: #263633;
-  --sidebar-primary: #237C70;
+  --sidebar: #F7F1E8;
+  --sidebar-foreground: #1D1D1F;
+  --sidebar-primary: #006241;
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #EEF4EF;
   --sidebar-accent-foreground: #123F3A;
-  --sidebar-border: #E3EAE5;
-  --sidebar-ring: #237C70;
+  --sidebar-border: #E1DCD3;
+  --sidebar-ring: #006241;
 }
 
 .dark {
-  --background: #0D1C1A;
+  --background: #122825;
   --foreground: #EEF4EF;
-  --card: #122825;
+  --card: #16332E;
   --card-foreground: #EEF4EF;
-  --popover: #122825;
+  --popover: #16332E;
   --popover-foreground: #EEF4EF;
   --primary: #38A394;
   --primary-foreground: #0D1C1A;
   --secondary: #193833;
-  --secondary-foreground: #DDF2E8;
+  --secondary-foreground: #E3FAF2;
   --muted: #193833;
   --muted-foreground: #8FA69F;
   --accent: #193833;
-  --accent-foreground: #DDF2E8;
+  --accent-foreground: #E3FAF2;
   --destructive: #EF4444;
-  --border: rgba(227, 234, 229, 0.12);
-  --input: rgba(227, 234, 229, 0.16);
+  --border: rgba(225, 220, 211, 0.14);
+  --input: rgba(225, 220, 211, 0.18);
   --ring: #38A394;
   --chart-1: #38A394;
-  --chart-2: #DDF2E8;
-  --chart-3: #E8B45A;
+  --chart-2: #E3FAF2;
+  --chart-3: #B86700;
   --chart-4: #237C70;
   --chart-5: #8FA69F;
   --sidebar: #122825;
@@ -127,8 +150,8 @@
   --sidebar-primary: #38A394;
   --sidebar-primary-foreground: #0D1C1A;
   --sidebar-accent: #193833;
-  --sidebar-accent-foreground: #DDF2E8;
-  --sidebar-border: rgba(227, 234, 229, 0.12);
+  --sidebar-accent-foreground: #E3FAF2;
+  --sidebar-border: rgba(225, 220, 211, 0.14);
   --sidebar-ring: #38A394;
 }
 
@@ -217,12 +240,12 @@
   box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5);
 }
 
-/* Starbucks & Wise Style Pill Active Press */
+/* Starbucks & Wise Style Pill Active Press with Apple Scale */
 .btn-press {
   transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .btn-press:active {
-  transform: scale(0.98);
+  transform: scale(0.95);
 }
 
 /* Accessible Healthcare Focus Ring */
@@ -230,7 +253,7 @@
   outline: none;
 }
 .focus-healthcare:focus-visible {
-  outline: 2px solid #237C70;
+  outline: 2px solid #006241;
   outline-offset: 2px;
 }
 

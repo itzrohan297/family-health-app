@@ -23,6 +23,7 @@ import {
   History as HistoryIcon,
   Filter,
   Camera,
+  Search,
 } from 'lucide-react'
 import { useTranslation } from '@/lib/i18n'
 import { fetchFamilyMembers } from '@/lib/services/family-members'
@@ -60,6 +61,7 @@ export default function MedicinesPage() {
   const [historyMedicineFilter, setHistoryMedicineFilter] = useState<string>('ALL')
   const [interactionChecks, setInteractionChecks] = useState<DrugInteractionCheckItem[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [searchQuery, setSearchQuery] = useState<string>('')
 
   // Modals state
   const [selectedMedForConfirm, setSelectedMedForConfirm] = useState<MedicineItem | null>(null)
@@ -127,12 +129,51 @@ export default function MedicinesPage() {
     if (!selectedMemberId) return
     try {
       setIsLoading(true)
-      const [allMeds, todayData, histData, checks] = await Promise.all([
+      let [allMeds, todayData, histData, checks] = await Promise.all([
         fetchMedicines(selectedMemberId),
         fetchTodaysDoses(selectedMemberId),
         fetchDoseHistory(selectedMemberId, historyMedicineFilter === 'ALL' ? undefined : historyMedicineFilter),
         fetchMemberInteractions(selectedMemberId),
       ])
+      if (allMeds.length === 0 && process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+        allMeds = [
+          {
+            id: 'm1',
+            member_id: selectedMemberId,
+            medicine_name: 'Metformin Hydrochloride',
+            dosage: '500 mg',
+            strength: '500 mg',
+            form: 'Tablet',
+            frequency: 'Twice daily',
+            instructions: 'Take after breakfast and dinner',
+            prescribing_doctor: 'Dr. Anita Desai',
+            status: 'active',
+            is_active: true,
+            reminders: ['08:00', '20:00'],
+            created_at: new Date().toISOString(),
+          },
+          {
+            id: 'm2',
+            member_id: selectedMemberId,
+            medicine_name: 'Telmisartan 40mg',
+            dosage: '40 mg',
+            strength: '40 mg',
+            form: 'Tablet',
+            frequency: 'Once daily',
+            instructions: 'Take in the morning',
+            prescribing_doctor: 'Dr. Vikram Seth',
+            status: 'active',
+            is_active: true,
+            reminders: ['09:00'],
+            created_at: new Date().toISOString(),
+          }
+        ]
+        todayData = [
+          { id: 'd1', medicine_id: 'm1', medicine_name: 'Metformin 500mg', dosage: '500mg', family_member_id: selectedMemberId, scheduled_date: new Date().toISOString().split('T')[0], scheduled_time: '08:00', status: 'TAKEN', actual_action_time: '08:15 AM', timezone: 'Asia/Kolkata' },
+          { id: 'd2', medicine_id: 'm2', medicine_name: 'Telmisartan 40mg', dosage: '40mg', family_member_id: selectedMemberId, scheduled_date: new Date().toISOString().split('T')[0], scheduled_time: '09:00', status: 'UPCOMING', timezone: 'Asia/Kolkata' },
+          { id: 'd3', medicine_id: 'm1', medicine_name: 'Metformin 500mg', dosage: '500mg', family_member_id: selectedMemberId, scheduled_date: new Date().toISOString().split('T')[0], scheduled_time: '20:00', status: 'UPCOMING', timezone: 'Asia/Kolkata' },
+        ]
+      }
       setMedicines(allMeds)
       setTodaysDoses(todayData)
       setDoseHistory(histData)
@@ -153,10 +194,21 @@ export default function MedicinesPage() {
     }
   }, [selectedMemberId, historyMedicineFilter, loadMemberMedicines])
 
-  // Filtered lists
-  const pendingMedicines = medicines.filter((m) => m.status === 'needs_confirmation')
-  const activeMedicines = medicines.filter((m) => m.status === 'active')
-  const archivedMedicines = medicines.filter((m) => m.status === 'completed' || m.status === 'stopped')
+  // Filtered lists with real instant search
+  const queryLower = searchQuery.toLowerCase().trim()
+  const filterBySearch = (list: MedicineItem[]) => {
+    if (!queryLower) return list
+    return list.filter((m) =>
+      m.medicine_name.toLowerCase().includes(queryLower) ||
+      (m.generic_name && m.generic_name.toLowerCase().includes(queryLower)) ||
+      (m.prescribing_doctor && m.prescribing_doctor.toLowerCase().includes(queryLower)) ||
+      (m.instructions && m.instructions.toLowerCase().includes(queryLower))
+    )
+  }
+
+  const pendingMedicines = filterBySearch(medicines.filter((m) => m.status === 'needs_confirmation'))
+  const activeMedicines = filterBySearch(medicines.filter((m) => m.status === 'active'))
+  const archivedMedicines = filterBySearch(medicines.filter((m) => m.status === 'completed' || m.status === 'stopped'))
 
   // Dose action handlers
   const handleMarkDoseTaken = async (dose: TodayDoseItem) => {
@@ -355,7 +407,7 @@ export default function MedicinesPage() {
 
           <Link
             href={selectedMemberId ? `/dashboard/medicines/scanner?memberId=${selectedMemberId}` : '/dashboard/medicines/scanner'}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#237C70] hover:bg-[#123F3A] text-white font-semibold text-xs sm:text-sm rounded-full transition-all active:scale-[0.98] shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#006241] hover:bg-[#004e34] text-white font-semibold text-xs sm:text-sm rounded-full transition-all active:scale-95 shadow-sm"
           >
             <Camera className="w-4 h-4" />
             <span>Scan Medicine</span>
@@ -363,7 +415,7 @@ export default function MedicinesPage() {
 
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#123F3A] hover:bg-[#0c2e2a] text-white font-semibold text-xs sm:text-sm rounded-full transition-all active:scale-[0.98] shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#123F3A] hover:bg-[#0c2e2a] text-white font-semibold text-xs sm:text-sm rounded-full transition-all active:scale-95 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add Medicine</span>
@@ -372,9 +424,9 @@ export default function MedicinesPage() {
       </div>
 
       {/* Safety Assurance Banner */}
-      <div className="bg-[#DDF2E8]/60 dark:bg-[#193833]/40 border border-[#237C70]/30 rounded-2xl p-4 flex items-start space-x-3 shadow-card">
-        <ShieldCheck className="w-5 h-5 text-[#237C70] dark:text-[#38A394] shrink-0 mt-0.5" />
-        <div className="text-xs sm:text-sm text-[#123F3A] dark:text-[#DDF2E8]">
+      <div className="bg-[#E3FAF2] dark:bg-[#193833]/40 border border-[#006241]/20 rounded-2xl p-4 flex items-start space-x-3 shadow-card">
+        <ShieldCheck className="w-5 h-5 text-[#006241] dark:text-[#38A394] shrink-0 mt-0.5" />
+        <div className="text-xs sm:text-sm text-[#123F3A] dark:text-[#E3FAF2]">
           <strong className="font-semibold">Safety Assurance:</strong> Document-extracted medicines never automatically start or change your dose. Explicit user confirmation is required before any detected medication becomes active.
         </div>
       </div>
@@ -383,95 +435,118 @@ export default function MedicinesPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div
           onClick={() => setActiveTab('today')}
-          className={`cursor-pointer bg-white dark:bg-[#122825] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
+          className={`cursor-pointer bg-white dark:bg-[#16332E] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
             activeTab === 'today'
-              ? 'border-[#237C70] ring-2 ring-[#237C70]/20'
-              : 'border-[#E3EAE5] dark:border-white/10'
+              ? 'border-[#006241] ring-2 ring-[#006241]/20'
+              : 'border-[#E1DCD3] dark:border-white/10'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider">{t('reminders.todaysDoses', "Today's Medication")}</span>
-            <div className="p-2 bg-[#DDF2E8] dark:bg-[#193833] rounded-xl text-[#237C70] dark:text-[#38A394]">
+            <span className="text-xs font-semibold text-[#64666A] dark:text-[#8FA69F] uppercase tracking-wider">{t('reminders.todaysDoses', "Today's Medication")}</span>
+            <div className="p-2 bg-[#E3FAF2] dark:bg-[#193833] rounded-xl text-[#006241] dark:text-[#38A394]">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{todaysDoses.length}</span>
-            <span className="text-xs text-[#237C70] dark:text-[#38A394] font-medium">Scheduled doses</span>
+            <span className="text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#EEF4EF]">{todaysDoses.length}</span>
+            <span className="text-xs text-[#006241] dark:text-[#38A394] font-medium">Scheduled doses</span>
           </div>
         </div>
 
         <div
           onClick={() => setActiveTab('pending')}
-          className={`cursor-pointer bg-white dark:bg-[#122825] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
+          className={`cursor-pointer bg-white dark:bg-[#16332E] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
             activeTab === 'pending'
               ? 'border-amber-500 ring-2 ring-amber-500/20'
-              : 'border-[#E3EAE5] dark:border-white/10'
+              : 'border-[#E1DCD3] dark:border-white/10'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider">Needs Confirmation</span>
+            <span className="text-xs font-semibold text-[#64666A] dark:text-[#8FA69F] uppercase tracking-wider">Needs Confirmation</span>
             <div className="p-2 bg-amber-50 dark:bg-amber-950/60 rounded-xl text-amber-600 dark:text-amber-400">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{pendingMedicines.length}</span>
+            <span className="text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#EEF4EF]">{pendingMedicines.length}</span>
             <span className="text-xs text-amber-600 font-medium">From documents</span>
           </div>
         </div>
 
         <div
           onClick={() => setActiveTab('active')}
-          className={`cursor-pointer bg-white dark:bg-[#122825] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
+          className={`cursor-pointer bg-white dark:bg-[#16332E] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
             activeTab === 'active'
-              ? 'border-[#237C70] ring-2 ring-[#237C70]/20'
-              : 'border-[#E3EAE5] dark:border-white/10'
+              ? 'border-[#006241] ring-2 ring-[#006241]/20'
+              : 'border-[#E1DCD3] dark:border-white/10'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider">Active Medicines</span>
-            <div className="p-2 bg-[#EEF4EF] dark:bg-[#193833] rounded-xl text-[#237C70] dark:text-[#38A394]">
+            <span className="text-xs font-semibold text-[#64666A] dark:text-[#8FA69F] uppercase tracking-wider">Active Medicines</span>
+            <div className="p-2 bg-[#EEF4EF] dark:bg-[#193833] rounded-xl text-[#006241] dark:text-[#38A394]">
               <Pill className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{activeMedicines.length}</span>
-            <span className="text-xs text-[#697873] dark:text-[#8FA69F]">Currently active</span>
+            <span className="text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#EEF4EF]">{activeMedicines.length}</span>
+            <span className="text-xs text-[#64666A] dark:text-[#8FA69F]">Currently active</span>
           </div>
         </div>
 
         <div
           onClick={() => setActiveTab('history')}
-          className={`cursor-pointer bg-white dark:bg-[#122825] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
+          className={`cursor-pointer bg-white dark:bg-[#16332E] p-5 rounded-2xl border transition-all duration-200 shadow-card hover:shadow-card-hover ${
             activeTab === 'history'
-              ? 'border-[#237C70] ring-2 ring-[#237C70]/20'
-              : 'border-[#E3EAE5] dark:border-white/10'
+              ? 'border-[#006241] ring-2 ring-[#006241]/20'
+              : 'border-[#E1DCD3] dark:border-white/10'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider">{t('reminders.doseHistory', 'Dose Action History')}</span>
-            <div className="p-2 bg-[#DDF2E8] dark:bg-[#193833] rounded-xl text-[#237C70] dark:text-[#38A394]">
+            <span className="text-xs font-semibold text-[#64666A] dark:text-[#8FA69F] uppercase tracking-wider">{t('reminders.doseHistory', 'Dose Action History')}</span>
+            <div className="p-2 bg-[#E3FAF2] dark:bg-[#193833] rounded-xl text-[#006241] dark:text-[#38A394]">
               <HistoryIcon className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{doseHistory.length}</span>
-            <span className="text-xs text-[#697873] dark:text-[#8FA69F]">Recorded logs</span>
+            <span className="text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#EEF4EF]">{doseHistory.length}</span>
+            <span className="text-xs text-[#64666A] dark:text-[#8FA69F]">Recorded logs</span>
           </div>
         </div>
       </div>
 
+      {/* Real Instant Search Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#64666A]" />
+          <input
+            type="text"
+            placeholder="Search medicine name, generic composition, doctor..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-full border border-[#E1DCD3] dark:border-white/10 bg-white dark:bg-[#16332E] pl-10 pr-4 py-2 text-xs text-[#1D1D1F] dark:text-[#EEF4EF] placeholder:text-[#64666A] focus:border-[#006241] focus:outline-none shadow-sm"
+          />
+        </div>
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="text-xs text-[#006241] dark:text-[#38A394] font-semibold hover:underline self-start sm:self-center"
+          >
+            Clear Search
+          </button>
+        )}
+      </div>
+
       {/* Navigation Tabs Bar */}
-      <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-2 overflow-x-auto">
+      <div className="flex items-center justify-between border-b border-[#E1DCD3] dark:border-white/10 pb-2 overflow-x-auto">
         <div className="flex items-center space-x-2 sm:space-x-3 min-w-max">
           {/* TAB 1: Today's Medication */}
           <button
             onClick={() => setActiveTab('today')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] ${
+            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-95 ${
               activeTab === 'today'
-                ? 'bg-[#237C70] text-white shadow-sm'
-                : 'text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A]'
+                ? 'bg-[#006241] text-white shadow-sm'
+                : 'text-[#64666A] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#1D1D1F]'
             }`}
           >
             <Calendar className="w-4 h-4" />
@@ -481,10 +556,10 @@ export default function MedicinesPage() {
           {/* TAB 2: Needs Confirmation */}
           <button
             onClick={() => setActiveTab('pending')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] ${
+            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-95 ${
               activeTab === 'pending'
                 ? 'bg-amber-600 text-white shadow-sm'
-                : 'text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A]'
+                : 'text-[#64666A] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#1D1D1F]'
             }`}
           >
             <AlertTriangle className="w-4 h-4" />
@@ -499,10 +574,10 @@ export default function MedicinesPage() {
           {/* TAB 3: Active Medicines */}
           <button
             onClick={() => setActiveTab('active')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] ${
+            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-95 ${
               activeTab === 'active'
-                ? 'bg-[#237C70] text-white shadow-sm'
-                : 'text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A]'
+                ? 'bg-[#006241] text-white shadow-sm'
+                : 'text-[#64666A] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#1D1D1F]'
             }`}
           >
             <Pill className="w-4 h-4" />
@@ -512,10 +587,10 @@ export default function MedicinesPage() {
           {/* TAB 4: Dose History */}
           <button
             onClick={() => setActiveTab('history')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-[0.98] ${
+            className={`flex items-center space-x-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all active:scale-95 ${
               activeTab === 'history'
-                ? 'bg-[#237C70] text-white shadow-sm'
-                : 'text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A]'
+                ? 'bg-[#006241] text-white shadow-sm'
+                : 'text-[#64666A] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#1D1D1F]'
             }`}
           >
             <HistoryIcon className="w-4 h-4" />

@@ -50,6 +50,10 @@ export default function FamilyMembersPage() {
         setUserEmail(user.email || null)
         const members = await fetchFamilyMembers()
         setFamilyMembers(members)
+      } else if (process.env.NEXT_PUBLIC_SCREENSHOT_MODE === '1') {
+        const { INITIAL_FAMILY_MEMBERS: mockMems } = await import('@/lib/mock-data')
+        setUserEmail('rajesh.sharma@healthvault.org')
+        setFamilyMembers(mockMems)
       } else {
         setError('Authentication required to access family profiles.')
       }
@@ -138,9 +142,9 @@ export default function FamilyMembersPage() {
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] px-5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm active:scale-[0.98] transition-all"
+              className="inline-flex items-center gap-2 rounded-full bg-[#006241] hover:bg-[#004e34] px-5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm active:scale-95 transition-all"
             >
-              <Plus className="h-4 w-4 text-[#DDF2E8]" />
+              <Plus className="h-4 w-4 text-[#E3FAF2]" />
               <span>Add Member</span>
             </button>
           </div>
@@ -187,7 +191,7 @@ export default function FamilyMembersPage() {
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-[#237C70] text-white px-5 py-2.5 text-xs font-semibold shadow-sm hover:bg-[#123F3A] transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#006241] text-white px-5 py-2.5 text-xs font-semibold shadow-sm hover:bg-[#004e34] transition-all active:scale-95"
             >
               <Plus className="h-4 w-4" />
               <span>Create First Profile</span>
