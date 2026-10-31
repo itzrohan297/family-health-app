@@ -172,7 +172,7 @@ export default function DocumentUploadPage() {
         </div>
 
         {/* Page Title Card */}
-        <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-sm space-y-2">
+        <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-card space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full bg-[#DDF2E8] dark:bg-[#193833] px-3 py-1 text-xs font-bold text-[#123F3A] dark:text-[#DDF2E8]">
             <Sparkles className="h-3.5 w-3.5 text-[#237C70]" />
             <span>AI Clinical Extraction Pipeline</span>
@@ -196,12 +196,12 @@ export default function DocumentUploadPage() {
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`rounded-3xl border-2 border-dashed p-8 text-center cursor-pointer transition-all ${
+            className={`rounded-2xl border-2 border-dashed p-8 text-center cursor-pointer transition-all ${
               isDragging
                 ? 'border-[#237C70] bg-[#DDF2E8]/40 dark:bg-[#193833]/40'
                 : selectedFile
-                ? 'border-[#237C70] bg-white dark:bg-[#122825]'
-                : 'border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] hover:border-[#237C70]/60 hover:bg-[#EEF4EF]/50'
+                ? 'border-[#237C70] bg-white dark:bg-[#122825] shadow-card'
+                : 'border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] hover:border-[#237C70]/60 hover:bg-[#EEF4EF]/50 shadow-card'
             }`}
           >
             <input
@@ -214,7 +214,7 @@ export default function DocumentUploadPage() {
 
             {selectedFile ? (
               <div className="space-y-3">
-                <div className="h-14 w-14 rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] flex items-center justify-center mx-auto">
+                <div className="h-14 w-14 rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] flex items-center justify-center mx-auto shadow-sm">
                   <FileText className="h-7 w-7" />
                 </div>
                 <div>
@@ -230,7 +230,7 @@ export default function DocumentUploadPage() {
                     setSelectedFile(null)
                     setReportTitle('')
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors active:scale-[0.98]"
                 >
                   <X className="h-3.5 w-3.5" />
                   <span>Choose a different file</span>
@@ -254,7 +254,7 @@ export default function DocumentUploadPage() {
           </div>
 
           {/* Metadata Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-card">
             {/* Family Member Selection */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF]">Family Member</label>
@@ -323,7 +323,7 @@ export default function DocumentUploadPage() {
           <div className="flex items-center justify-end gap-3 pt-2">
             <Link
               href="/dashboard/documents"
-              className="rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-4 py-2.5 text-xs font-semibold text-[#697873] hover:text-[#123F3A] transition-colors"
+              className="rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-5 py-2.5 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
             >
               Cancel
             </Link>
@@ -331,7 +331,7 @@ export default function DocumentUploadPage() {
             <button
               type="submit"
               disabled={isUploading || !selectedFile}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#123F3A] to-[#237C70] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#123F3A]/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full bg-[#123F3A] hover:bg-[#0c2e2a] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-card active:scale-[0.98] transition-all disabled:opacity-50"
             >
               {isUploading ? (
                 <>

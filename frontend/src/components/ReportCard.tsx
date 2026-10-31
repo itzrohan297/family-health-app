@@ -87,7 +87,7 @@ export function ReportCard({ report, onView, onDelete }: ReportCardProps) {
   }
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-sm card-hover-lift transition-all">
+    <div className="flex flex-col justify-between rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-card hover:shadow-card-hover transition-all duration-200">
       <div>
         {/* Top bar: Category + Status */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -152,7 +152,7 @@ export function ReportCard({ report, onView, onDelete }: ReportCardProps) {
         <button
           type="button"
           onClick={() => onView && onView(report)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] hover:bg-[#123F3A] text-white px-3.5 py-1.5 text-xs font-semibold shadow-sm transition-all"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white px-4 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-[0.98]"
         >
           <Eye className="h-3.5 w-3.5" />
           <span>View Report</span>

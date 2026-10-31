@@ -128,7 +128,7 @@ export default function FamilyMembersPage() {
               type="button"
               onClick={loadMembers}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-3.5 py-2 text-xs font-semibold text-[#697873] hover:text-[#123F3A] hover:bg-[#EEF4EF] transition-all shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-4 py-2 text-xs font-semibold text-[#697873] hover:text-[#123F3A] hover:bg-[#EEF4EF] transition-all shadow-sm active:scale-[0.98] disabled:opacity-50"
               title="Refresh profiles"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -138,7 +138,7 @@ export default function FamilyMembersPage() {
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#123F3A] to-[#237C70] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#123F3A]/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              className="inline-flex items-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] px-5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm active:scale-[0.98] transition-all"
             >
               <Plus className="h-4 w-4 text-[#DDF2E8]" />
               <span>Add Member</span>
@@ -168,13 +168,13 @@ export default function FamilyMembersPage() {
 
         {/* Member Cards Grid */}
         {isLoading ? (
-          <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-sm">
+          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-card">
             <Loader2 className="h-8 w-8 text-[#237C70] animate-spin mx-auto mb-3" />
             <p className="text-sm font-semibold text-[#123F3A] dark:text-[#EEF4EF]">Loading family members...</p>
             <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-1">Connecting to private healthcare database</p>
           </div>
         ) : familyMembers.length === 0 ? (
-          <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-sm space-y-4">
+          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-card space-y-4">
             <div className="h-14 w-14 rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] flex items-center justify-center mx-auto">
               <Users className="h-7 w-7" />
             </div>
@@ -187,7 +187,7 @@ export default function FamilyMembersPage() {
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#237C70] text-white px-4 py-2.5 text-xs font-bold shadow-md hover:bg-[#123F3A] transition-all"
+              className="inline-flex items-center gap-2 rounded-full bg-[#237C70] text-white px-5 py-2.5 text-xs font-semibold shadow-sm hover:bg-[#123F3A] transition-all active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" />
               <span>Create First Profile</span>

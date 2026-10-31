@@ -375,7 +375,7 @@ export function MedicineScanner({
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs shadow-md shadow-teal-600/20 transition-all"
+                className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-semibold text-xs shadow-card active:scale-[0.98] transition-all"
               >
                 <Camera className="h-4 w-4" />
                 <span>Take Photo (Rear Camera)</span>
@@ -384,9 +384,9 @@ export function MedicineScanner({
               <button
                 type="button"
                 onClick={() => galleryInputRef.current?.click()}
-                className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors"
+                className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] hover:bg-[#EEF4EF] text-[#123F3A] dark:text-[#EEF4EF] font-semibold text-xs transition-colors active:scale-[0.98]"
               >
-                <Upload className="h-4 w-4 text-teal-600" />
+                <Upload className="h-4 w-4 text-[#237C70]" />
                 <span>Choose from Gallery</span>
               </button>
             </div>
@@ -439,18 +439,18 @@ export function MedicineScanner({
                 <button
                   type="button"
                   onClick={() => setFlowState('cropping')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
                 >
-                  <Crop className="h-3.5 w-3.5 text-teal-600" />
+                  <Crop className="h-3.5 w-3.5 text-[#237C70]" />
                   <span>Adjust Crop</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleFullReset}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
                 >
-                  <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+                  <RefreshCw className="h-3.5 w-3.5 text-[#697873]" />
                   <span>Choose Another</span>
                 </button>
               </div>
@@ -461,9 +461,9 @@ export function MedicineScanner({
           <button
             type="button"
             onClick={handleRunScan}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-teal-600/25 transition-all flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-bold text-xs sm:text-sm shadow-card active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           >
-            <Sparkles className="h-4 w-4" />
+            <Sparkles className="h-4 w-4 text-[#DDF2E8]" />
             <span>Identify Medicine (Run Analysis)</span>
             <ArrowRight className="h-4 w-4" />
           </button>
@@ -546,14 +546,14 @@ export function MedicineScanner({
               <button
                 type="button"
                 onClick={() => setFlowState('cropping')}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors"
+                className="px-3.5 py-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
               >
                 Re-crop
               </button>
               <button
                 type="button"
                 onClick={handleFullReset}
-                className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors"
+                className="px-3.5 py-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
               >
                 New Photo
               </button>
@@ -862,7 +862,7 @@ export function MedicineScanner({
               type="button"
               onClick={handleSaveMedicine}
               disabled={isSaving || !confirmedName.trim()}
-              className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-teal-600/20 transition-all flex items-center justify-center gap-2 mt-2"
+              className="w-full py-3.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-card active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-2"
             >
               {isSaving ? (
                 <>

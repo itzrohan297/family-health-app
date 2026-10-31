@@ -613,18 +613,18 @@ function LoginFormContent() {
   }
 
   return (
-    <div className="w-full max-w-md space-y-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 sm:p-10 rounded-3xl shadow-xl">
+    <div className="w-full max-w-md space-y-6 bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-8 sm:p-10 rounded-2xl shadow-card-elevated">
       {/* Active Session State */}
       {sessionUser ? (
         <div className="space-y-6 text-center py-4">
-          <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+          <div className="h-16 w-16 rounded-full bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] flex items-center justify-center mx-auto border border-[#237C70]/20">
             <UserCheck className="h-8 w-8" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Welcome Back!</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <h2 className="text-xl font-bold text-[#123F3A] dark:text-[#EEF4EF]">Welcome Back!</h2>
+            <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-1">
               You are currently authenticated as{' '}
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="font-semibold text-[#237C70] dark:text-[#38A394]">
                 {sessionUser}
               </span>
               .
@@ -633,7 +633,7 @@ function LoginFormContent() {
           <button
             type="button"
             onClick={() => router.push(nextDestination())}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-semibold py-3.5 px-6 shadow-sm active:scale-[0.98] transition-all text-sm"
           >
             <span>Go to Health Dashboard</span>
             <ArrowRight className="h-4 w-4" />
@@ -643,13 +643,13 @@ function LoginFormContent() {
         <div className="space-y-6">
           {/* Header & Mode Switcher */}
           <div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            <h2 className="text-2xl font-bold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
               {mode === 'signin' && 'Sign in to your Vault'}
               {mode === 'signup' && 'Create your Health Account'}
               {mode === 'forgot' && 'Reset your Password'}
               {mode === 'magiclink' && 'Sign in with Magic Link'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+            <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-1 leading-relaxed">
               {mode === 'signin' && 'Enter your email and password to access your family records.'}
               {mode === 'signup' && 'Register a new account with email and password to get started.'}
               {mode === 'forgot' &&
@@ -661,7 +661,7 @@ function LoginFormContent() {
 
           {/* Primary Mode Tabs (Sign In / Register) */}
           {mode !== 'forgot' && (
-            <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
+            <div className="grid grid-cols-2 p-1 bg-[#EEF4EF] dark:bg-[#193833] rounded-full text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => {
@@ -669,10 +669,10 @@ function LoginFormContent() {
                   setError('')
                   setMessage('')
                 }}
-                className={`py-2 rounded-lg transition-all ${
+                className={`py-2 rounded-full transition-all active:scale-[0.98] ${
                   mode === 'signin'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-[#122825] text-[#237C70] dark:text-[#38A394] shadow-sm font-bold'
+                    : 'text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF]'
                 }`}
               >
                 Sign In
@@ -684,10 +684,10 @@ function LoginFormContent() {
                   setError('')
                   setMessage('')
                 }}
-                className={`py-2 rounded-lg transition-all ${
+                className={`py-2 rounded-full transition-all active:scale-[0.98] ${
                   mode === 'signup'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-[#122825] text-[#237C70] dark:text-[#38A394] shadow-sm font-bold'
+                    : 'text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF]'
                 }`}
               >
                 Create Account
@@ -702,10 +702,10 @@ function LoginFormContent() {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={loading || googleLoading}
-                className="w-full inline-flex items-center justify-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold py-3 px-4 shadow-sm hover:shadow transition-all text-sm disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] hover:bg-[#FAF9F6] text-[#263633] dark:text-[#EEF4EF] font-semibold py-3 px-5 shadow-sm active:scale-[0.98] transition-all text-sm disabled:opacity-50 cursor-pointer"
               >
                 {googleLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#237C70]" />
                 ) : (
                   <GoogleIcon className="h-4 w-4 shrink-0" />
                 )}
@@ -719,8 +719,8 @@ function LoginFormContent() {
               </button>
 
               <div className="relative flex items-center justify-center">
-                <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
-                <span className="bg-white dark:bg-slate-900 px-3 text-[11px] uppercase tracking-wider text-slate-400 font-medium absolute">
+                <div className="border-t border-[#E3EAE5] dark:border-white/10 w-full" />
+                <span className="bg-white dark:bg-[#122825] px-3 text-[11px] uppercase tracking-wider text-[#697873] font-medium absolute">
                   or continue with email
                 </span>
               </div>
@@ -733,12 +733,12 @@ function LoginFormContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="signin-email"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  className="block text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF]"
                 >
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-[#697873]" />
                   <input
                     id="signin-email"
                     type="email"
@@ -746,7 +746,7 @@ function LoginFormContent() {
                     placeholder="pandeyrohan130@gmail.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                 </div>
               </div>
@@ -755,7 +755,7 @@ function LoginFormContent() {
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="signin-password"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    className="block text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF]"
                   >
                     Password
                   </label>
@@ -766,13 +766,13 @@ function LoginFormContent() {
                       setError('')
                       setMessage('')
                     }}
-                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                    className="text-xs text-[#237C70] dark:text-[#38A394] hover:underline font-medium"
                   >
                     Forgot password?
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-[#697873]" />
                   <input
                     id="signin-password"
                     type={showPassword ? 'text' : 'password'}
@@ -780,12 +780,12 @@ function LoginFormContent() {
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-10 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    className="absolute right-3.5 top-3.5 text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF]"
                     title={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -796,11 +796,11 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading || !email || !password}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-sm active:scale-[0.98] transition-all text-sm mt-2 cursor-pointer"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Signing In...
+                    <Loader2 className="h-4 w-4 animate-spin text-[#DDF2E8]" /> Signing In...
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
@@ -817,19 +817,19 @@ function LoginFormContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="signup-name"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  className="block text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF]"
                 >
                   Full Name (Optional)
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <User className="absolute left-3.5 top-3.5 h-4 w-4 text-[#697873]" />
                   <input
                     id="signup-name"
                     type="text"
                     placeholder="Your Name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                 </div>
               </div>
@@ -837,12 +837,12 @@ function LoginFormContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="signup-email"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  className="block text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF]"
                 >
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-[#697873]" />
                   <input
                     id="signup-email"
                     type="email"
@@ -850,7 +850,7 @@ function LoginFormContent() {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                 </div>
               </div>
@@ -858,7 +858,7 @@ function LoginFormContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="signup-password"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  className="block text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF]"
                 >
                   Password (Min. 6 characters)
                 </label>
@@ -871,7 +871,7 @@ function LoginFormContent() {
                     placeholder="Create secure password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-10 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-10 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                   <button
                     type="button"
@@ -886,7 +886,7 @@ function LoginFormContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="signup-confirm-password"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  className="block text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF]"
                 >
                   Confirm Password
                 </label>
@@ -899,7 +899,7 @@ function LoginFormContent() {
                     placeholder="Re-enter password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                 </div>
               </div>
@@ -907,7 +907,7 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading || !email || !password || !confirmPassword || cooldownSeconds > 0}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-sm active:scale-[0.98] transition-all text-sm mt-2 cursor-pointer"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -945,7 +945,7 @@ function LoginFormContent() {
                     placeholder="Enter your registered email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                 </div>
               </div>
@@ -953,7 +953,7 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading || !email || cooldownSeconds > 0}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-sm active:scale-[0.98] transition-all text-sm cursor-pointer"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -978,7 +978,7 @@ function LoginFormContent() {
                     setError('')
                     setMessage('')
                   }}
-                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                  className="text-xs text-[#237C70] dark:text-[#38A394] hover:underline font-medium"
                 >
                   Back to Sign In
                 </button>
@@ -1005,7 +1005,7 @@ function LoginFormContent() {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-3 text-sm text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873]/60 focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
                   />
                 </div>
               </div>
@@ -1013,7 +1013,7 @@ function LoginFormContent() {
               <button
                 type="submit"
                 disabled={loading || !email || cooldownSeconds > 0}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-sm active:scale-[0.98] transition-all text-sm cursor-pointer"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -1038,7 +1038,7 @@ function LoginFormContent() {
                     setError('')
                     setMessage('')
                   }}
-                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                  className="text-xs text-[#237C70] dark:text-[#38A394] hover:underline font-medium"
                 >
                   Sign in with Password instead
                 </button>
@@ -1048,8 +1048,8 @@ function LoginFormContent() {
 
           {/* Notifications & Feedback */}
           {message && (
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-start gap-3 text-xs text-emerald-800 dark:text-emerald-300">
-              <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+            <div className="p-4 rounded-2xl bg-[#DDF2E8] dark:bg-[#193833]/60 border border-[#237C70]/30 flex items-start gap-3 text-xs text-[#123F3A] dark:text-[#DDF2E8]">
+              <CheckCircle2 className="h-5 w-5 text-[#237C70] dark:text-[#38A394] shrink-0 mt-0.5" />
               <p className="leading-relaxed">{message}</p>
             </div>
           )}
@@ -1070,7 +1070,7 @@ function LoginFormContent() {
                       setError('')
                       setMessage('')
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#237C70] dark:text-[#38A394] hover:underline"
                   >
                     <span>Click here to Sign In with your password &rarr;</span>
                   </button>
@@ -1086,7 +1086,7 @@ function LoginFormContent() {
                       setError('')
                       setMessage('')
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#237C70] dark:text-[#38A394] hover:underline"
                   >
                     <span>Reset your password now &rarr;</span>
                   </button>
@@ -1207,7 +1207,7 @@ export default function LoginPage() {
         {/* Right Side: Authentication Card */}
         <div className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-6 sm:p-10 lg:p-12">
           <Suspense fallback={
-            <div className="w-full max-w-md p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center">
+            <div className="w-full max-w-md p-8 bg-white dark:bg-[#122825] rounded-2xl border border-[#E3EAE5] dark:border-white/10 text-center shadow-card">
               <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mx-auto" />
             </div>
           }>

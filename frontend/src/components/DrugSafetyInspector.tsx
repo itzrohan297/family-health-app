@@ -52,19 +52,19 @@ export const DrugSafetyInspector: React.FC<DrugSafetyInspectorProps> = ({
   const noInteractionFound = checks.filter((c) => c.status === 'no_documented_interaction_found')
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6 shadow-sm">
+    <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-card font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E3EAE5] dark:border-white/10 pb-4">
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
             <div className="p-2 bg-amber-50 dark:bg-amber-950/60 rounded-xl text-amber-600 dark:text-amber-400">
               <ShieldAlert className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Medication Safety & Interaction Inspector
+            <h3 className="text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
+              Medication Safety &amp; Interaction Inspector
             </h3>
           </div>
-          <p className="text-xs text-slate-500 max-w-xl">
+          <p className="text-xs text-[#697873] dark:text-[#8FA69F] max-w-xl">
             Checks documented interaction evidence between active medicines using FDA Drug Label sources. Always consult your doctor or pharmacist.
           </p>
         </div>
@@ -72,10 +72,10 @@ export const DrugSafetyInspector: React.FC<DrugSafetyInspectorProps> = ({
         <button
           onClick={handleRunCheck}
           disabled={isChecking || activeMedicinesCount < 2}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl font-semibold text-xs transition shadow-sm ${
+          className={`flex items-center space-x-2 px-5 py-2.5 rounded-full font-semibold text-xs transition shadow-card active:scale-[0.98] ${
             activeMedicinesCount >= 2
               ? 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
-              : 'bg-slate-100 text-slate-400 cursor-not-allowed dark:bg-slate-800'
+              : 'bg-[#FAF9F6] text-[#697873] cursor-not-allowed dark:bg-[#0D1C1A]'
           }`}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />

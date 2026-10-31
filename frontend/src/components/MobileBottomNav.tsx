@@ -61,17 +61,17 @@ export function MobileBottomNav() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="relative -top-3 flex flex-col items-center group touch-manipulation focus:outline-none"
+                  className="relative -top-3.5 flex flex-col items-center group touch-manipulation focus:outline-none"
                   aria-label="Scan Medicine or Document"
                 >
                   <div
-                    className={`h-12 w-12 rounded-full flex items-center justify-center text-white shadow-md transition-transform active:scale-95 border-2 border-white dark:border-[#0D1C1A] ${
+                    className={`h-12 w-12 rounded-full flex items-center justify-center text-white shadow-card-elevated transition-transform active:scale-95 border-2 border-white dark:border-[#0D1C1A] ${
                       isActive
-                        ? 'bg-gradient-to-tr from-[#123F3A] to-[#237C70] ring-2 ring-[#237C70]/50 shadow-[#237C70]/30'
-                        : 'bg-gradient-to-tr from-[#237C70] to-[#38A394] shadow-[#237C70]/20 group-hover:scale-105'
+                        ? 'bg-[#123F3A] ring-2 ring-[#237C70]/50'
+                        : 'bg-[#237C70] hover:bg-[#123F3A] group-hover:scale-105'
                     }`}
                   >
-                    <Icon className="h-5 w-5 animate-pulse" />
+                    <Icon className="h-5 w-5 text-[#DDF2E8]" />
                   </div>
                   <span className="text-[10px] font-bold text-[#123F3A] dark:text-[#EEF4EF] mt-0.5">
                     {item.label}
@@ -84,14 +84,14 @@ export function MobileBottomNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center min-h-[44px] min-w-[56px] py-1 px-2 rounded-xl text-center touch-manipulation transition-colors ${
+                className={`flex flex-col items-center justify-center min-h-[44px] min-w-[56px] py-1 px-2.5 rounded-full text-center touch-manipulation transition-all active:scale-95 ${
                   isActive
-                    ? 'text-[#237C70] dark:text-[#38A394] font-bold'
+                    ? 'text-[#237C70] dark:text-[#38A394] font-bold bg-[#DDF2E8]/60 dark:bg-[#193833]/60'
                     : 'text-[#697873] dark:text-[#8FA69F] hover:text-[#123F3A] dark:hover:text-[#EEF4EF]'
                 }`}
               >
                 <div className="relative">
-                  <Icon className={`h-5 w-5 ${isActive ? 'stroke-[2.5px]' : 'stroke-[1.75px]'}`} />
+                  <Icon className={`h-4.5 w-4.5 ${isActive ? 'stroke-[2.5px]' : 'stroke-[1.75px]'}`} />
                   {item.href === '/dashboard/notifications' && (
                     <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#237C70] ring-2 ring-white dark:ring-[#0D1C1A]" />
                   )}

@@ -345,7 +345,7 @@ export function ImageCropModal({
       {/* Bottom Controls Bar */}
       <div className="max-w-3xl mx-auto w-full space-y-3 pt-2 pb-1">
         {/* Preset & Adjustment Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white/10 dark:bg-white/5 backdrop-blur-md rounded-xl border border-white/10 text-white text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white/10 dark:bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 text-white text-xs">
           {/* Preset Buttons */}
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] text-white/60 uppercase tracking-wider font-semibold mr-1">
@@ -354,9 +354,9 @@ export function ImageCropModal({
             <button
               type="button"
               onClick={() => applyPreset('strip')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all active:scale-[0.98] ${
                 preset === 'strip'
-                  ? 'bg-teal-500 text-white shadow-sm'
+                  ? 'bg-[#237C70] text-white shadow-sm'
                   : 'bg-white/10 text-white/80 hover:bg-white/20'
               }`}
             >
@@ -365,9 +365,9 @@ export function ImageCropModal({
             <button
               type="button"
               onClick={() => applyPreset('box')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all active:scale-[0.98] ${
                 preset === 'box'
-                  ? 'bg-teal-500 text-white shadow-sm'
+                  ? 'bg-[#237C70] text-white shadow-sm'
                   : 'bg-white/10 text-white/80 hover:bg-white/20'
               }`}
             >
@@ -376,9 +376,9 @@ export function ImageCropModal({
             <button
               type="button"
               onClick={() => applyPreset('free')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all active:scale-[0.98] ${
                 preset === 'free'
-                  ? 'bg-teal-500 text-white shadow-sm'
+                  ? 'bg-[#237C70] text-white shadow-sm'
                   : 'bg-white/10 text-white/80 hover:bg-white/20'
               }`}
             >
@@ -391,7 +391,7 @@ export function ImageCropModal({
             <button
               type="button"
               onClick={handleRotate}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors active:scale-[0.98]"
               title="Rotate 90 degrees clockwise"
             >
               <RotateCw className="h-3.5 w-3.5 text-teal-300" />
@@ -401,14 +401,14 @@ export function ImageCropModal({
             <button
               type="button"
               onClick={() => setEnhanceContrast((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors active:scale-[0.98] ${
                 enhanceContrast
-                  ? 'bg-emerald-500/30 text-emerald-300 border border-emerald-500/40'
+                  ? 'bg-[#237C70]/40 text-[#DDF2E8] border border-[#237C70]/60'
                   : 'bg-white/10 text-white/60'
               }`}
               title="Enhance contrast for shiny foil medicine strips"
             >
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+              <Sparkles className="h-3.5 w-3.5 text-[#DDF2E8]" />
               <span>Contrast Boost</span>
             </button>
           </div>
@@ -419,7 +419,7 @@ export function ImageCropModal({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs transition-colors"
+            className="flex-1 sm:flex-none px-5 py-2.5 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs transition-colors active:scale-[0.98]"
           >
             Retake / Change Photo
           </button>
@@ -427,7 +427,7 @@ export function ImageCropModal({
           <button
             type="button"
             onClick={handleConfirmCrop}
-            className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-white font-bold text-xs shadow-lg shadow-teal-500/25 transition-all flex items-center justify-center gap-2"
+            className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-bold text-xs shadow-card active:scale-[0.98] transition-all flex items-center justify-center gap-2"
           >
             <Check className="h-4 w-4" />
             <span>Confirm Crop &amp; Identify Medicine</span>

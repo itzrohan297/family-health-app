@@ -62,6 +62,7 @@
 }
 
 :root {
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   /* Warm Ivory Background for reduced eye strain and hospital sanctuary feel */
   --background: #FAF9F6;
   --foreground: #263633;
@@ -189,6 +190,48 @@
 /* Subtle glowing accents */
 .glow-teal-sm {
   box-shadow: 0 0 20px -4px rgba(35, 124, 112, 0.25);
+}
+
+/* Soft Healthcare Elevation and Card Surfaces */
+.shadow-card {
+  box-shadow: 0 1px 3px 0 rgba(18, 63, 58, 0.04), 0 1px 2px -1px rgba(18, 63, 58, 0.03);
+}
+
+.shadow-card-hover {
+  box-shadow: 0 6px 18px -3px rgba(18, 63, 58, 0.07), 0 2px 6px -2px rgba(18, 63, 58, 0.03);
+}
+
+.shadow-card-elevated {
+  box-shadow: 0 12px 28px -4px rgba(18, 63, 58, 0.08), 0 4px 10px -2px rgba(18, 63, 58, 0.04);
+}
+
+.dark .shadow-card {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+}
+
+.dark .shadow-card-hover {
+  box-shadow: 0 6px 18px -3px rgba(0, 0, 0, 0.4);
+}
+
+.dark .shadow-card-elevated {
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5);
+}
+
+/* Starbucks & Wise Style Pill Active Press */
+.btn-press {
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Accessible Healthcare Focus Ring */
+.focus-healthcare {
+  outline: none;
+}
+.focus-healthcare:focus-visible {
+  outline: 2px solid #237C70;
+  outline-offset: 2px;
 }
 
 /* Custom scrollbar for clean horizontal tab lists */

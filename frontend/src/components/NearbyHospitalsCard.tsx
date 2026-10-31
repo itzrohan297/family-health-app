@@ -144,12 +144,12 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
 
   return (
     <div
-      className={`rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm space-y-6 ${className}`}
+      className={`rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-card space-y-6 ${className}`}
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] shadow-sm">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] shadow-card">
             <Compass className="h-6 w-6" />
           </div>
           <div>
@@ -157,7 +157,7 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
               <h3 className="text-base sm:text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
                 Nearby Hospitals &amp; Emergency Centers
               </h3>
-              <span className="text-[10px] font-bold text-[#237C70] bg-[#DDF2E8] dark:bg-[#193833] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#237C70] bg-[#DDF2E8] dark:bg-[#193833] px-2.5 py-0.5 rounded-full">
                 Zero-Key Official Maps
               </span>
             </div>
@@ -172,7 +172,7 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
           type="button"
           onClick={handleGetLocation}
           disabled={isLocating}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#123F3A] to-[#237C70] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#123F3A]/15 hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-50 shrink-0"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#123F3A] hover:bg-[#0c2e2a] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-card active:scale-[0.98] transition-all disabled:opacity-50 shrink-0"
         >
           {isLocating ? (
             <>
@@ -215,9 +215,9 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border ${
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border active:scale-[0.98] ${
                   isSelected
-                    ? 'bg-[#123F3A] text-white dark:bg-[#237C70] border-transparent shadow-sm'
+                    ? 'bg-[#123F3A] text-white dark:bg-[#237C70] border-transparent shadow-card'
                     : 'bg-[#FAF9F6] dark:bg-[#0D1C1A] text-[#263633] dark:text-[#EEF4EF] border-[#E3EAE5] dark:border-white/10 hover:bg-[#EEF4EF]'
                 }`}
               >
@@ -238,7 +238,7 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
             placeholder="Search by area, landmark or pincode (e.g. Connaught Place, Mumbai 400050)"
             value={customLocality}
             onChange={(e) => setCustomLocality(e.target.value)}
-            className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-2.5 text-xs text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873] focus:border-[#237C70] focus:outline-none"
+            className="w-full rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-4 py-2.5 text-xs text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873] focus:border-[#237C70] focus:outline-none"
           />
         </div>
 
@@ -248,7 +248,7 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
             <button
               type="button"
               onClick={() => setCustomLocality('')}
-              className="text-xs font-semibold text-[#697873] hover:text-[#123F3A] underline"
+              className="text-xs font-semibold text-[#697873] hover:text-[#123F3A] underline active:scale-[0.98]"
             >
               Use GPS Only
             </button>
@@ -271,7 +271,7 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
           />
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-gradient-to-tr from-[#FAF9F6] to-[#EEF4EF] dark:from-[#0D1C1A] dark:to-[#16332E] p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-5">
+        <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-5 shadow-card">
           <div className="space-y-1 text-center md:text-left">
             <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#237C70] dark:text-[#38A394]">
               <Sparkles className="h-3.5 w-3.5" />
@@ -291,7 +291,7 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
               href={getGoogleMapsSearchUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-4 py-2.5 text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] hover:text-[#237C70] transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-5 py-2.5 text-xs font-bold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-colors shadow-card active:scale-[0.98]"
             >
               <ExternalLink className="h-3.5 w-3.5 text-[#237C70]" />
               <span>View On Maps</span>
@@ -302,7 +302,7 @@ export function NearbyHospitalsCard({ className = '' }: NearbyHospitalsCardProps
               href={getGoogleMapsDirectionsUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#237C70] hover:bg-[#123F3A] text-white px-4 py-2.5 text-xs font-bold shadow-md shadow-[#237C70]/20 transition-all hover:scale-105"
+              className="inline-flex items-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white px-5 py-2.5 text-xs font-bold shadow-card transition-all active:scale-[0.98]"
             >
               <Navigation className="h-4 w-4" />
               <span>Start Navigation</span>

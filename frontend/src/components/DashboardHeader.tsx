@@ -121,11 +121,13 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
   const hasCustomAvatar = Boolean(profile?.avatarUrl) && !avatarError
   const initial = hasDisplayName ? displayName.charAt(0).toUpperCase() : 'U'
 
-  // Streamlined desktop navigation - compact 3 core items on >= 2xl
+  // Streamlined desktop navigation - 5 core items on lg+
   const primaryNavItems = [
     { href: '/dashboard', label: t('nav.dashboard', 'Dashboard'), icon: LayoutDashboard },
-    { href: '/dashboard/members', label: t('nav.members', 'Family Members'), icon: Users },
-    { href: '/dashboard/documents', label: t('nav.documents', 'Medical Records'), icon: FolderOpen },
+    { href: '/dashboard/members', label: t('nav.members', 'Members'), icon: Users },
+    { href: '/dashboard/medicines', label: t('nav.medicines', 'Medicines'), icon: Pill },
+    { href: '/dashboard/documents', label: t('nav.documents', 'Records'), icon: FolderOpen },
+    { href: '/dashboard/metrics', label: t('nav.metrics', 'Vitals'), icon: HeartPulse },
   ]
 
   // Complete organized sections for the Universal Navigation Drawer
@@ -187,7 +189,7 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
             </Link>
 
             {/* Desktop Streamlined Navigation */}
-            <nav className="hidden 2xl:flex items-center gap-1 pl-3 border-l border-[#E3EAE5] dark:border-white/10">
+            <nav className="hidden lg:flex items-center gap-1 pl-3 border-l border-[#E3EAE5] dark:border-white/10">
               {primaryNavItems.map((item) => {
                 const Icon = item.icon
                 const isActive = pathname === item.href
@@ -195,9 +197,9 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all shrink-0 ${
+                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all shrink-0 active:scale-[0.98] ${
                       isActive
-                        ? 'bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold shadow-sm border border-[#237C70]/30'
+                        ? 'bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] shadow-sm border border-[#237C70]/30'
                         : 'text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] dark:hover:text-[#EEF4EF]'
                     }`}
                   >
@@ -211,11 +213,11 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
 
           {/* Right Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Mobile Emergency SOS 108 Header Pill */}
+            {/* Emergency SOS 108 Header Pill */}
             <a
               href="tel:108"
               aria-label="Emergency SOS: Call 108"
-              className="flex sm:hidden items-center gap-1 px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black shadow-sm active:scale-95 transition-transform shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DC2626] hover:bg-[#b91c1c] text-white text-xs font-bold shadow-sm active:scale-95 transition-all shrink-0"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
               <span>SOS 108</span>

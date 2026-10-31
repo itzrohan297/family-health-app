@@ -94,7 +94,7 @@ export function UploadButton({
             setErrorMsg(null)
             setIsOpen(true)
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#123F3A] to-[#237C70] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#123F3A]/20 hover:from-[#123F3A] hover:to-[#1f6d63] transition-all active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#123F3A] hover:bg-[#0c2e2a] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:shadow transition-all active:scale-[0.98]"
         >
           <Upload className="h-4 w-4 text-[#DDF2E8]" />
           <span>{t('banner.uploadReport', 'Upload Medical Report')}</span>
@@ -122,7 +122,7 @@ export function UploadButton({
       {/* Upload Modal Dialog */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-card-elevated">
             <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394]">

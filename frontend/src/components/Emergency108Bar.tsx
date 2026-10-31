@@ -19,7 +19,7 @@ export function Emergency108Bar() {
   return (
     <section
       aria-label="Emergency Medical Response"
-      className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-rose-700 via-rose-600 to-red-600 text-white p-4 sm:p-5 shadow-lg shadow-rose-900/20 border border-rose-500/40"
+      className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-700 via-rose-600 to-red-600 text-white p-4 sm:p-5 shadow-lg shadow-rose-900/20 border border-rose-500/40"
     >
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         {/* Left info column */}
@@ -53,7 +53,7 @@ export function Emergency108Bar() {
           {/* Primary 108 Call Button */}
           <a
             href="tel:108"
-            className="inline-flex items-center gap-2 rounded-xl bg-white text-rose-700 hover:bg-rose-50 active:scale-95 px-4 py-2.5 text-sm font-extrabold shadow-md transition-all touch-manipulation focus:outline-none focus:ring-2 focus:ring-white"
+            className="inline-flex items-center gap-2 rounded-full bg-white text-rose-700 hover:bg-rose-50 active:scale-[0.98] px-5 py-2.5 text-sm font-extrabold shadow-md transition-all touch-manipulation focus:outline-none focus:ring-2 focus:ring-white"
             title="Dial 108 for Emergency Ambulance"
           >
             <PhoneCall className="h-4 w-4 animate-bounce text-rose-600" />
@@ -63,7 +63,7 @@ export function Emergency108Bar() {
           {/* Secondary 112 Call Button */}
           <a
             href="tel:112"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-900/40 hover:bg-rose-900/60 active:scale-95 border border-white/30 text-white px-3.5 py-2.5 text-xs font-bold backdrop-blur-sm transition-all touch-manipulation"
+            className="inline-flex items-center gap-1.5 rounded-full bg-rose-900/40 hover:bg-rose-900/60 active:scale-[0.98] border border-white/30 text-white px-4 py-2.5 text-xs font-bold backdrop-blur-sm transition-all touch-manipulation"
             title="Dial 112 for All-in-One National Emergency"
           >
             <PhoneCall className="h-3.5 w-3.5" />

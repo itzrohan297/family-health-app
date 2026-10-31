@@ -240,8 +240,8 @@ export function LogVitalModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="w-full max-w-xl rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto font-sans">
+      <div className="w-full max-w-xl rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] shadow-card-elevated overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-6">
         {/* Header */}
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A]">
           <div className="flex items-center gap-3">
@@ -260,7 +260,7 @@ export function LogVitalModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-full text-[#697873] hover:text-[#123F3A] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] transition-colors active:scale-[0.98]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -628,18 +628,18 @@ export function LogVitalModal({
               </div>
 
               {/* Submit Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E3EAE5] dark:border-white/10">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                  className="px-5 py-2.5 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] rounded-full transition-colors active:scale-[0.98]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 text-xs font-bold text-white bg-teal-600 hover:bg-teal-500 disabled:opacity-50 rounded-xl shadow-md shadow-teal-600/20 flex items-center gap-2 transition-all"
+                  className="px-6 py-2.5 text-xs font-bold text-white bg-[#237C70] hover:bg-[#123F3A] disabled:opacity-50 rounded-full shadow-card active:scale-[0.98] flex items-center gap-2 transition-all"
                 >
                   {isSubmitting ? (
                     <>

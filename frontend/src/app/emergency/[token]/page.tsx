@@ -43,12 +43,12 @@ export default function PublicEmergencyCardPage({ params }: PageProps) {
   }, [token])
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6">
-      <div className="max-w-xl w-full bg-slate-950 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-auto">
+    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
+      <div className="max-w-xl w-full bg-slate-950 border border-slate-800 rounded-2xl shadow-card-elevated overflow-hidden my-auto">
         {/* Top Emergency Red Header */}
-        <div className="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 p-5 text-white flex items-center justify-between">
+        <div className="bg-[#DC2626] p-5 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
+            <div className="h-10 w-10 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
               <ShieldAlert className="h-6 w-6 text-white animate-pulse" />
             </div>
             <div>
@@ -124,7 +124,7 @@ export default function PublicEmergencyCardPage({ params }: PageProps) {
                     {card.emergency_contact_phone && card.emergency_contact_phone !== 'Not provided' && (
                       <a
                         href={`tel:${card.emergency_contact_phone}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors self-start sm:self-auto"
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#DC2626] hover:bg-red-700 text-white font-bold text-xs transition-colors self-start sm:self-auto active:scale-[0.98] shadow-card"
                       >
                         <Phone className="h-3.5 w-3.5" /> Call {card.emergency_contact_phone}
                       </a>
@@ -141,7 +141,7 @@ export default function PublicEmergencyCardPage({ params }: PageProps) {
                     <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                       Blood Group
                     </span>
-                    <span className="inline-block text-lg font-extrabold px-3 py-1 rounded-xl bg-rose-950 text-rose-400 border border-rose-800">
+                    <span className="inline-block text-lg font-extrabold px-4 py-1 rounded-full bg-rose-950 text-rose-400 border border-rose-800">
                       {card.blood_group}
                     </span>
                   </div>

@@ -279,7 +279,7 @@ export default function DashboardPage() {
         {/* OVERVIEW CARDS: 4 COMPACT, BALANCED METRIC CARDS */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Family Members */}
-          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-sm card-hover-lift">
+          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-card hover:shadow-card-hover transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F]">
                 {t('banner.familyMembers', 'Family Members')}
@@ -288,12 +288,12 @@ export default function DashboardPage() {
                 <Users className="h-4 w-4" />
               </div>
             </div>
-            <p className="text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">{familyMembers.length}</p>
+            <p className="text-3xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{familyMembers.length}</p>
             <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] mt-1">Active Profiles Managed</p>
           </div>
 
           {/* Card 2: Medical Reports */}
-          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-sm card-hover-lift">
+          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-card hover:shadow-card-hover transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F]">
                 {t('banner.medicalReports', 'Medical Reports')}
@@ -302,12 +302,12 @@ export default function DashboardPage() {
                 <FileText className="h-4 w-4" />
               </div>
             </div>
-            <p className="text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">{reports.length}</p>
+            <p className="text-3xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{reports.length}</p>
             <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] mt-1">Digitized &amp; OCR Verified</p>
           </div>
 
           {/* Card 3: Attention Items (Real count) */}
-          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-sm card-hover-lift">
+          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-card hover:shadow-card-hover transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F]">
                 {t('banner.attentionItems', 'Attention Items')}
@@ -316,14 +316,14 @@ export default function DashboardPage() {
                 <Activity className="h-4 w-4" />
               </div>
             </div>
-            <p className="text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">{attentionCount}</p>
+            <p className="text-3xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{attentionCount}</p>
             <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] mt-1">
               {attentionCount === 0 ? 'All values within range' : 'Requires Clinical Review'}
             </p>
           </div>
 
           {/* Card 4: Vault Security (Truthful status, no fake percentage) */}
-          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-sm card-hover-lift">
+          <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 shadow-card hover:shadow-card-hover transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-[#697873] dark:text-[#8FA69F]">
                 {t('banner.vaultSecurity', 'Vault Security')}
@@ -332,7 +332,7 @@ export default function DashboardPage() {
                 <ShieldCheck className="h-4 w-4" />
               </div>
             </div>
-            <p className="text-xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">Encrypted</p>
+            <p className="text-2xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">Encrypted</p>
             <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] mt-1">Row Level Security Active</p>
           </div>
         </section>
@@ -414,7 +414,7 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[#E3EAE5] dark:border-white/10 bg-white/50 dark:bg-[#122825]/50 p-12 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E3EAE5] dark:border-white/10 bg-white/50 dark:bg-[#122825]/50 p-12 text-center shadow-card">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] mb-3">
                 <Users className="h-7 w-7" />
               </div>
@@ -427,7 +427,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsAddMemberOpen(true)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] px-4 py-2 text-xs font-bold text-white hover:bg-[#123F3A] shadow-md transition-all"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#237C70] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#123F3A] active:scale-[0.98] shadow-md transition-all"
               >
                 <Plus className="h-4 w-4" /> {t('members.addFirst', 'Add First Family Member')}
               </button>
@@ -522,7 +522,7 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[#E3EAE5] dark:border-white/10 bg-white/50 dark:bg-[#122825]/50 p-12 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E3EAE5] dark:border-white/10 bg-white/50 dark:bg-[#122825]/50 p-12 text-center shadow-card">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EEF4EF] dark:bg-[#193833] text-[#697873] mb-3">
                 <FileQuestion className="h-7 w-7 text-[#237C70]" />
               </div>
@@ -550,7 +550,7 @@ export default function DashboardPage() {
         </section>
 
         {/* HEALTH QUICK ACTIONS WORKSPACE */}
-        <section className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm space-y-4">
+        <section className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-card space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm sm:text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">

@@ -177,15 +177,15 @@ function ResetPasswordFormContent() {
   }
 
   return (
-    <div className="w-full max-w-md space-y-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 sm:p-10 rounded-3xl shadow-xl">
+    <div className="w-full max-w-md space-y-8 bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-8 sm:p-10 rounded-2xl shadow-card-elevated">
       <div className="text-center space-y-2">
-        <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+        <div className="h-12 w-12 rounded-2xl bg-[#DDF2E8] text-[#237C70] dark:bg-[#193833] flex items-center justify-center mx-auto border border-[#237C70]/20">
           <KeyRound className="h-6 w-6" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+        <h2 className="text-2xl font-bold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
           Set New Password
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[#697873] dark:text-[#8FA69F]">
           Create a new, secure password for your Family Health account.
         </p>
       </div>
@@ -217,7 +217,7 @@ function ResetPasswordFormContent() {
           </div>
           <Link
             href="/login"
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#237C70] hover:bg-[#1b6258] active:scale-[0.98] text-white font-semibold py-3.5 px-6 shadow-md transition-all text-sm"
           >
             <span>Proceed to Sign In</span>
             <ArrowRight className="h-4 w-4" />
@@ -284,7 +284,7 @@ function ResetPasswordFormContent() {
           <button
             type="submit"
             disabled={loading || !password || !confirmPassword}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md shadow-emerald-600/20 transition-all text-sm mt-2"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#237C70] hover:bg-[#1b6258] active:scale-[0.98] disabled:opacity-50 text-white font-semibold py-3.5 px-6 shadow-md transition-all text-sm mt-2"
           >
             {loading ? (
               <span className="flex items-center gap-2">
@@ -300,7 +300,7 @@ function ResetPasswordFormContent() {
           <div className="text-center pt-2">
             <Link
               href="/login"
-              className="text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition-colors"
+              className="text-xs text-[#697873] hover:text-[#237C70] dark:hover:text-[#38A394] font-medium transition-colors"
             >
               Remembered your credentials? Back to Sign In
             </Link>
@@ -316,8 +316,8 @@ export default function ResetPasswordPage() {
     <main className="min-h-screen bg-[#FAF9F6] dark:bg-[#0D1C1A] flex items-center justify-center p-4 sm:p-6 font-sans">
       <Suspense
         fallback={
-          <div className="w-full max-w-md p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center">
-            <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mx-auto" />
+          <div className="w-full max-w-md p-8 bg-white dark:bg-[#122825] rounded-2xl border border-[#E3EAE5] dark:border-white/10 text-center shadow-card">
+            <Loader2 className="h-8 w-8 animate-spin text-[#237C70] mx-auto" />
           </div>
         }
       >

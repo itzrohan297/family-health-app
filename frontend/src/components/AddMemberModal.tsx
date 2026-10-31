@@ -86,7 +86,7 @@ export function AddMemberModal({ isOpen, onClose, onAddMember }: AddMemberModalP
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-      <div className="w-full max-w-lg rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-2xl my-6">
+      <div className="w-full max-w-lg rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-card-elevated my-6">
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3.5">
           <div className="flex items-center gap-2.5">
@@ -105,7 +105,7 @@ export function AddMemberModal({ isOpen, onClose, onAddMember }: AddMemberModalP
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-[#697873] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A]"
+            className="rounded-full p-1.5 text-[#697873] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] active:scale-[0.98] transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -239,14 +239,14 @@ export function AddMemberModal({ isOpen, onClose, onAddMember }: AddMemberModalP
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-xl border border-[#E3EAE5] dark:border-white/10 px-4 py-2 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF]"
+              className="rounded-full border border-[#E3EAE5] dark:border-white/10 px-5 py-2 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] active:scale-[0.98] transition-colors"
             >
               {t('modal.cancel', 'Cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !name.trim() || Boolean(usernameError)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] hover:bg-[#123F3A] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] px-5 py-2 text-xs font-bold text-white shadow-card active:scale-[0.98] transition-all disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

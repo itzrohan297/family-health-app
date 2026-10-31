@@ -216,14 +216,14 @@ export default function DocumentsPage() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-8 space-y-6">
         {/* Page Banner Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-card">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394]">
                 <FileText className="h-5 w-5" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
-                {t('banner.medicalReports', 'Medical Documents &amp; Lab Reports')}
+              <h1 className="text-xl sm:text-2xl font-bold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
+                {t('banner.medicalReports', 'Medical Documents & Lab Reports')}
               </h1>
             </div>
             <p className="text-xs text-[#697873] dark:text-[#8FA69F] max-w-2xl pl-12">
@@ -241,7 +241,7 @@ export default function DocumentsPage() {
         </div>
 
         {/* Filter & Search Bar */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-4 shadow-sm items-center">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-4 shadow-card items-center">
           {/* Search Input */}
           <div className="relative sm:col-span-5">
             <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#697873]" />
@@ -250,7 +250,7 @@ export default function DocumentsPage() {
               placeholder={t('reports.searchPlaceholder', 'Search documents, tests, or doctors...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873] focus:border-[#237C70] focus:outline-none"
+              className="w-full rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] pl-10 pr-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] placeholder:text-[#697873] focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none transition-all"
             />
           </div>
 
@@ -259,7 +259,7 @@ export default function DocumentsPage() {
             <select
               value={selectedMemberFilter}
               onChange={(e) => setSelectedMemberFilter(e.target.value)}
-              className="w-full rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:outline-none font-medium"
+              className="w-full rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A] px-3.5 py-2 text-xs text-[#263633] dark:text-[#EEF4EF] focus:border-[#237C70] focus:ring-2 focus:ring-[#237C70]/20 focus:outline-none font-medium transition-all"
             >
               <option value="All">{t('reports.allMembers', 'All Family Members')}</option>
               {familyMembers.map((m) => (
@@ -275,7 +275,7 @@ export default function DocumentsPage() {
             <button
               type="button"
               onClick={loadData}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#16332E] px-3.5 py-2 text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] transition-all"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#16332E] px-4 py-2 text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] transition-all active:scale-[0.98]"
             >
               <RefreshCw className="h-3.5 w-3.5 text-[#237C70]" />
               <span>Refresh Vault</span>
@@ -290,7 +290,7 @@ export default function DocumentsPage() {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
                 selectedCategory === cat
                   ? 'bg-[#123F3A] text-white dark:bg-[#237C70] shadow-sm'
                   : 'bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 text-[#697873] dark:text-[#8FA69F] hover:bg-[#EEF4EF] hover:text-[#123F3A]'
@@ -303,14 +303,14 @@ export default function DocumentsPage() {
 
         {/* Loading / Error / Reports Grid */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-16 text-center shadow-card">
             <RefreshCw className="h-8 w-8 text-[#237C70] animate-spin mb-3" />
             <p className="text-xs font-medium text-[#697873] dark:text-[#8FA69F]">
               Loading verified medical reports from vault...
             </p>
           </div>
         ) : errorMsg ? (
-          <div className="rounded-3xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-5 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between">
+          <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-5 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between shadow-card">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
               <span>{errorMsg}</span>
@@ -335,7 +335,7 @@ export default function DocumentsPage() {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[#E3EAE5] dark:border-white/10 bg-white/50 dark:bg-[#122825]/50 p-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E3EAE5] dark:border-white/10 bg-white/50 dark:bg-[#122825]/50 p-16 text-center shadow-card">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EEF4EF] dark:bg-[#193833] text-[#697873] mb-3">
               <FileQuestion className="h-7 w-7 text-[#237C70]" />
             </div>

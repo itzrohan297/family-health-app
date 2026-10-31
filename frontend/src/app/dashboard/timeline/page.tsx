@@ -170,13 +170,13 @@ export default function FamilyTimelinePage() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Top Banner Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-card">
           <div className="space-y-1">
             <div className="flex items-center space-x-2.5">
               <div className="p-2.5 bg-[#DDF2E8] dark:bg-[#193833] rounded-2xl text-[#237C70] dark:text-[#38A394]">
                 <Clock className="w-6 h-6" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
                 Family Health Timeline
               </h1>
             </div>
@@ -192,7 +192,7 @@ export default function FamilyTimelinePage() {
               <select
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="pl-9 pr-8 py-2 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] text-xs font-semibold rounded-2xl border border-[#E3EAE5] dark:border-white/10 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
+                className="pl-9 pr-8 py-2 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] text-xs font-semibold rounded-full border border-[#E3EAE5] dark:border-white/10 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
               >
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -204,7 +204,7 @@ export default function FamilyTimelinePage() {
 
             <button
               onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
-              className="flex items-center space-x-1.5 px-3.5 py-2 bg-[#EEF4EF] hover:bg-[#DDF2E8] dark:bg-[#1A3833] dark:hover:bg-[#193833] text-[#123F3A] dark:text-[#EEF4EF] font-semibold text-xs rounded-2xl transition border border-[#E3EAE5] dark:border-white/10"
+              className="flex items-center space-x-1.5 px-4 py-2 bg-[#EEF4EF] hover:bg-[#DDF2E8] dark:bg-[#1A3833] dark:hover:bg-[#193833] text-[#123F3A] dark:text-[#EEF4EF] font-semibold text-xs rounded-full transition-all active:scale-[0.98] border border-[#E3EAE5] dark:border-white/10"
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-[#237C70]" />
               <span>{sortOrder === 'desc' ? 'Newest First' : 'Oldest First'}</span>
@@ -213,17 +213,17 @@ export default function FamilyTimelinePage() {
         </div>
 
         {/* Filter & Search Bar */}
-        <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-4 sm:p-5 space-y-3 shadow-sm">
+        <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-4 sm:p-5 space-y-3 shadow-card">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             {/* Search Box */}
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#697873]" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#697873]" />
               <input
                 type="text"
                 placeholder="Search medical events..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-[#EEF4EF] dark:bg-[#1A3833] rounded-2xl border border-[#E3EAE5] dark:border-white/10 text-xs text-[#123F3A] dark:text-[#EEF4EF] focus:ring-2 focus:ring-[#237C70] outline-none placeholder-[#697873]"
+                className="w-full pl-9 pr-4 py-2 bg-[#EEF4EF] dark:bg-[#1A3833] rounded-full border border-[#E3EAE5] dark:border-white/10 text-xs text-[#123F3A] dark:text-[#EEF4EF] focus:ring-2 focus:ring-[#237C70] outline-none placeholder-[#697873]"
               />
             </div>
 
@@ -239,7 +239,7 @@ export default function FamilyTimelinePage() {
                 <button
                   key={f.id}
                   onClick={() => setFilterType(f.id)}
-                  className={`px-3.5 py-1.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] ${
                     filterType === f.id
                       ? 'bg-[#123F3A] dark:bg-[#237C70] text-white shadow-sm'
                       : 'bg-[#EEF4EF] dark:bg-[#193833] text-[#697873] dark:text-[#8FA69F] hover:bg-[#DDF2E8]'
@@ -258,7 +258,7 @@ export default function FamilyTimelinePage() {
           Loading health timeline events for {selectedMemberName}...
         </div>
       ) : filteredEvents.length === 0 ? (
-        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-12 text-center space-y-3 shadow-sm">
+        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-12 text-center space-y-3 shadow-card">
           <Clock className="w-10 h-10 text-[#697873] dark:text-[#8FA69F] mx-auto opacity-60" />
           <h3 className="text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
             No Timeline Events Found
@@ -281,7 +281,7 @@ export default function FamilyTimelinePage() {
                 {/* Event Card */}
                 <div
                   onClick={() => setSelectedEventDetail(evt)}
-                  className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-5 sm:p-6 space-y-3 shadow-sm card-hover-lift hover:border-[#237C70]/40 transition cursor-pointer"
+                  className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-5 sm:p-6 space-y-3 shadow-card hover:shadow-card-hover hover:border-[#237C70]/40 transition cursor-pointer"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center space-x-2">
@@ -355,7 +355,7 @@ export default function FamilyTimelinePage() {
       {/* EVENT DETAIL MODAL */}
       {selectedEventDetail && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl">
+          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-card-elevated">
             <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
               <div className="flex items-center space-x-2">
                 <Clock className="w-5 h-5 text-[#237C70]" />

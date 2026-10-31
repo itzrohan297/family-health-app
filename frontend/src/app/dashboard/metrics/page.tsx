@@ -358,13 +358,13 @@ export default function HealthMetricsPage() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-12 space-y-6">
         {/* Top Banner Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-card">
           <div className="space-y-1">
             <div className="flex items-center space-x-2.5">
               <div className="p-2.5 bg-[#DDF2E8] dark:bg-[#193833] rounded-2xl text-[#237C70] dark:text-[#38A394]">
                 <TrendingUp className="w-6 h-6" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#123F3A] dark:text-[#EEF4EF] tracking-tight">
                 Health Metrics &amp; Trend Analysis
               </h1>
             </div>
@@ -381,7 +381,7 @@ export default function HealthMetricsPage() {
               <select
                 value={selectedMemberId}
                 onChange={(e) => setSelectedMemberId(e.target.value)}
-                className="pl-9 pr-8 py-2 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] text-xs font-semibold rounded-2xl border border-[#E3EAE5] dark:border-white/10 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
+                className="pl-9 pr-8 py-2 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] text-xs font-semibold rounded-full border border-[#E3EAE5] dark:border-white/10 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
               >
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -398,7 +398,7 @@ export default function HealthMetricsPage() {
                 <select
                   value={selectedMetricName}
                   onChange={(e) => setSelectedMetricName(e.target.value)}
-                  className="pl-9 pr-8 py-2 bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] text-xs font-bold rounded-2xl border border-[#237C70]/30 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
+                  className="pl-9 pr-8 py-2 bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] text-xs font-semibold rounded-full border border-[#237C70]/30 focus:ring-2 focus:ring-[#237C70] outline-none cursor-pointer"
                 >
                   {availableMetrics.map((name) => (
                     <option key={name} value={name}>
@@ -413,9 +413,9 @@ export default function HealthMetricsPage() {
             <button
               type="button"
               onClick={() => setIsLogModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-2xl bg-[#237C70] hover:bg-[#1b6258] text-white shadow-sm transition-colors shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white shadow-sm active:scale-[0.98] transition-all shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4 text-[#DDF2E8]" />
               <span>Log Vital</span>
             </button>
           </div>
@@ -437,9 +437,9 @@ export default function HealthMetricsPage() {
                   key={name}
                   type="button"
                   onClick={() => setSelectedMetricName(name)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium shrink-0 transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-semibold shrink-0 transition-all active:scale-[0.98] ${
                     isSelected
-                      ? 'bg-[#123F3A] text-white shadow-sm font-bold'
+                      ? 'bg-[#123F3A] text-white shadow-sm'
                       : 'bg-white dark:bg-[#122825] text-[#263633] dark:text-[#EEF4EF] border border-[#E3EAE5] dark:border-white/10 hover:border-[#237C70]/40'
                   }`}
                 >
@@ -473,7 +473,7 @@ export default function HealthMetricsPage() {
           Loading health metrics &amp; historical trend charts for {selectedMemberName}...
         </div>
       ) : availableMetrics.length === 0 ? (
-        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-12 text-center space-y-3 shadow-sm">
+        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-12 text-center space-y-3 shadow-card">
           <Activity className="w-10 h-10 text-[#697873] dark:text-[#8FA69F] mx-auto opacity-60" />
           <h3 className="text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
             No Extracted Health Metrics Available
@@ -486,7 +486,7 @@ export default function HealthMetricsPage() {
         <div className="space-y-6">
           {/* Critical Clinical Alerts (Crisis or Hypoglycemia) */}
           {ahaBp?.isCrisis && (
-            <div className="rounded-3xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/70 p-5 sm:p-6 text-rose-900 dark:text-rose-200 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-pulse">
+            <div className="rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/70 p-5 sm:p-6 text-rose-900 dark:text-rose-200 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-pulse">
               <div className="flex items-start space-x-3.5">
                 <div className="p-2.5 bg-rose-500 text-white rounded-2xl shrink-0 mt-0.5">
                   <AlertTriangle className="w-6 h-6" />
@@ -503,13 +503,13 @@ export default function HealthMetricsPage() {
               <div className="flex items-center gap-2 shrink-0">
                 <a
                   href="tel:108"
-                  className="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs shadow-md transition-transform inline-flex items-center gap-1.5"
                 >
                   <span>Call 108 (India)</span>
                 </a>
                 <a
                   href="tel:112"
-                  className="px-4 py-2.5 rounded-2xl bg-rose-800 hover:bg-rose-900 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-full bg-rose-800 hover:bg-rose-900 active:scale-[0.98] text-white font-bold text-xs shadow-md transition-transform inline-flex items-center gap-1.5"
                 >
                   <span>Call 112 (National)</span>
                 </a>
@@ -518,7 +518,7 @@ export default function HealthMetricsPage() {
           )}
 
           {adaGlucose?.isHypo && (
-            <div className="rounded-3xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/70 p-5 sm:p-6 text-amber-900 dark:text-amber-200 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-2xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/70 p-5 sm:p-6 text-amber-900 dark:text-amber-200 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start space-x-3.5">
                 <div className="p-2.5 bg-amber-500 text-white rounded-2xl shrink-0 mt-0.5">
                   <AlertTriangle className="w-6 h-6" />
@@ -535,7 +535,7 @@ export default function HealthMetricsPage() {
               <div className="shrink-0">
                 <a
                   href="tel:108"
-                  className="px-4 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-full bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white font-bold text-xs shadow-md transition-transform inline-flex items-center gap-1.5"
                 >
                   <span>Emergency Helpline 108</span>
                 </a>
@@ -546,21 +546,21 @@ export default function HealthMetricsPage() {
           {/* Stat Cards Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1: Latest Value + Clinical Category */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-3xl border border-[#E3EAE5] dark:border-white/10 shadow-sm space-y-2 card-hover-lift">
+            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
                   Latest Measurement
                 </span>
                 {ahaBp && (
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border ${ahaBp.bg} ${ahaBp.color} ${ahaBp.border}`}
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${ahaBp.bg} ${ahaBp.color} ${ahaBp.border}`}
                   >
                     {ahaBp.category}
                   </span>
                 )}
                 {adaGlucose && (
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border ${adaGlucose.bg} ${adaGlucose.color} ${adaGlucose.border}`}
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${adaGlucose.bg} ${adaGlucose.color} ${adaGlucose.border}`}
                   >
                     {adaGlucose.category}
                   </span>
@@ -590,7 +590,7 @@ export default function HealthMetricsPage() {
             </div>
 
             {/* Card 2: Previous Value */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-3xl border border-[#E3EAE5] dark:border-white/10 shadow-sm space-y-2 card-hover-lift">
+            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
               <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
                 Previous Measurement
               </span>
@@ -608,7 +608,7 @@ export default function HealthMetricsPage() {
             </div>
 
             {/* Card 3: Absolute & Pct Change */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-3xl border border-[#E3EAE5] dark:border-white/10 shadow-sm space-y-2 card-hover-lift">
+            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
               <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
                 Documented Change
               </span>
@@ -630,37 +630,37 @@ export default function HealthMetricsPage() {
             </div>
 
             {/* Card 4: Direction */}
-            <div className="bg-white dark:bg-[#122825] p-5 rounded-3xl border border-[#E3EAE5] dark:border-white/10 shadow-sm space-y-2 card-hover-lift">
+            <div className="bg-white dark:bg-[#122825] p-5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 shadow-card hover:shadow-card-hover transition-shadow space-y-2">
               <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider block">
                 Mathematical Trend
               </span>
               <div className="pt-1">
                 {trendSummary.direction === 'INCREASED' && (
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold text-xs rounded-xl border border-amber-200/50">
+                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold text-xs rounded-full border border-amber-200/50">
                     <ArrowUpRight className="w-4 h-4 text-amber-600" />
                     <span>Increased</span>
                   </span>
                 )}
                 {trendSummary.direction === 'DECREASED' && (
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] font-bold text-xs rounded-xl border border-[#237C70]/20">
+                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] font-bold text-xs rounded-full border border-[#237C70]/20">
                     <ArrowDownRight className="w-4 h-4 text-[#237C70]" />
                     <span>Decreased</span>
                   </span>
                 )}
                 {trendSummary.direction === 'UNCHANGED' && (
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#263633] dark:text-[#EEF4EF] font-bold text-xs rounded-xl">
+                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#263633] dark:text-[#EEF4EF] font-bold text-xs rounded-full">
                     <Minus className="w-4 h-4 text-[#697873]" />
                     <span>Unchanged</span>
                   </span>
                 )}
                 {trendSummary.direction === 'COMPOSITE_VALUE' && (
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-bold text-xs rounded-xl">
+                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-bold text-xs rounded-full">
                     <Activity className="w-4 h-4 text-teal-600" />
                     <span>Composite Value</span>
                   </span>
                 )}
                 {trendSummary.direction === 'NO_PREVIOUS_VALUE_AVAILABLE' && (
-                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#697873] dark:text-[#8FA69F] font-bold text-xs rounded-xl">
+                  <span className="inline-flex items-center space-x-1.5 px-3 py-1 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#697873] dark:text-[#8FA69F] font-bold text-xs rounded-full">
                     <HelpCircle className="w-4 h-4 text-[#697873]" />
                     <span>Single Entry</span>
                   </span>
@@ -673,7 +673,7 @@ export default function HealthMetricsPage() {
           </div>
 
           {/* Recharts Visual Trend Section */}
-          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm">
+          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h3 className="text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
@@ -688,7 +688,7 @@ export default function HealthMetricsPage() {
               <button
                 type="button"
                 onClick={() => setIsLogModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#237C70]/30 bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-xs hover:bg-[#c9ead9] transition-colors self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#237C70]/30 bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#DDF2E8] font-bold text-xs hover:bg-[#c9ead9] active:scale-[0.98] transition-all self-start sm:self-auto"
               >
                 <Camera className="w-3.5 h-3.5 text-[#237C70]" />
                 <span>Log or Scan Reading</span>
@@ -752,7 +752,7 @@ export default function HealthMetricsPage() {
 
           {/* Clinical Reference Guides (AHA / ADA) */}
           {isBloodPressure && (
-            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm">
+            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card">
               <div className="flex items-center gap-2">
                 <Heart className="w-5 h-5 text-rose-500" />
                 <h4 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
@@ -827,7 +827,7 @@ export default function HealthMetricsPage() {
           )}
 
           {isGlucose && (
-            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm">
+            <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card">
               <div className="flex items-center gap-2">
                 <Droplets className="w-5 h-5 text-amber-500" />
                 <h4 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
@@ -865,7 +865,7 @@ export default function HealthMetricsPage() {
           )}
 
           {/* Historical Measurements Table */}
-          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-3xl p-6 sm:p-7 space-y-4 shadow-sm overflow-hidden">
+          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-6 sm:p-7 space-y-4 shadow-card overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
               <h3 className="text-base sm:text-lg font-bold text-[#123F3A] dark:text-[#EEF4EF]">
                 Documented Historical Measurements ({trendSummary.history.length})

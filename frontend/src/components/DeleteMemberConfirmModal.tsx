@@ -41,11 +41,11 @@ export function DeleteMemberConfirmModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-md rounded-3xl border border-rose-200 dark:border-rose-900 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-2xl space-y-4">
+      <div className="w-full max-w-md rounded-2xl border border-rose-200 dark:border-rose-900 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-card-elevated space-y-4">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-[#DC2626]">
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
@@ -60,7 +60,7 @@ export function DeleteMemberConfirmModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-[#697873] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A]"
+            className="rounded-full p-1.5 text-[#697873] hover:bg-[#EEF4EF] dark:hover:bg-[#16332E] hover:text-[#123F3A] active:scale-[0.98] transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -87,7 +87,7 @@ export function DeleteMemberConfirmModal({
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="rounded-xl border border-[#E3EAE5] dark:border-white/10 px-4 py-2 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF]"
+            className="rounded-full border border-[#E3EAE5] dark:border-white/10 px-5 py-2 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] active:scale-[0.98] transition-colors"
           >
             {t('modal.cancel', 'Cancel')}
           </button>
@@ -95,7 +95,7 @@ export function DeleteMemberConfirmModal({
             type="button"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#DC2626] hover:bg-red-700 px-5 py-2 text-xs font-bold text-white shadow-card active:scale-[0.98] transition-all disabled:opacity-50"
           >
             {isDeleting ? (
               <>

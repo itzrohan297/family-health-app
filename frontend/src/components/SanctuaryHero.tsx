@@ -119,7 +119,7 @@ export function SanctuaryHero({
   return (
     <section
       aria-label="Sanctuary Overview and Peaceful Visuals"
-      className="relative overflow-hidden rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 lg:p-10 shadow-sm"
+      className="relative overflow-hidden rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 lg:p-10 shadow-card"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* Left Column: Reassuring Personalized Greeting & Primary Actions */}
@@ -153,7 +153,7 @@ export function SanctuaryHero({
             {/* Action 1: Scan Medicine / Rx */}
             <Link
               href="/dashboard/medicines/scanner"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#237C70] hover:bg-[#123F3A] text-white px-4 py-2.5 text-xs sm:text-sm font-bold transition-all shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-all duration-150 shadow-sm active:scale-[0.98]"
             >
               <Camera className="h-4 w-4 text-emerald-100" />
               <span>Scan Medicine</span>
@@ -166,7 +166,7 @@ export function SanctuaryHero({
             <button
               type="button"
               onClick={onAddMember}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#16332E] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-all shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#16332E] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-all duration-150 shadow-sm active:scale-[0.98]"
             >
               <Plus className="h-4 w-4 text-[#237C70] dark:text-[#38A394]" />
               <span>{t('banner.addMember', 'Add Family Member')}</span>
@@ -180,7 +180,7 @@ export function SanctuaryHero({
               <button
                 type="button"
                 onClick={onOpenFamilyPhoto}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-all shadow-sm"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#697873] hover:text-[#123F3A] dark:hover:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-all duration-150 shadow-sm active:scale-[0.98]"
                 title="Open Family Photo Memories Studio"
               >
                 <Camera className="h-4 w-4 text-[#237C70]" />

@@ -497,14 +497,14 @@ export function UnifiedMediaCapture({
             <button
               type="button"
               onClick={handleRetake}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="px-5 py-2.5 rounded-full border border-[#E3EAE5] dark:border-white/10 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSnapPhoto}
-              className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow-lg shadow-teal-600/30 transition-all hover:scale-105 active:scale-95"
+              className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-bold text-sm shadow-card transition-all active:scale-[0.98]"
             >
               <Camera className="h-5 w-5" />
               <span>Capture Photo</span>
@@ -516,7 +516,7 @@ export function UnifiedMediaCapture({
       {/* VIEW 3: Preview, Rotate & Confirm */}
       {viewState === 'preview' && (
         <div className="space-y-4">
-          <div className="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 min-h-[220px] max-h-[360px] flex items-center justify-center">
+          <div className="relative rounded-2xl overflow-hidden bg-slate-900 border border-[#E3EAE5] dark:border-white/10 min-h-[220px] max-h-[360px] flex items-center justify-center shadow-card">
             {isPdf ? (
               <div className="p-8 text-center text-white space-y-3">
                 <div className="h-16 w-16 rounded-2xl bg-rose-600/20 text-rose-400 flex items-center justify-center mx-auto border border-rose-500/30">
@@ -544,9 +544,9 @@ export function UnifiedMediaCapture({
               <button
                 type="button"
                 onClick={handleRotateImage}
-                className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/70 hover:bg-black/90 text-white text-xs font-semibold backdrop-blur-md transition-colors"
+                className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 text-white text-xs font-semibold backdrop-blur-md transition-colors active:scale-[0.98]"
               >
-                <RotateCw className="h-3.5 w-3.5" />
+                <RotateCw className="h-3.5 w-3.5 text-[#DDF2E8]" />
                 <span>Rotate 90°</span>
               </button>
             )}
@@ -557,7 +557,7 @@ export function UnifiedMediaCapture({
             <button
               type="button"
               onClick={handleRetake}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border border-[#E3EAE5] dark:border-white/10 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Retake / Choose Another</span>
@@ -566,7 +566,7 @@ export function UnifiedMediaCapture({
             <button
               type="button"
               onClick={handleConfirm}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow-md shadow-teal-600/20 transition-all"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-bold text-xs shadow-card active:scale-[0.98] transition-all"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Confirm &amp; Analyze</span>

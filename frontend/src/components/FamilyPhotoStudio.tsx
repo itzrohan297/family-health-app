@@ -235,7 +235,7 @@ export function FamilyPhotoStudio({ isOpen = true, onClose, isModal = false }: F
             ) : (
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full aspect-[4/3] rounded-3xl border-2 border-dashed border-[#237C70]/40 bg-[#FAF9F6] dark:bg-[#0D1C1A] flex flex-col items-center justify-center p-6 text-center cursor-pointer hover:border-[#237C70] hover:bg-[#DDF2E8]/20 transition-all group"
+                className="w-full aspect-[4/3] rounded-2xl border-2 border-dashed border-[#237C70]/40 bg-[#FAF9F6] dark:bg-[#0D1C1A] flex flex-col items-center justify-center p-6 text-center cursor-pointer hover:border-[#237C70] hover:bg-[#DDF2E8]/20 transition-all group"
               >
                 <div className="h-12 w-12 rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] flex items-center justify-center group-hover:scale-105 transition-transform">
                   <Camera className="h-6 w-6" />
@@ -355,7 +355,7 @@ export function FamilyPhotoStudio({ isOpen = true, onClose, isModal = false }: F
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#E3EAE5] dark:border-white/10 px-4 py-2 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF]"
+                className="rounded-full border border-[#E3EAE5] dark:border-white/10 px-5 py-2 text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] active:scale-[0.98] transition-colors"
               >
                 Cancel
               </button>
@@ -364,7 +364,7 @@ export function FamilyPhotoStudio({ isOpen = true, onClose, isModal = false }: F
               type="button"
               onClick={handleSave}
               disabled={isSaving || !previewUrl}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] hover:bg-[#123F3A] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-[#237C70]/20 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] px-6 py-2.5 text-xs font-bold text-white shadow-card transition-all disabled:opacity-50 active:scale-[0.98]"
             >
               {isSaving ? (
                 <>
@@ -387,7 +387,7 @@ export function FamilyPhotoStudio({ isOpen = true, onClose, isModal = false }: F
   if (isModal) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-        <div className="w-full max-w-3xl rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-2xl my-6">
+        <div className="w-full max-w-3xl rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-card-elevated my-6">
           {content}
         </div>
       </div>
@@ -395,7 +395,7 @@ export function FamilyPhotoStudio({ isOpen = true, onClose, isModal = false }: F
   }
 
   return (
-    <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-sm">
+    <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-8 shadow-card">
       {content}
     </div>
   )

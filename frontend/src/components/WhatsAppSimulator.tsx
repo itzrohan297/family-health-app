@@ -253,7 +253,7 @@ export function WhatsAppSimulator({
   }
 
   return (
-    <div className={`rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-[#EFEAE2] dark:bg-[#0B141A] shadow-xl overflow-hidden flex flex-col h-[600px] ${className}`}>
+    <div className={`rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-[#EFEAE2] dark:bg-[#0B141A] shadow-card-elevated overflow-hidden flex flex-col h-[600px] ${className}`}>
       {/* WhatsApp Green App Bar Header */}
       <div className="bg-[#008069] dark:bg-[#1F2C34] text-white p-3.5 px-4 flex items-center justify-between shadow-md shrink-0">
         <div className="flex items-center gap-3">
@@ -415,19 +415,19 @@ export function WhatsAppSimulator({
 
       {/* Upload Modal Drawer */}
       {isUploadOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 font-sans">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 shadow-card-elevated p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
               <div className="flex items-center gap-2">
                 <Upload className="h-5 w-5 text-[#008069]" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="text-sm font-bold text-[#123F3A] dark:text-[#EEF4EF]">
                   Simulate WhatsApp Document Upload
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsUploadOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1.5 text-[#697873] hover:text-[#123F3A] rounded-full hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -497,19 +497,19 @@ export function WhatsAppSimulator({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#E3EAE5] dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setIsUploadOpen(false)}
                   disabled={isUploading}
-                  className="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100"
+                  className="px-5 py-2 rounded-full border border-[#E3EAE5] dark:border-white/10 text-[#697873] hover:bg-[#EEF4EF] active:scale-[0.98] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isUploading || !uploadFile}
-                  className="px-4 py-1.5 rounded-xl bg-[#008069] text-white font-semibold disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
+                  className="px-5 py-2 rounded-full bg-[#008069] text-white font-semibold disabled:opacity-50 flex items-center gap-1.5 shadow-card active:scale-[0.98] transition-all"
                 >
                   {isUploading ? (
                     <>

@@ -42,7 +42,7 @@ export function EmergencyQR({ members }: EmergencyQRProps) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-colors shadow-sm"
+        className="inline-flex items-center gap-2 rounded-full border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-5 py-2.5 text-xs sm:text-sm font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition-all active:scale-[0.98] shadow-sm"
       >
         <ShieldAlert className="h-4 w-4 text-rose-600 dark:text-rose-400" />
         <span>{t('banner.emergencyPass', 'Emergency QR Pass')}</span>
@@ -50,7 +50,7 @@ export function EmergencyQR({ members }: EmergencyQRProps) {
 
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 shadow-card-elevated">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#E3EAE5] dark:border-white/10 pb-3">
               <div className="flex items-center gap-2.5">

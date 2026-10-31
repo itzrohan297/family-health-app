@@ -138,7 +138,7 @@ export default function SettingsPage() {
 
       <main className="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         {/* Header Title */}
-        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-3xl shadow-sm">
+        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card">
           <h1 className="text-xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF] flex items-center gap-2">
             Account &amp; Integration Settings
           </h1>
@@ -152,12 +152,12 @@ export default function SettingsPage() {
           <div
             className={`p-4 rounded-2xl border text-xs flex items-center gap-2 ${
               statusMessage.type === 'success'
-                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 text-emerald-800 dark:text-emerald-300'
+                ? 'bg-[#DDF2E8] dark:bg-[#193833]/60 border-[#237C70]/30 text-[#123F3A] dark:text-[#DDF2E8]'
                 : 'bg-red-50 dark:bg-red-950/50 border-red-200 text-red-800 dark:text-red-300'
             }`}
           >
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#237C70]" />
             ) : (
               <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
             )}
@@ -166,7 +166,7 @@ export default function SettingsPage() {
         )}
 
         {/* WhatsApp Integration Card */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -239,7 +239,7 @@ export default function SettingsPage() {
 
           {/* Inline WhatsApp Simulator Drawer */}
           {showMockChat && (
-            <div className="border border-[#E3EAE5] dark:border-white/10 rounded-3xl overflow-hidden shadow-lg animate-in fade-in duration-150">
+            <div className="border border-[#E3EAE5] dark:border-white/10 rounded-2xl overflow-hidden shadow-card-elevated animate-in fade-in duration-150">
               <WhatsAppSimulator connectedPhone={waStatus?.phone_number} />
             </div>
           )}

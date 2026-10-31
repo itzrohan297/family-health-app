@@ -165,17 +165,17 @@ export default function MemberDetailPage() {
         </div>
 
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-sm">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-12 text-center shadow-card">
             <RefreshCw className="h-6 w-6 text-[#237C70] animate-spin mb-2" />
             <p className="text-xs text-[#697873] dark:text-[#8FA69F]">Loading family member profile...</p>
           </div>
         ) : errorMsg ? (
-          <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-700 dark:text-rose-400 space-y-3">
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-700 dark:text-rose-400 space-y-3 shadow-card">
             <AlertCircle className="h-8 w-8 text-rose-500 mx-auto" />
             <p className="font-semibold text-sm">{errorMsg}</p>
             <Link
               href="/dashboard"
-              className="inline-block rounded-2xl bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white hover:bg-red-700"
+              className="inline-block rounded-full bg-[#DC2626] px-5 py-2.5 text-xs font-semibold text-white hover:bg-red-700 active:scale-[0.98] transition-transform"
             >
               Return to Dashboard
             </Link>
@@ -183,18 +183,18 @@ export default function MemberDetailPage() {
         ) : member && (
           <>
             {/* Header Profile Card */}
-            <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-6 sm:p-7 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex items-center gap-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#123F3A] to-[#237C70] text-[#DDF2E8] font-bold text-xl shadow-md border border-[#237C70]/30">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#123F3A] to-[#237C70] text-[#DDF2E8] font-bold text-xl shadow-sm border border-[#237C70]/30">
                   {member.name.substring(0, 2).toUpperCase()}
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-2xl font-extrabold text-[#123F3A] dark:text-[#EEF4EF]">{member.name}</h1>
-                    <span className="rounded-xl bg-[#DDF2E8] dark:bg-[#193833] border border-[#237C70]/20 px-2.5 py-0.5 text-xs font-semibold text-[#237C70] dark:text-[#38A394]">
+                    <h1 className="text-2xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF]">{member.name}</h1>
+                    <span className="rounded-full bg-[#DDF2E8] dark:bg-[#193833] border border-[#237C70]/20 px-2.5 py-0.5 text-xs font-semibold text-[#237C70] dark:text-[#38A394]">
                       {t(`relationships.${member.relationship.toLowerCase()}`, member.relationship)}
                     </span>
-                    <span className="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200/50 px-2.5 py-0.5 text-xs font-bold text-[#DC2626] dark:text-red-400 flex items-center gap-1">
+                    <span className="rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200/50 px-2.5 py-0.5 text-xs font-bold text-[#DC2626] dark:text-red-400 flex items-center gap-1">
                       <Droplet className="h-3.5 w-3.5 fill-[#DC2626]" /> {member.bloodGroup}
                     </span>
                   </div>
@@ -214,14 +214,14 @@ export default function MemberDetailPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#1A3833] px-3.5 py-2.5 text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#1A3833] px-4 py-2.5 text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-all active:scale-[0.98] shadow-sm"
                 >
                   <Pencil className="h-3.5 w-3.5 text-[#237C70]" /> Edit Profile
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsDeleteOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 transition-all active:scale-[0.98]"
                 >
                   <Trash2 className="h-3.5 w-3.5 text-[#DC2626]" /> Delete Profile
                 </button>
@@ -230,14 +230,14 @@ export default function MemberDetailPage() {
 
             {/* Allergies & Medical Conditions */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-2 shadow-sm">
+              <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-2 shadow-card">
                 <h3 className="text-xs font-bold text-[#DC2626] dark:text-rose-400 uppercase tracking-wider">
                   Known Allergies
                 </h3>
                 {member.allergies && member.allergies.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {member.allergies.map((alg, idx) => (
-                      <span key={idx} className="rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200/50 px-2.5 py-0.5 text-xs font-medium text-[#DC2626] dark:text-rose-400">
+                      <span key={idx} className="rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200/50 px-2.5 py-0.5 text-xs font-medium text-[#DC2626] dark:text-rose-400">
                         {alg}
                       </span>
                     ))}
@@ -247,7 +247,7 @@ export default function MemberDetailPage() {
                 )}
               </div>
 
-              <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-2 shadow-sm">
+              <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-2 shadow-card">
                 <h3 className="text-xs font-bold text-[#E8B45A] uppercase tracking-wider">
                   Pre-Existing Conditions
                 </h3>
@@ -274,7 +274,7 @@ export default function MemberDetailPage() {
               </div>
 
               {isLoadingReports ? (
-                <div className="flex flex-col items-center justify-center rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-10 text-center shadow-sm">
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-10 text-center shadow-card">
                   <RefreshCw className="h-6 w-6 text-[#237C70] animate-spin mb-2" />
                   <p className="text-xs text-[#697873] dark:text-[#8FA69F]">Loading medical documents...</p>
                 </div>
@@ -289,7 +289,7 @@ export default function MemberDetailPage() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-8 text-center space-y-4 shadow-sm">
+                <div className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-8 text-center space-y-4 shadow-card">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] mx-auto text-[#237C70]">
                     <FileText className="h-6 w-6" />
                   </div>
@@ -316,7 +316,7 @@ export default function MemberDetailPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <Link
                   href={`/dashboard/medicines?member_id=${member.id}`}
-                  className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-1 hover:border-[#237C70]/40 card-hover-lift transition shadow-sm"
+                  className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-1 hover:border-[#237C70]/40 shadow-card hover:shadow-card-hover transition"
                 >
                   <div className="flex items-center gap-2 font-semibold text-xs text-[#123F3A] dark:text-[#EEF4EF]">
                     <Pill className="h-4 w-4 text-[#E8B45A]" /> Prescribed Medications
@@ -326,7 +326,7 @@ export default function MemberDetailPage() {
 
                 <Link
                   href={`/dashboard/metrics?member_id=${member.id}`}
-                  className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-1 hover:border-[#237C70]/40 card-hover-lift transition shadow-sm"
+                  className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-1 hover:border-[#237C70]/40 shadow-card hover:shadow-card-hover transition"
                 >
                   <div className="flex items-center gap-2 font-semibold text-xs text-[#123F3A] dark:text-[#EEF4EF]">
                     <Droplet className="h-4 w-4 text-[#237C70]" /> Health Metrics &amp; Trends
@@ -336,7 +336,7 @@ export default function MemberDetailPage() {
 
                 <Link
                   href={`/dashboard/timeline?member_id=${member.id}`}
-                  className="rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-1 hover:border-[#237C70]/40 card-hover-lift transition shadow-sm"
+                  className="rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 space-y-1 hover:border-[#237C70]/40 shadow-card hover:shadow-card-hover transition"
                 >
                   <div className="flex items-center gap-2 font-semibold text-xs text-[#123F3A] dark:text-[#EEF4EF]">
                     <FileText className="h-4 w-4 text-[#237C70]" /> Family Health Timeline

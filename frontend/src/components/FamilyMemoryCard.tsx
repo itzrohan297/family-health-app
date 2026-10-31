@@ -53,7 +53,7 @@ export function FamilyMemoryCard({ onOpenStudio, className = '' }: FamilyMemoryC
   if (!memory) {
     return (
       <div
-        className={`rounded-3xl border border-dashed border-[#237C70]/30 bg-gradient-to-tr from-[#FAF9F6] to-[#EEF4EF] dark:from-[#0D1C1A] dark:to-[#16332E] p-6 text-center space-y-3 ${className}`}
+        className={`rounded-2xl border border-dashed border-[#237C70]/30 bg-[#FAF9F6] dark:bg-[#0D1C1A] p-6 text-center space-y-3 shadow-card ${className}`}
       >
         <div className="h-11 w-11 rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] flex items-center justify-center mx-auto shadow-sm">
           <Camera className="h-5 w-5" />
@@ -69,7 +69,7 @@ export function FamilyMemoryCard({ onOpenStudio, className = '' }: FamilyMemoryC
         <button
           type="button"
           onClick={onOpenStudio}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#237C70] hover:bg-[#123F3A] text-white px-4 py-2 text-xs font-bold shadow-sm transition-all"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white px-5 py-2.5 text-xs font-bold shadow-card active:scale-[0.98] transition-all"
         >
           <Sparkles className="h-3.5 w-3.5" />
           <span>Add Family Portrait</span>
@@ -80,7 +80,7 @@ export function FamilyMemoryCard({ onOpenStudio, className = '' }: FamilyMemoryC
 
   return (
     <div
-      className={`rounded-3xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 sm:p-6 shadow-sm space-y-4 ${className}`}
+      className={`rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] p-5 sm:p-6 shadow-card space-y-4 ${className}`}
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">

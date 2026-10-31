@@ -222,15 +222,15 @@ export default function AIAssistantPage() {
 
       <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         {/* Page Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-3xl shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-6 rounded-2xl shadow-card">
           <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-[#123F3A] to-[#237C70] flex items-center justify-center text-white shadow-md shadow-[#237C70]/20">
+            <div className="h-12 w-12 rounded-2xl bg-[#123F3A] text-white flex items-center justify-center shadow-card">
               <Bot className="h-6 w-6" />
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-[#123F3A] dark:text-[#EEF4EF] flex items-center gap-2">
                 AI Health Assistant
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] border border-[#237C70]/30">
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] border border-[#237C70]/30">
                   <Sparkles className="h-3 w-3 inline mr-1 text-[#237C70]" /> {aiHealth?.provider_name || 'Multi-LLM Router'}
                 </span>
               </h1>
@@ -246,7 +246,7 @@ export default function AIAssistantPage() {
             <button
               type="button"
               onClick={() => setShowProviderDrawer((prev) => !prev)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-colors active:scale-[0.98]"
               title="Click to view full provider routing matrix"
             >
               <Layers className="h-3.5 w-3.5 text-[#237C70]" />
@@ -265,7 +265,7 @@ export default function AIAssistantPage() {
               type="button"
               onClick={handleTestConnections}
               disabled={isTestingProviders}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-2xl border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-full border border-[#E3EAE5] dark:border-white/10 bg-[#EEF4EF] dark:bg-[#1A3833] text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#DDF2E8] dark:hover:bg-[#193833] transition-colors disabled:opacity-50 active:scale-[0.98]"
               title="Execute live ping tests to measure latency across all AI providers"
             >
               <RefreshCw className={`h-3.5 w-3.5 text-[#237C70] ${isTestingProviders ? 'animate-spin' : ''}`} />
@@ -277,7 +277,7 @@ export default function AIAssistantPage() {
               <button
                 type="button"
                 onClick={handleClearChat}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#697873] hover:text-[#DC2626] border border-[#E3EAE5] dark:border-white/10 rounded-full hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors active:scale-[0.98]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear
@@ -288,19 +288,19 @@ export default function AIAssistantPage() {
 
         {/* Expandable AI Provider Routing Matrix */}
         {showProviderDrawer && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm transition-all duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-5 rounded-2xl shadow-card transition-all duration-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-[#E3EAE5] dark:border-white/10">
               <div>
-                <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-emerald-600" />
+                <h3 className="text-sm font-bold flex items-center gap-2 text-[#123F3A] dark:text-[#EEF4EF]">
+                  <Cpu className="h-4 w-4 text-[#237C70]" />
                   Provider Routing &amp; Verification Matrix
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-[#697873] dark:text-[#8FA69F] mt-0.5">
                   Ordered routing chain: Ollama (Local) &rarr; Gemini (Cloud) &rarr; OpenAI &rarr; Anthropic &rarr; LocalSafe
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-[#237C70] dark:text-[#38A394] flex items-center gap-1">
                   <Lock className="h-3 w-3" /> Zero-Leakage Privacy Guard Active
                 </span>
               </div>
@@ -317,28 +317,28 @@ export default function AIAssistantPage() {
                     key={idx}
                     className={`p-3.5 rounded-xl border transition-all ${
                       isOnline
-                        ? 'bg-slate-50 dark:bg-slate-800/50 border-emerald-300 dark:border-emerald-800'
+                        ? 'bg-[#EEF4EF]/50 dark:bg-[#16332E]/40 border-[#237C70]/30'
                         : isConfigured
                         ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/60'
-                        : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-800 opacity-75'
+                        : 'bg-[#FAF9F6] dark:bg-[#0D1C1A] border-[#E3EAE5] dark:border-white/10 opacity-75'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-1.5 font-bold text-xs">
+                      <div className="flex items-center gap-1.5 font-bold text-xs text-[#123F3A] dark:text-[#EEF4EF]">
                         <span>{p.provider_name}</span>
                         {isCloud ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#DDF2E8] text-[#123F3A]">
                             Cloud
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#DDF2E8] text-[#237C70]">
                             Local / Private
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-1">
                         {isOnline ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#237C70] dark:text-[#38A394]">
                             <CheckCircle2 className="h-3.5 w-3.5" /> Online
                           </span>
                         ) : isConfigured ? (
@@ -346,37 +346,37 @@ export default function AIAssistantPage() {
                             <AlertCircle className="h-3.5 w-3.5" /> Offline
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#697873]">
                             <XCircle className="h-3.5 w-3.5" /> No Key
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
+                    <div className="text-[11px] text-[#697873] dark:text-[#8FA69F] space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="opacity-75">Model:</span>
-                        <span className="font-mono text-[10px] font-medium truncate max-w-[140px]">
+                        <span className="font-mono text-[10px] font-medium truncate max-w-[140px] text-[#123F3A] dark:text-[#EEF4EF]">
                           {p.model_name || 'N/A'}
                         </span>
                       </div>
                       {p.latency_ms !== null && p.latency_ms !== undefined && (
                         <div className="flex items-center justify-between">
                           <span className="opacity-75">Ping Latency:</span>
-                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span className="font-semibold text-[#237C70] dark:text-[#38A394]">
                             {p.latency_ms} ms
                           </span>
                         </div>
                       )}
                       <div className="flex items-center justify-between">
                         <span className="opacity-75">Search Grounding:</span>
-                        <span className="font-medium">
+                        <span className="font-medium text-[#123F3A] dark:text-[#EEF4EF]">
                           {p.capabilities?.search_grounding ? 'Supported' : 'No'}
                         </span>
                       </div>
                     </div>
 
-                    <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400 italic line-clamp-2">
+                    <p className="mt-2 text-[10px] text-[#697873] dark:text-[#8FA69F] italic line-clamp-2">
                       {p.detail}
                     </p>
                   </div>
@@ -384,9 +384,9 @@ export default function AIAssistantPage() {
               })}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div className="mt-4 pt-3 border-t border-[#E3EAE5] dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[#697873] dark:text-[#8FA69F]">
               <span className="flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#237C70]" />
                 Sensitive medical reports are kept strictly on-device via Local Ollama unless explicit cloud consent is given.
               </span>
               <span className="font-medium">Automatic failover triggers on transient 429/timeout errors.</span>
@@ -397,13 +397,13 @@ export default function AIAssistantPage() {
         {/* Member Selector & Grounding Options Bar */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Member Selection Box */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-sm flex flex-col justify-center">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">
+          <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 p-4 rounded-2xl shadow-card flex flex-col justify-center">
+            <label className="text-xs font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider mb-2 block">
               Select Family Member
             </label>
             {isLoadingMembers ? (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading members...
+              <div className="flex items-center gap-2 text-xs text-[#697873]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#237C70]" /> Loading members...
               </div>
             ) : familyMembers.length === 0 ? (
               <p className="text-xs text-amber-600">No family members found. Please add a member first.</p>
@@ -411,7 +411,7 @@ export default function AIAssistantPage() {
               <select
                 value={selectedMemberId}
                 onChange={(e) => handleMemberChange(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm rounded-xl px-3 py-2 font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                className="w-full bg-[#FAF9F6] dark:bg-[#0D1C1A] border border-[#E3EAE5] dark:border-white/10 text-[#123F3A] dark:text-[#EEF4EF] text-sm rounded-full px-4 py-2 font-medium focus:ring-2 focus:ring-[#237C70] focus:outline-none"
               >
                 {familyMembers.map((member) => (
                   <option key={member.id} value={member.id}>
@@ -423,31 +423,31 @@ export default function AIAssistantPage() {
           </div>
 
           {/* Search Grounding & Safety Disclaimer Banner */}
-          <div className="md:col-span-2 bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-blue-900 dark:text-blue-200">
+          <div className="md:col-span-2 bg-[#EEF4EF]/70 dark:bg-[#16332E]/40 border border-[#237C70]/30 p-4 rounded-2xl shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#123F3A] dark:text-[#EEF4EF]">
             <div className="flex items-start gap-3 flex-1">
-              <ShieldAlert className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+              <ShieldAlert className="h-5 w-5 text-[#237C70] dark:text-[#38A394] shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold mb-0.5">Medical Safety &amp; Grounding Notice</p>
-                <p className="leading-relaxed opacity-90 text-[11px]">
-                  Answers are derived strictly from <strong className="underline">{selectedMember?.name || 'the selected family member'}</strong>&apos;s verified records. You can toggle Google Search Grounding to verify terms with live authoritative medical literature.
+                <p className="leading-relaxed opacity-90 text-[11px] text-[#697873] dark:text-[#8FA69F]">
+                  Answers are derived strictly from <strong className="underline text-[#123F3A] dark:text-[#EEF4EF]">{selectedMember?.name || 'the selected family member'}</strong>&apos;s verified records. You can toggle Google Search Grounding to verify terms with live authoritative medical literature.
                 </p>
               </div>
             </div>
 
             {/* Google Search Grounding Toggle */}
-            <label className="flex items-center gap-2.5 bg-white/80 dark:bg-slate-900/80 px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800 shadow-sm cursor-pointer select-none shrink-0 hover:bg-white transition-colors">
+            <label className="flex items-center gap-2.5 bg-white dark:bg-[#122825] px-3.5 py-2 rounded-full border border-[#E3EAE5] dark:border-white/10 shadow-card cursor-pointer select-none shrink-0 hover:bg-[#FAF9F6] transition-colors">
               <input
                 type="checkbox"
                 checked={enableSearchGrounding}
                 onChange={(e) => setEnableSearchGrounding(e.target.checked)}
-                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                className="rounded border-[#E3EAE5] text-[#237C70] focus:ring-[#237C70] h-4 w-4"
               />
               <div className="text-left">
-                <span className="font-bold text-xs flex items-center gap-1 text-slate-800 dark:text-slate-200">
-                  <Globe className="h-3.5 w-3.5 text-blue-600" />
+                <span className="font-bold text-xs flex items-center gap-1 text-[#123F3A] dark:text-[#EEF4EF]">
+                  <Globe className="h-3.5 w-3.5 text-[#237C70]" />
                   Google Search Grounding
                 </span>
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[10px] text-[#697873] dark:text-[#8FA69F] block">
                   {enableSearchGrounding ? 'Active (Live web citations)' : 'Disabled (Records only)'}
                 </span>
               </div>
@@ -456,10 +456,10 @@ export default function AIAssistantPage() {
         </div>
 
         {/* Chat Interface Main Card */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm flex flex-col h-[600px] overflow-hidden">
+        <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl shadow-card flex flex-col h-[600px] overflow-hidden">
           {/* Preset Suggestions Bar */}
-          <div className="border-b border-slate-100 dark:border-slate-800/80 p-3 bg-slate-50/50 dark:bg-slate-950/30 flex items-center gap-2 overflow-x-auto scrollbar-none">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 px-1">
+          <div className="border-b border-[#E3EAE5] dark:border-white/10 p-3 bg-[#FAF9F6] dark:bg-[#0D1C1A] flex items-center gap-2 overflow-x-auto scrollbar-none">
+            <span className="text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] uppercase tracking-wider shrink-0 px-1">
               Suggestions:
             </span>
             {presetPrompts.map((prompt, idx) => (
@@ -468,7 +468,7 @@ export default function AIAssistantPage() {
                 type="button"
                 onClick={() => handleSendMessage(prompt)}
                 disabled={isSending || !selectedMemberId}
-                className="shrink-0 text-xs font-medium px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-400 border border-slate-200 dark:border-slate-700 transition-colors disabled:opacity-50"
+                className="shrink-0 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-white dark:bg-[#122825] hover:bg-[#DDF2E8] hover:text-[#123F3A] dark:hover:bg-[#193833] dark:hover:text-[#38A394] border border-[#E3EAE5] dark:border-white/10 transition-colors disabled:opacity-50 active:scale-[0.98]"
               >
                 {prompt}
               </button>
@@ -478,18 +478,18 @@ export default function AIAssistantPage() {
           {/* Conversation Scroll Container */}
           <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
             {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
-                <div className="h-16 w-16 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4 border border-emerald-200 dark:border-emerald-800">
+              <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[#697873]">
+                <div className="h-16 w-16 rounded-2xl bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] flex items-center justify-center mb-4 shadow-card">
                   <Bot className="h-8 w-8" />
                 </div>
-                <h3 className="text-base font-bold text-slate-700 dark:text-slate-300">
+                <h3 className="text-base font-bold text-[#123F3A] dark:text-[#EEF4EF]">
                   Ask AI Health Assistant for {selectedMember?.name || 'Selected Member'}
                 </h3>
-                <p className="text-xs text-slate-500 max-w-md mt-1">
+                <p className="text-xs text-[#697873] dark:text-[#8FA69F] max-w-md mt-1">
                   Type a question below or pick a suggestion above. The assistant answers based strictly on stored medical records and medicines.
                 </p>
                 {enableSearchGrounding && (
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-900">
+                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#237C70] dark:text-[#38A394] bg-[#DDF2E8] dark:bg-[#193833] px-3 py-1 rounded-full border border-[#237C70]/30">
                     <Globe className="h-3 w-3" /> Search Grounding Enabled: Answers cite verified web medical sources.
                   </span>
                 )}
@@ -506,8 +506,8 @@ export default function AIAssistantPage() {
                   <div
                     className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
                       msg.role === 'user'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'bg-slate-800 text-emerald-400 border border-slate-700'
+                        ? 'bg-[#123F3A] text-white shadow-card'
+                        : 'bg-[#EEF4EF] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] border border-[#E3EAE5] dark:border-white/10'
                     }`}
                   >
                     {msg.role === 'user' ? <UserIcon className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
@@ -517,26 +517,26 @@ export default function AIAssistantPage() {
                   <div
                     className={`space-y-3 rounded-2xl p-4 text-sm leading-relaxed ${
                       msg.role === 'user'
-                        ? 'bg-emerald-600 text-white rounded-tr-none'
-                        : 'bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 rounded-tl-none'
+                        ? 'bg-[#237C70] text-white rounded-tr-none shadow-card'
+                        : 'bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 text-[#263633] dark:text-[#EEF4EF] rounded-tl-none shadow-card'
                     }`}
                   >
                     {/* Role Header, Badges & Timestamp */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-80 font-semibold border-b border-slate-200/50 dark:border-slate-700/50 pb-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-80 font-semibold border-b border-[#E3EAE5] dark:border-white/10 pb-1.5">
                       <div className="flex items-center gap-2">
                         <span>{msg.role === 'user' ? 'You' : 'AI Health Assistant'}</span>
                         {msg.providerUsed && (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DDF2E8] dark:bg-[#193833] text-[#123F3A] dark:text-[#38A394]">
                             {msg.providerUsed}
                           </span>
                         )}
                         {msg.isFallback && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800">
                             Fallback Active
                           </span>
                         )}
                         {msg.groundedSearchUsed && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DDF2E8] dark:bg-[#193833] text-[#237C70] dark:text-[#38A394] border border-[#237C70]/30">
                             <Globe className="h-3 w-3" /> Grounded Search
                           </span>
                         )}
@@ -598,9 +598,9 @@ export default function AIAssistantPage() {
 
                     {/* Assistant Metadata: Sources Used Traceability Pills */}
                     {msg.sourcesUsed && msg.sourcesUsed.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700/60">
-                        <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">
-                          <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                      <div className="mt-3 pt-3 border-t border-[#E3EAE5] dark:border-white/10">
+                        <div className="flex items-center gap-1 text-[11px] font-bold text-[#697873] dark:text-[#8FA69F] mb-2">
+                          <FileText className="h-3.5 w-3.5 text-[#237C70]" />
                           <span>Local Medical Records Referenced:</span>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -608,7 +608,7 @@ export default function AIAssistantPage() {
                             <Link
                               key={idx}
                               href="/dashboard/documents"
-                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-100/70 dark:bg-emerald-950/60 hover:bg-emerald-200 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-800 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DDF2E8] dark:bg-[#193833] hover:bg-[#cbe8dc] dark:hover:bg-[#132c28] border border-[#237C70]/30 text-[11px] font-semibold text-[#123F3A] dark:text-[#38A394] transition-all active:scale-[0.98]"
                               title={src.source_text ? `Snippet: ${src.source_text}` : 'View source report'}
                             >
                               <span>{src.label || 'Medical Report'}</span>
@@ -627,11 +627,11 @@ export default function AIAssistantPage() {
             {/* Sending Loading Bubble */}
             {isSending && (
               <div className="flex gap-3 max-w-2xl mr-auto">
-                <div className="h-8 w-8 rounded-full bg-slate-800 text-emerald-400 border border-slate-700 flex items-center justify-center shrink-0 text-xs font-bold">
+                <div className="h-8 w-8 rounded-full bg-[#EEF4EF] text-[#237C70] border border-[#E3EAE5] dark:border-white/10 flex items-center justify-center shrink-0 text-xs font-bold">
                   <Bot className="h-4 w-4" />
                 </div>
-                <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl rounded-tl-none p-4 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                <div className="bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl rounded-tl-none p-4 text-xs text-[#697873] dark:text-[#8FA69F] flex items-center gap-2 shadow-card">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#237C70]" />
                   <span>
                     {enableSearchGrounding
                       ? 'Analyzing medical context & retrieving authoritative web literature...'
@@ -644,15 +644,15 @@ export default function AIAssistantPage() {
 
           {/* Error Alert Footer */}
           {errorText && (
-            <div className="px-4 py-2 bg-red-50 dark:bg-red-950/50 border-t border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs flex items-center justify-between">
+            <div className="px-4 py-2.5 bg-rose-50 dark:bg-rose-950/50 border-t border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
+                <AlertTriangle className="h-4 w-4 text-[#DC2626] shrink-0" />
                 {errorText}
               </span>
               <button
                 type="button"
                 onClick={() => setErrorText(null)}
-                className="underline text-[11px] font-bold hover:text-red-900"
+                className="underline text-[11px] font-bold hover:text-rose-900"
               >
                 Dismiss
               </button>
@@ -660,7 +660,7 @@ export default function AIAssistantPage() {
           )}
 
           {/* Input Box Footer */}
-          <div className="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
+          <div className="p-3 sm:p-4 border-t border-[#E3EAE5] dark:border-white/10 bg-[#FAF9F6] dark:bg-[#0D1C1A]">
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -678,12 +678,12 @@ export default function AIAssistantPage() {
                     : 'Select a family member above to start chatting'
                 }
                 disabled={isSending || !selectedMemberId}
-                className="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none disabled:opacity-50"
+                className="flex-1 bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 text-[#263633] dark:text-[#EEF4EF] text-sm rounded-full px-4 py-2.5 focus:ring-2 focus:ring-[#237C70] focus:outline-none disabled:opacity-50"
               />
               <button
                 type="submit"
                 disabled={isSending || !inputMessage.trim() || !selectedMemberId}
-                className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm flex items-center gap-1.5 transition-all shadow-md shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-10 px-6 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-semibold text-sm flex items-center gap-1.5 transition-all shadow-card active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
