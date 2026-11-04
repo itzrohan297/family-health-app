@@ -398,25 +398,106 @@ export function getMedicineClinicalInformation(medicineName: string, lang = 'en'
  * Operates offline in the browser at ₹0 cost.
  * Uses high-precision Indian Pharmaceutical Database matching with honest failure handling.
  */
+/**
+ * Preprocesses image on an offscreen HTML canvas (in browser environments)
+ * to boost contrast and optimize binarization before OCR scanning.
+ */
+async function preprocessImageForOCR(file: File): Promise<string> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return URL.createObjectURL(file)
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image()
+    const objectUrl = URL.createObjectURL(file)
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve(objectUrl)
+          return
+        }
+
+        const maxDim = 1800
+        let { width, height } = img
+        if (width > maxDim || height > maxDim) {
+          if (width > height) {
+            height = Math.round((height * maxDim) / width)
+            width = maxDim
+          } else {
+            width = Math.round((width * maxDim) / height)
+            height = maxDim
+          }
+        }
+
+        canvas.width = width
+        canvas.height = height
+        ctx.drawImage(img, 0, 0, width, height)
+
+        const imgData = ctx.getImageData(0, 0, width, height)
+        const d = imgData.data
+
+        let minLum = 255
+        let maxLum = 0
+        const lums = new Uint8Array(width * height)
+
+        for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+          const lum = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])
+          lums[j] = lum
+          if (lum < minLum) minLum = lum
+          if (lum > maxLum) maxLum = lum
+        }
+
+        const range = maxLum - minLum || 1
+        for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+          const stretched = Math.round(((lums[j] - minLum) / range) * 255)
+          const val = stretched > 128 ? Math.min(255, stretched + 15) : Math.max(0, stretched - 15)
+          d[i] = val
+          d[i + 1] = val
+          d[i + 2] = val
+        }
+
+        ctx.putImageData(imgData, 0, 0)
+        canvas.toBlob((blob) => {
+          if (blob) {
+            URL.revokeObjectURL(objectUrl)
+            resolve(URL.createObjectURL(blob))
+          } else {
+            resolve(objectUrl)
+          }
+        }, 'image/jpeg', 0.95)
+      } catch {
+        resolve(objectUrl)
+      }
+    }
+    img.onerror = () => resolve(objectUrl)
+    img.src = objectUrl
+  })
+}
+
+/**
+ * Free Client-Side Tesseract OCR Fallback with Image Preprocessing & Multi-Ingredient Tube Recognition
+ */
 export async function runClientSideMedicineOCR(
   file: File
 ): Promise<MedicineScanResponse> {
   const worker = await createWorker('eng')
 
   try {
-    const imageUrl = URL.createObjectURL(file)
+    const imageUrl = await preprocessImageForOCR(file)
     const result = await worker.recognize(imageUrl)
     URL.revokeObjectURL(imageUrl)
 
     const rawText = result.data.text || ''
     const ocrConfidence = (result.data.confidence || 0) / 100
 
-    // 1. Detect Strength (e.g., 650 mg, 500 mg, 10 mg, 20 mcg, 5 ml, 60000 IU)
-    const strengthMatch = rawText.match(/\b(\d+(?:\.\d+)?)\s*(mg|g|mcg|ml|iu|%)\b/i)
-    const strength = strengthMatch ? `${strengthMatch[1]} ${strengthMatch[2].toUpperCase()}` : null
+    // 1. Detect Strength (% w/w, % w/v, %, mg, g, mcg, ml, iu)
+    const strengthMatch = rawText.match(/\b(\d+(?:\.\d+)?)\s*(?:%\s*w\/w|%\s*w\/v|%|mg|g|mcg|ml|iu)\b/i)
+    const strength = strengthMatch ? strengthMatch[0].trim().toUpperCase() : null
 
-    // 2. Detect Dosage Form (Tablet, Capsule, Syrup, Ointment, Injection, Drops, Inhaler, Gel)
-    const formMatch = rawText.match(/\b(tablets?|capsules?|syrup|suspension|injections?|ointment|gel|cream|drops?|inhaler)\b/i)
+    // 2. Detect Dosage Form (Cream, Ointment, Gel, Lotion, Drops, Inhaler, Tablet, Capsule, Syrup, Suspension)
+    const formMatch = rawText.match(/\b(cream|ointment|gel|lotion|drops?|inhaler|tablets?|capsules?|syrup|suspension|injections?)\b/i)
     let dosageForm = formMatch ? formMatch[1] : null
     if (dosageForm) {
       dosageForm = dosageForm.charAt(0).toUpperCase() + dosageForm.slice(1).toLowerCase()
@@ -430,7 +511,11 @@ export async function runClientSideMedicineOCR(
     const batchMatch = rawText.match(/\b(?:b\.?\s*no\.?|batch\s*(?:no\.?|#)|lot\s*(?:no\.?|#)?)\s*[:.]?\s*([A-Za-z0-9\-]+)/i)
     const batchNumber = batchMatch ? batchMatch[1].trim() : null
 
-    // 5. High-Confidence Indian Medicine Database Matching & Candidate Suggestions
+    // 5. Detect MRP (e.g. MRP Rs. 65.00)
+    const mrpMatch = rawText.match(/\b(?:m\.?r\.?p\.?|rs\.?|inr)\s*[:.]?\s*(?:rs\.?)?\s*([0-9]+(?:\.[0-9]{2})?)/i)
+    const mrp = mrpMatch ? `₹ ${mrpMatch[1].trim()}` : null
+
+    // 6. High-Confidence Indian Medicine Database Matching & Candidate Suggestions
     const dbMatch = searchIndianMedicines(rawText)
     const rawSuggestions = findIndianMedicineCandidates(rawText, 5)
 
@@ -438,6 +523,8 @@ export async function runClientSideMedicineOCR(
       medicine_name: s.match.brandName,
       brand_name: s.match.brandName,
       generic_name: s.match.genericName,
+      product_type: s.match.productCategory || 'tablet',
+      active_ingredients: s.match.activeIngredients,
       strength: strength || s.match.commonStrengths[0],
       dosage_form: dosageForm || s.match.dosageForms[0],
       manufacturer: s.match.manufacturer,
@@ -448,6 +535,7 @@ export async function runClientSideMedicineOCR(
     let brandName: string | null = null
     let genericName: string | null = null
     let manufacturer: string | null = null
+    let productType: string = dosageForm ? dosageForm.toLowerCase() : 'tablet'
     let finalConfidence = 0.2
 
     if (dbMatch.match && dbMatch.confidence >= 0.70) {
@@ -455,19 +543,21 @@ export async function runClientSideMedicineOCR(
       brandName = dbMatch.match.brandName
       genericName = dbMatch.match.genericName
       manufacturer = dbMatch.match.manufacturer
+      productType = dbMatch.match.productCategory || productType
       finalConfidence = Math.max(0.85, dbMatch.confidence)
     } else if (suggestions.length > 0 && (suggestions[0].confidence ?? 0) >= 0.65) {
       candidateName = suggestions[0].medicine_name || null
       brandName = suggestions[0].brand_name || null
       genericName = suggestions[0].generic_name || null
       manufacturer = suggestions[0].manufacturer || null
+      productType = suggestions[0].product_type || productType
       finalConfidence = suggestions[0].confidence ?? 0.65
     } else {
-      // Look for standard IP/BP/USP formulation lines
-      const ipMatch = rawText.match(/([A-Za-z]{3,20}(?:\s+[A-Za-z]{3,15})?)\s+(?:Tablets|Capsules|Syrup|Injection)\s+I\.?P\.?/i)
+      // Look for standard IP/BP/USP formulation lines (e.g., Framycetin Skin Cream I.P.)
+      const ipMatch = rawText.match(/([A-Za-z\-]{3,25}(?:\s+[A-Za-z\-]{3,20})?)\s+(?:Cream|Ointment|Gel|Eye\s+Drops|Inhaler|Tablets?|Capsules?|Syrup|Injection)\s+(?:I\.?P\.?|B\.?P\.?|U\.?S\.?P\.?)/i)
       if (ipMatch && ipMatch[1]) {
         const potential = ipMatch[1].trim()
-        const noiseWords = ['each', 'contains', 'uncoated', 'film', 'coated', 'prolonged', 'release', 'sustained', 'schedule']
+        const noiseWords = ['each', 'contains', 'uncoated', 'film', 'coated', 'prolonged', 'release', 'sustained', 'schedule', 'topical']
         if (!noiseWords.includes(potential.toLowerCase())) {
           candidateName = potential
           brandName = potential
@@ -481,7 +571,7 @@ export async function runClientSideMedicineOCR(
     if (!strength) uncertain.push('strength')
     if (!dosageForm) uncertain.push('dosage_form')
 
-    // HONEST FAILURE HANDLING: If no medicine could be identified with reasonable confidence
+    // Honest handling: If no medicine could be identified with reasonable confidence
     if (!candidateName || finalConfidence < 0.60) {
       return {
         success: false,
@@ -491,8 +581,12 @@ export async function runClientSideMedicineOCR(
           medicine_name: null,
           brand_name: null,
           generic_name: null,
+          product_type: productType,
           strength: strength || null,
           dosage_form: dosageForm || null,
+          batch_number: batchNumber,
+          expiry_date: expiryDate,
+          mrp: mrp,
           confidence: finalConfidence,
         },
         suggestions: suggestions.length > 0 ? suggestions : undefined,
@@ -506,9 +600,14 @@ export async function runClientSideMedicineOCR(
       medicine_name: candidateName,
       brand_name: brandName,
       generic_name: genericName,
+      product_type: productType,
+      active_ingredients: dbMatch.match?.activeIngredients || [],
       strength: strength || (dbMatch.match ? dbMatch.match.commonStrengths[0] : null),
       dosage_form: dosageForm || (dbMatch.match ? dbMatch.match.dosageForms[0] : null),
       manufacturer: manufacturer || (dbMatch.match ? dbMatch.match.manufacturer : null),
+      batch_number: batchNumber,
+      expiry_date: expiryDate,
+      mrp: mrp,
       visible_instructions: rawText.slice(0, 300),
       confidence: finalConfidence,
     }
@@ -521,7 +620,7 @@ export async function runClientSideMedicineOCR(
       suggestions: suggestions.filter((s) => s.medicine_name !== candidateName),
       uncertain_fields: uncertain,
       source_text: rawText,
-      disclaimer: `Medicine identified with ${(finalConfidence * 100).toFixed(0)}% confidence using Indian Drug Database matching (OCR: ${(ocrConfidence * 100).toFixed(0)}%). ${expiryDate ? `Detected Expiry: ${expiryDate}. ` : ''}${batchNumber ? `Batch: ${batchNumber}. ` : ''}Please verify physical packaging before saving.`,
+      disclaimer: `Medicine identified with ${(finalConfidence * 100).toFixed(0)}% confidence using Indian Drug Database matching (OCR: ${(ocrConfidence * 100).toFixed(0)}%). ${expiryDate ? `Detected Expiry: ${expiryDate}. ` : ''}${batchNumber ? `Batch: ${batchNumber}. ` : ''}${mrp ? `MRP: ${mrp}. ` : ''}Please verify physical packaging before saving.`,
     }
   } finally {
     await worker.terminate()

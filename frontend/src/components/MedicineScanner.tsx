@@ -76,10 +76,14 @@ export function MedicineScanner({
   const [packagingType, setPackagingType] = useState<string>('auto')
   const [activeQA, setActiveQA] = useState<'uses' | 'ingredients' | 'warnings' | 'timing' | 'storage' | null>(null)
 
-  // Image Files & Previews
+  // Image Files & Previews (Supports Front & Back Packaging Capture)
   const [originalFile, setOriginalFile] = useState<File | null>(null)
   const [activeFile, setActiveFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [captureSide, setCaptureSide] = useState<'front' | 'back'>('front')
+  const [backFile, setBackFile] = useState<File | null>(null)
+  const [backPreviewUrl, setBackPreviewUrl] = useState<string | null>(null)
+  const [qualityWarning, setQualityWarning] = useState<string | null>(null)
 
   // Scanning progress steps
   const [scanStepIndex, setScanStepIndex] = useState<number>(0)
@@ -121,6 +125,7 @@ export function MedicineScanner({
   function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     setErrorMessage(null)
     setSaveSuccess(null)
+    setQualityWarning(null)
     const file = e.target.files?.[0]
     if (!file) return
 
@@ -145,10 +150,29 @@ export function MedicineScanner({
     e.target.value = ''
   }
 
-  // Handle Crop Confirmation
+  // Handle Crop Confirmation with Image Quality Check
   function handleCropConfirmed(croppedFile: File, croppedPreviewUrl: string) {
-    setActiveFile(croppedFile)
-    setPreviewUrl(croppedPreviewUrl)
+    if (captureSide === 'back') {
+      setBackFile(croppedFile)
+      setBackPreviewUrl(croppedPreviewUrl)
+    } else {
+      setActiveFile(croppedFile)
+      setPreviewUrl(croppedPreviewUrl)
+    }
+
+    // Inspect resolution and aspect ratio for blurry / miniature crops
+    if (typeof window !== 'undefined') {
+      const testImg = new Image()
+      testImg.onload = () => {
+        if (testImg.width < 240 || testImg.height < 140) {
+          setQualityWarning('Image crop is quite small. Ensure active ingredients (% w/w) and brand name are sharp and legible.')
+        } else {
+          setQualityWarning(null)
+        }
+      }
+      testImg.src = croppedPreviewUrl
+    }
+
     setFlowState('preview_ready')
   }
 
@@ -378,8 +402,11 @@ export function MedicineScanner({
               <span className="text-[10px] uppercase font-bold text-slate-500 mr-1">Package Form:</span>
               {[
                 { id: 'auto', label: 'Auto Detect' },
+                { id: 'cream', label: '🧴 Cream / Ointment' },
                 { id: 'blister', label: '💊 Blister Strip' },
-                { id: 'bottle', label: '🍾 Syrup/Bottle' },
+                { id: 'bottle', label: '🍾 Syrup / Bottle' },
+                { id: 'drops', label: '💧 Eye / Ear Drops' },
+                { id: 'inhaler', label: '🌬️ Inhaler / Respule' },
                 { id: 'carton', label: '📦 Carton Box' },
                 { id: 'prescription', label: '📄 Prescription' },
               ].map((p) => (
@@ -440,6 +467,13 @@ export function MedicineScanner({
       {/* STAGE 2: PREVIEW READY (POST-CROP, PRE-SCAN CONFIRMATION) */}
       {flowState === 'preview_ready' && previewUrl && (
         <div className="space-y-4 animate-in fade-in duration-150">
+          {qualityWarning && (
+            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 p-3 rounded-xl text-xs flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+              <span>{qualityWarning}</span>
+            </div>
+          )}
+
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center gap-4">
             <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-xl overflow-hidden bg-black shrink-0 border-2 border-teal-500/40 shadow-inner flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -572,6 +606,17 @@ export function MedicineScanner({
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
               <button
                 type="button"
+                onClick={() => {
+                  setCaptureSide('back')
+                  cameraInputRef.current?.click()
+                }}
+                className="px-3.5 py-1.5 rounded-full border border-teal-500/30 bg-teal-50 dark:bg-teal-950/50 text-xs font-semibold text-teal-800 dark:text-teal-200 hover:bg-teal-100 transition-colors active:scale-[0.98]"
+                title="Scan back of tube or strip to read active ingredients, batch & expiry date"
+              >
+                Scan Back Side
+              </button>
+              <button
+                type="button"
                 onClick={() => setFlowState('cropping')}
                 className="px-3.5 py-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
               >
@@ -614,6 +659,11 @@ export function MedicineScanner({
                         {confirmedStrength}
                       </span>
                     )}
+                    {scanResult?.candidate?.product_type && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-300 capitalize">
+                        {scanResult.candidate.product_type}
+                      </span>
+                    )}
                     {clinicalInfo?.schedule && (
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         clinicalInfo.schedule === 'OTC'
@@ -645,6 +695,58 @@ export function MedicineScanner({
                   </div>
                 </div>
 
+                {/* Active Ingredients & Composition List (for creams, ointments, combination medicines) */}
+                {scanResult.candidate?.active_ingredients && scanResult.candidate.active_ingredients.length > 0 && (
+                  <div className="p-3 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-teal-500/20 space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 block">
+                      Active Composition &amp; Strengths:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {scanResult.candidate.active_ingredients.map((ing, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-100 border border-teal-200 dark:border-teal-800 shadow-2xs"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
+                          <span>{ing.name}</span>
+                          {ing.concentration && (
+                            <span className="text-[10px] font-bold text-teal-700 dark:text-teal-300 bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-teal-200 dark:border-teal-700">
+                              {ing.concentration}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Packaging Metadata: Batch, Mfg Date, Expiry Date, MRP */}
+                {(scanResult.candidate?.batch_number || scanResult.candidate?.expiry_date || scanResult.candidate?.manufacturing_date || scanResult.candidate?.mrp) && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] pt-1">
+                    {scanResult.candidate.expiry_date && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-2.5 py-1 rounded-lg">
+                        <Clock className="h-3 w-3 text-rose-500" />
+                        <span>Exp: {scanResult.candidate.expiry_date}</span>
+                      </span>
+                    )}
+                    {scanResult.candidate.batch_number && (
+                      <span className="font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg">
+                        Batch: {scanResult.candidate.batch_number}
+                      </span>
+                    )}
+                    {scanResult.candidate.manufacturing_date && (
+                      <span className="font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg">
+                        Mfg: {scanResult.candidate.manufacturing_date}
+                      </span>
+                    )}
+                    {scanResult.candidate.mrp && (
+                      <span className="font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-lg">
+                        MRP: {scanResult.candidate.mrp}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {/* Manufacturer & Class Info */}
                 <div className="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-slate-600 dark:text-slate-300 pt-1 border-t border-teal-500/10">
                   {clinicalInfo?.manufacturer && (
@@ -665,6 +767,33 @@ export function MedicineScanner({
                   )}
                 </div>
               </div>
+
+              {/* Free External Drug Grounding Notice (openFDA / RxNorm) */}
+              {scanResult.external_grounding?.verified && (
+                <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 space-y-1.5 text-xs animate-in fade-in">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5 text-[11px]">
+                      <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+                      <span>Grounding Verification: {scanResult.external_grounding.source}</span>
+                    </span>
+                    <span className="text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/60 px-2 py-0.5 rounded-full">
+                      Verified Clinical Monograph
+                    </span>
+                  </div>
+                  {scanResult.external_grounding.clinical_purpose && (
+                    <p className="text-[11px] text-blue-950 dark:text-blue-100 leading-relaxed">
+                      <span className="font-semibold">Clinical Purpose: </span>
+                      {scanResult.external_grounding.clinical_purpose}
+                    </p>
+                  )}
+                  {scanResult.external_grounding.warning_summary && (
+                    <p className="text-[11px] text-blue-900 dark:text-blue-200 leading-relaxed">
+                      <span className="font-semibold">Safety Note: </span>
+                      {scanResult.external_grounding.warning_summary}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Interactive Medicine Q&A Chips */}
               <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800">
@@ -827,19 +956,31 @@ export function MedicineScanner({
                   <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">
                     Potential Matches Detected on Package (Tap to confirm):
                   </span>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-col sm:flex-row flex-wrap gap-2">
                     {scanResult.suggestions.map((s, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => handleSelectCandidate(s)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-500/30 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 text-teal-800 dark:text-teal-200 text-xs font-bold transition-all shadow-sm"
+                        className="inline-flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-xl border border-teal-500/30 bg-white dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700/60 text-teal-900 dark:text-teal-100 text-xs font-bold transition-all shadow-2xs text-left"
                       >
-                        <Pill className="h-3.5 w-3.5 text-teal-600" />
-                        <span>{s.medicine_name}</span>
-                        {s.strength && (
-                          <span className="text-[10px] font-normal text-slate-500">
-                            ({s.strength})
+                        <div className="flex items-center gap-1.5">
+                          <Pill className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+                          <span className="text-slate-900 dark:text-slate-100">{s.medicine_name}</span>
+                          {s.strength && (
+                            <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-900/40 px-1.5 py-0.5 rounded border border-teal-200 dark:border-teal-700">
+                              {s.strength}
+                            </span>
+                          )}
+                        </div>
+                        {s.generic_name && (
+                          <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 sm:border-l sm:border-slate-200 dark:sm:border-slate-700 sm:pl-2">
+                            {s.generic_name}
+                          </span>
+                        )}
+                        {s.confidence !== undefined && (
+                          <span className="text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-900/60 px-1.5 py-0.5 rounded-full">
+                            {Math.round(s.confidence * 100)}% match
                           </span>
                         )}
                       </button>

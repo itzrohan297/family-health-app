@@ -419,14 +419,25 @@ export async function fetchUpcomingReminders(memberId: string): Promise<Medicine
   }
 }
 
+export interface ActiveIngredientItem {
+  name: string
+  concentration?: string
+}
+
 export interface MedicineScanCandidate {
   medicine_name?: string | null
   brand_name?: string | null
   generic_name?: string | null
+  product_type?: string | null
+  active_ingredients?: ActiveIngredientItem[]
   strength?: string | null
   dosage_form?: string | null
   manufacturer?: string | null
   pack_size?: string | null
+  batch_number?: string | null
+  manufacturing_date?: string | null
+  expiry_date?: string | null
+  mrp?: string | null
   visible_instructions?: string | null
   confidence?: number
 }
@@ -450,6 +461,18 @@ export interface MedicineScanResponse {
     food_timing: string
     indications?: string[]
     warning_alerts?: string
+  } | null
+  external_grounding?: {
+    source: string
+    brand_name?: string
+    generic_name?: string
+    active_ingredients?: string[]
+    dosage_form?: string
+    clinical_purpose?: string
+    warning_summary?: string
+    storage_advice?: string
+    external_id?: string
+    verified: boolean
   } | null
 }
 
@@ -481,29 +504,42 @@ export async function scanMedicinePhoto(file: File, memberId?: string, packaging
 
     if (res.ok) {
       const data = await res.json()
-      if (data && (data.success || data.medicine_name || data.candidate || data.suggestions)) {
-        // Normalize response
+      if (data && typeof data === 'object') {
+        const rawSuggestions = data.candidates || data.suggestions || []
+        const hasIdentified = Boolean(data.success || data.medicine_name || data.brand_name)
+
+        const candidate: MedicineScanCandidate = data.candidate || {
+          medicine_name: data.medicine_name || data.brand_name || (rawSuggestions[0]?.medicine_name ?? null),
+          brand_name: data.brand_name || data.medicine_name || (rawSuggestions[0]?.brand_name ?? null),
+          generic_name: data.generic_name || (rawSuggestions[0]?.generic_name ?? null),
+          product_type: data.product_type || data.packaging_detected || packagingType,
+          active_ingredients: data.active_ingredients || rawSuggestions[0]?.active_ingredients || [],
+          strength: data.strength || rawSuggestions[0]?.strength || null,
+          dosage_form: data.dosage_form || rawSuggestions[0]?.dosage_form || null,
+          manufacturer: data.manufacturer || rawSuggestions[0]?.manufacturer || null,
+          batch_number: data.batch_number || null,
+          manufacturing_date: data.manufacturing_date || null,
+          expiry_date: data.expiry_date || null,
+          mrp: data.mrp || null,
+          visible_instructions: data.visible_instructions || null,
+          confidence: data.confidence ?? 0.85,
+        }
+
         return {
-          success: Boolean(data.success || data.medicine_name),
+          success: hasIdentified,
           provider_used: data.provider_used || 'Google Gemini 1.5 Flash Vision',
           is_fallback: Boolean(data.is_fallback),
-          confidence: data.confidence ?? 0.85,
-          packaging_detected: data.packaging_detected || packagingType,
-          candidate: data.candidate || {
-            medicine_name: data.medicine_name || data.brand_name || null,
-            brand_name: data.brand_name || data.medicine_name || null,
-            generic_name: data.generic_name || null,
-            strength: data.strength || null,
-            dosage_form: data.dosage_form || null,
-            manufacturer: data.manufacturer || null,
-            visible_instructions: data.visible_instructions || null,
-            confidence: data.confidence ?? 0.85,
-          },
-          suggestions: data.candidates || data.suggestions || [],
-          uncertain_fields: data.uncertain_fields || [],
+          confidence: data.confidence ?? (hasIdentified ? 0.85 : 0.40),
+          packaging_detected: data.packaging_detected || candidate.product_type || packagingType,
+          candidate,
+          suggestions: rawSuggestions,
+          uncertain_fields: data.uncertain_fields || (hasIdentified ? [] : ['medicine_name']),
           source_text: data.source_text || '',
-          disclaimer: data.disclaimer || 'Verified against Indian pharmaceutical formulary and CDSCO records.',
+          disclaimer: data.disclaimer || (hasIdentified
+            ? 'Verified against Indian pharmaceutical formulary and CDSCO records.'
+            : 'Packaging not confidently identified. Please verify photo clarity or select from suggested matches.'),
           matched_formulary: data.matched_formulary || null,
+          external_grounding: data.external_grounding || null,
         }
       }
     }
@@ -542,7 +578,7 @@ export async function scanMedicinePhoto(file: File, memberId?: string, packaging
     console.warn('[Medicine Scan] FastAPI backend unreachable:', backendErr)
   }
 
-  // 2. Client-side Tesseract OCR Fallback (Operates offline at ₹0 cost)
+  // 3. Client-side Tesseract OCR Fallback (Operates offline at ₹0 cost)
   try {
     const { runClientSideMedicineOCR } = await import('./medicine-knowledge')
     return await runClientSideMedicineOCR(file)

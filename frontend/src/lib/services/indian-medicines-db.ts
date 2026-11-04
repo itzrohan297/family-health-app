@@ -4,6 +4,11 @@
  * Supports plain-language explanations in 7 Indian locales: en, hi, gu, ta, te, ml, kn.
  */
 
+export interface ActiveIngredientDetail {
+  name: string
+  concentration?: string
+}
+
 export interface IndianMedicineEntry {
   id: string
   brandName: string
@@ -13,8 +18,11 @@ export interface IndianMedicineEntry {
   commonBrands: string[]
   dosageForms: string[]
   commonStrengths: string[]
+  productCategory?: 'tablet' | 'capsule' | 'cream' | 'ointment' | 'gel' | 'syrup' | 'drops' | 'inhaler' | 'lotion'
+  activeIngredients?: ActiveIngredientDetail[]
+  compositionText?: string
   schedule: 'OTC' | 'Schedule H' | 'Schedule H1' | 'Schedule X'
-  foodTiming: 'with_food' | 'before_food' | 'after_food' | 'empty_stomach' | 'any_time'
+  foodTiming: 'with_food' | 'before_food' | 'after_food' | 'empty_stomach' | 'any_time' | 'external_use_only'
   indications: Record<string, string[]>
   commonSideEffects: Record<string, string[]>
   warningAlerts: Record<string, string>
@@ -1064,12 +1072,16 @@ export const INDIAN_MEDICINE_DATABASE: IndianMedicineEntry[] = [
   // 25. ASTHALIN (Salbutamol)
   {
     id: 'asthalin',
-    brandName: 'Asthalin',
+    brandName: 'Asthalin Inhaler',
     genericName: 'Salbutamol / Albuterol Sulfate',
+    productCategory: 'inhaler',
+    activeIngredients: [
+      { name: 'Salbutamol Sulphate', concentration: '100 mcg/puff' }
+    ],
     therapeuticClass: 'Short-Acting Beta-2 Agonist (Bronchodilator / Quick Relief)',
     manufacturer: 'Cipla Limited',
-    commonBrands: ['Asthalin', 'Ventorlin', 'Deriphyllin'],
-    dosageForms: ['Inhaler (MDI)', 'Tablet', 'Respules', 'Syrup'],
+    commonBrands: ['Asthalin', 'Asthalin Inhaler', 'Ventorlin', 'Deriphyllin'],
+    dosageForms: ['Inhaler', 'Tablet', 'Respules', 'Syrup'],
     commonStrengths: ['100 mcg/puff', '2 mg', '4 mg'],
     schedule: 'Schedule H',
     foodTiming: 'any_time',
@@ -1408,15 +1420,20 @@ export const INDIAN_MEDICINE_DATABASE: IndianMedicineEntry[] = [
   // 33. BETNOVATE-N (Betamethasone + Neomycin)
   {
     id: 'betnovate-n',
-    brandName: 'Betnovate-N',
-    genericName: 'Betamethasone Valerate (0.1% w/w) + Neomycin Sulphate (0.5% w/w)',
-    therapeuticClass: 'Topical Corticosteroid & Antibiotic',
+    brandName: 'Betnovate-N Cream',
+    genericName: 'Betamethasone Valerate + Neomycin Sulphate',
+    productCategory: 'cream',
+    activeIngredients: [
+      { name: 'Betamethasone Valerate', concentration: '0.1% w/w' },
+      { name: 'Neomycin Sulphate', concentration: '0.5% w/w' }
+    ],
+    therapeuticClass: 'Topical Corticosteroid & Antibiotic Combination',
     manufacturer: 'GlaxoSmithKline Pharmaceuticals (GSK)',
-    commonBrands: ['Betnovate-N', 'Betnovate-C', 'Tenovate'],
+    commonBrands: ['Betnovate-N', 'Betnovate N', 'Betnovate Cream', 'Tenovate'],
     dosageForms: ['Cream', 'Ointment'],
-    commonStrengths: ['20 g tube'],
+    commonStrengths: ['0.1% + 0.5% w/w (20 g)', '0.1% + 0.5% w/w (50 g)'],
     schedule: 'Schedule H',
-    foodTiming: 'any_time',
+    foodTiming: 'external_use_only',
     indications: {
       en: ['Inflammatory dermatoses with secondary bacterial infection', 'Eczema flare-ups', 'Psoriasis localized patches'],
       hi: ['त्वचा में सूजन व जीवाणु संक्रमण', 'एक्जिमा की गंभीर खुजली', 'सोरायसिस के धब्बे'],
@@ -1532,8 +1549,402 @@ export const INDIAN_MEDICINE_DATABASE: IndianMedicineEntry[] = [
     },
     doctorQuestions: ['What pulse / heart rate range should I maintain on Metolar?'],
     keywords: ['metolar', 'metolar25', 'metoprolol', 'betaloc', 'beta blocker', 'cipla', 'heart rate'],
+  },
+  // 37. SOFRAMYCIN SKIN CREAM (Framycetin Sulphate)
+  {
+    id: 'soframycin-cream',
+    brandName: 'Soframycin Skin Cream',
+    genericName: 'Framycetin Sulphate',
+    productCategory: 'cream',
+    therapeuticClass: 'Topical Aminoglycoside Antibiotic (Bacterial Skin Infections & Cuts)',
+    manufacturer: 'Sanofi India Ltd',
+    commonBrands: ['Soframycin', 'Soframycin Cream', 'Framycetin Cream'],
+    dosageForms: ['Cream'],
+    commonStrengths: ['1% w/w (30 g)', '1% w/w (100 g)'],
+    activeIngredients: [
+      { name: 'Framycetin Sulphate', concentration: '1% w/w' }
+    ],
+    compositionText: 'Framycetin Sulphate I.P. 1% w/w in a non-greasy cream base',
+    schedule: 'Schedule H',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Bacterial skin infections', 'Infected superficial burns', 'Minor cuts, wounds, scalds and abrasions', 'Boils and folliculitis'],
+      hi: ['त्वचा के जीवाणु संक्रमण', 'हल्के जले हुए घाव', 'छोटे घाव, खरोंच और छाले', 'फुंसी और बालों की जड़ का संक्रमण'],
+      gu: ['ચામડીના બેક્ટેરિયલ ચેપ', 'દાઝેલા ઘા', 'નાના ઘા અને કટ્સ', 'ગુમડાં અને ફોલ્લા'],
+      ta: ['பாக்டீரியா தோல் தொற்றுகள்', 'லேசான தீக்காயங்கள்', 'சிறு காயங்கள் மற்றும் சிராய்ப்புகள்'],
+      te: ['చర్మ బాక్టీరియల్ ఇన్ఫెక్షన్లు', 'కాలిన గాయాలు', 'చిన్న గాయాలు మరియు గీతలు'],
+      ml: ['ത്വക്കിലെ അണുബാധകൾ', 'പൊള്ളലുകൾ', 'ചെറിയ മുറിവുകൾ'],
+      kn: ['ಚರ್ಮದ ಸೋಂಕುಗಳು', 'ಸುಟ್ಟ ಗಾಯಗಳು', 'ಸಣ್ಣ ಗಾಯಗಳು']
+    },
+    commonSideEffects: {
+      en: ['Local skin irritation or redness (rare)', 'Mild burning sensation on open cut'],
+      hi: ['लगाने वाली जगह पर हल्की जलन या लालिमा'],
+      gu: ['ચામડી પર હળવી બળતરા'],
+      ta: ['லேசான எரிச்சல்'],
+      te: ['తేలికపాటి మంట'],
+      ml: ['ചെറിയ പുകച്ചിൽ'],
+      kn: ['ಸ್ವಲ್ಪ ಉರಿ']
+    },
+    warningAlerts: {
+      en: 'FOR EXTERNAL TOPICAL USE ONLY. Avoid applying over large open burn areas to prevent systemic aminoglycoside toxicity. Do not apply into eyes.',
+      hi: 'केवल बाहरी त्वचा पर लगाएं। आंखों में न जाने दें। बहुत बड़े खुले घावों पर न लगाएं।',
+      gu: 'માત્ર બાહ્ય ઉપયોગ માટે. આંખોમાં નાખશો નહીં.',
+      ta: 'வெளிப்புற பயன்பாட்டிற்கு மட்டுமே. கண்களில் படாமல் பார்த்துக் கொள்ளவும்.',
+      te: 'బాహ్య ఉపయోగానికి మాత్రమే. కళ్ళలో వేయకండి.',
+      ml: 'ബാഹ്യ ഉപയോഗത്തിന് മാത്രം. കണ്ണിൽ വീഴാതെ സൂക്ഷിക്കുക.',
+      kn: 'ಬಾಹ್ಯ ಬಳಕೆಗೆ ಮಾತ್ರ. ಕಣ್ಣುಗಳಿಗೆ ಹಾಕಬೇಡಿ.'
+    },
+    doctorQuestions: ['How many days should I continue applying Soframycin on this wound?'],
+    keywords: ['soframycin', 'framycetin', 'sanofi', 'antibiotic cream', 'burn cream', 'wound cream']
+  },
+  // 38. CANDID-B / CANDID CREAM (Clotrimazole + Beclomethasone)
+  {
+    id: 'candid-b',
+    brandName: 'Candid-B Cream',
+    genericName: 'Clotrimazole + Beclomethasone Dipropionate',
+    productCategory: 'cream',
+    therapeuticClass: 'Antifungal with Anti-inflammatory Steroid (Ringworm, Jock Itch, Athlete\'s Foot)',
+    manufacturer: 'Glenmark Pharmaceuticals',
+    commonBrands: ['Candid-B', 'Candid B', 'Candid Cream', 'Candid V'],
+    dosageForms: ['Cream', 'Lotion'],
+    commonStrengths: ['1% + 0.025% w/w (10 g)', '1% + 0.025% w/w (20 g)', '1% + 0.025% w/w (30 g)'],
+    activeIngredients: [
+      { name: 'Clotrimazole', concentration: '1% w/w' },
+      { name: 'Beclomethasone Dipropionate', concentration: '0.025% w/w' }
+    ],
+    compositionText: 'Clotrimazole I.P. 1.0% w/w + Beclomethasone Dipropionate I.P. 0.025% w/w',
+    schedule: 'Schedule H',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Tinea cruris (jock itch)', 'Tinea corporis (ringworm/daadh)', 'Tinea pedis (athlete\'s foot)', 'Candidal intertrigo and fungal skin folds'],
+      hi: ['दाद और जांघों की खुजली (जॉक इच)', 'फंगल इन्फेक्शन (टीनिया)', 'पैरों की उंगलियों में फंगस (एथलीट्स फुट)', 'पसीने वाले अंगों में लाल चकत्ते'],
+      gu: ['દાદર અને જાંઘોની ખંજવાળ', 'ફંગલ ઇન્ફેક્શન', 'પગની આંગળીઓમાં ચેપ'],
+      ta: ['படர்தாமரை மற்றும் வியர்வை அரிப்பு', 'பூஞ்சை தொற்று'],
+      te: ['తామర మరియు గజ్జి', 'ఫంగల్ ఇన్ఫెక్షన్'],
+      ml: ['പടർന്നുപിടിക്കുന്ന പൂപ്പൽ ബാധയും ചൊറിച്ചിലും'],
+      kn: ['ದಾದ್ ಮತ್ತು ಶಿಲೀಂಧ್ರ ಸೋಂಕು (ರಿಂಗ್‌ವರ್ಮ್)']
+    },
+    commonSideEffects: {
+      en: ['Mild itching or skin irritation', 'Temporary redness at application site'],
+      hi: ['हल्की खुजली या लालिमा'],
+      gu: ['હળવી ખંજવાળ'],
+      ta: ['லேசான அரிப்பு'],
+      te: ['తేలికపాటి దురద'],
+      ml: ['ചെറിയ ചൊറിച്ചിൽ'],
+      kn: ['ಸ್ವಲ್ಪ ತುರಿಕೆ']
+    },
+    warningAlerts: {
+      en: 'Complete full prescribed course even if symptoms resolve early. Keep infected skin clean and dry. Avoid tight synthetic clothing.',
+      hi: 'लक्षण ठीक होने के बाद भी कोर्स पूरा करें। प्रभावित जगह को सूखा और साफ रखें।',
+      gu: 'લક્ષણો મટી જાય તો પણ કોર્સ પૂરો કરો. ભાગ સૂકો રાખો.',
+      ta: 'அறிகுறிகள் குறைந்தாலும் முழு நாட்களும் பயன்படுத்தவும். பகுதியை உலர வைக்கவும்.',
+      te: 'లక్షణాలు తగ్గినా పూర్తి కోర్సు వాడండి. ప్రభావిత ప్రాంతాన్ని పొడిగా ఉంచండి.',
+      ml: 'ലക്ഷണങ്ങൾ മാറിയാലും മുഴുവൻ കോഴ്സും ഉപയോഗിക്കുക.',
+      kn: 'ರೋಗಲಕ್ಷಣಗಳು ಕಡಿಮೆಯಾದರೂ ಪೂರ್ಣ ಕೋರ್ಸ್ ಬಳಸಿ.'
+    },
+    doctorQuestions: ['How long after the rash clears should I continue applying Candid-B?'],
+    keywords: ['candid', 'candidb', 'clotrimazole', 'beclomethasone', 'glenmark', 'ringworm', 'antifungal']
+  },
+
+  // 40. OMNIGEL / VOLINI (Diclofenac Diethylamine + Methyl Salicylate)
+  {
+    id: 'omnigel',
+    brandName: 'Omnigel Pain Relief Gel',
+    genericName: 'Diclofenac Diethylamine + Linseed Oil + Methyl Salicylate + Menthol',
+    productCategory: 'gel',
+    therapeuticClass: 'Topical Analgesic & Anti-inflammatory NSAID (Joint, Back, Neck & Muscle Pain)',
+    manufacturer: 'Cipla Ltd',
+    commonBrands: ['Omnigel', 'Volini', 'Volini Gel', 'Moov Gel', 'Fastum'],
+    dosageForms: ['Gel', 'Spray'],
+    commonStrengths: ['1.16% + 3% + 10% + 5% w/w (30 g)', '1.16% + 3% + 10% + 5% w/w (50 g)'],
+    activeIngredients: [
+      { name: 'Diclofenac Diethylamine', concentration: '1.16% w/w' },
+      { name: 'Linseed Oil', concentration: '3% w/w' },
+      { name: 'Methyl Salicylate', concentration: '10% w/w' },
+      { name: 'Menthol', concentration: '5% w/w' }
+    ],
+    compositionText: 'Diclofenac Diethylamine B.P. 1.16% w/w (eq to Diclofenac Sodium 1% w/w) + Virgin Linseed Oil 3% + Methyl Salicylate 10% + Menthol 5%',
+    schedule: 'OTC',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Low backache and sciatica pain', 'Neck stiffness and sprains', 'Osteoarthritis joint pain (knees, wrists, fingers)', 'Sports muscle strains and tendonitis'],
+      hi: ['कमर दर्द और साइटिका', 'गर्दन की अकड़न व मोच', 'जोड़ों व घुटनों का दर्द (गठिया)', 'मांसपेशियों का खिंचाव'],
+      gu: ['કમરનો દુખાવો અને મચકોડ', 'ગરદનની જકડન', 'સાંધા અને ઘૂંટણનો દુખાવો'],
+      ta: ['இடுப்பு வலி மற்றும் சுளுக்கு', 'கழுத்து வலி', 'மூட்டு வலி'],
+      te: ['నడుము నొప్పి మరియు కండరాల బెణుకు', 'మెడ నొప్పి', 'కీళ్ళ నొప్పులు'],
+      ml: ['നടുവേദനയും ഉളുക്കും', 'സന്ധി വേദനയും പേശീവലിവ്'],
+      kn: ['ಸೊಂಟ ನೋವು ಮತ್ತು ಮಂಡಿ ನೋವು', 'ಕುತ್ತಿಗೆ ಬಿಗಿತ']
+    },
+    commonSideEffects: {
+      en: ['Mild skin warming or cooling sensation', 'Temporary redness at application site'],
+      hi: ['लगाने पर गर्माहट या ठंडक का एहसास'],
+      gu: ['ઠંડક કે ગરમીનો અનુભવ'],
+      ta: ['லேசான சூடு அல்லது குளிர்ச்சி உணர்வு'],
+      te: ['వేడి లేదా చల్లదనం అనుభూతి'],
+      ml: ['ചൂടോ തണുപ്പോ അനുഭവപ്പെടൽ'],
+      kn: ['ಉಷ್ಣ ಅಥವಾ ತಂಪಾದ ಅನುಭವ']
+    },
+    warningAlerts: {
+      en: 'DO NOT apply on broken skin, cuts, open wounds or near eyes. Wash hands thoroughly after application unless hands are the treatment site.',
+      hi: 'कटी-फटी त्वचा या खुले घावों पर न लगाएं। आंखों से दूर रखें। लगाने के बाद हाथ धो लें।',
+      gu: 'ખુલ્લા ઘા કે કટ પર ન લગાવવું. આંખોથી દૂર રાખવું.',
+      ta: 'காயங்கள் அல்லது வெட்டுக்களில் தடவ வேண்டாம். கண்களில் படக்கூடாது.',
+      te: 'గాయాలు లేదా తెగిన చోట్ల రాయవద్దు. కళ్ళకు తగలకుండా చూసుకోండి.',
+      ml: 'മുറിവുകളിലോ കണ്ണുകളിലോ പുരട്ടരുത്. ഉപയോഗ ശേഷം കൈ കഴുകുക.',
+      kn: 'ತೆರೆದ ಗಾಯಗಳ ಮೇಲೆ ಹಚ್ಚಬೇಡಿ. ಕಣ್ಣುಗಳಿಂದ ದೂರವಿಡಿ.'
+    },
+    doctorQuestions: ['Can I apply this alongside oral painkiller tablets?'],
+    keywords: ['omnigel', 'volini', 'diclofenac', 'pain relief gel', 'cipla', 'back pain', 'joint pain']
+  },
+
+  // 41. SILVEREX IONIC / BURNOL (Silver Sulfadiazine + Chlorhexidine)
+  {
+    id: 'silverex-ionic',
+    brandName: 'Silverex Ionic Gel',
+    genericName: 'Silver Sulfadiazine + Chlorhexidine Gluconate',
+    productCategory: 'gel',
+    therapeuticClass: 'Antiseptic & Antimicrobial Burn Care (Superficial Burns & Scalds)',
+    manufacturer: 'Cadila Healthcare / Zydus',
+    commonBrands: ['Silverex', 'Silverex Ionic', 'Burnol', 'Silvazine'],
+    dosageForms: ['Gel', 'Cream'],
+    commonStrengths: ['1% + 0.2% w/w (20 g)', '1% + 0.2% w/w (50 g)'],
+    activeIngredients: [
+      { name: 'Silver Sulfadiazine', concentration: '1% w/w' },
+      { name: 'Chlorhexidine Gluconate', concentration: '0.2% w/w' }
+    ],
+    compositionText: 'Silver Sulfadiazine U.S.P. 1% w/w + Chlorhexidine Gluconate Solution I.P. 0.2% w/w',
+    schedule: 'OTC',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Superficial 1st and 2nd degree burn wounds', 'Scalds from hot liquids or steam', 'Infected skin ulcers and minor cuts'],
+      hi: ['हल्के और मध्यम जलने के घाव', 'गर्म पानी या भाप से जलना', 'घावों में संक्रमण की रोकथाम'],
+      gu: ['દાઝેલા ઘાની સારવાર', 'ગરમ પ્રવાહીથી દાઝવું'],
+      ta: ['தீக்காயங்கள் மற்றும் வெந்நீர் காயங்கள்'],
+      te: ['కాలిన గాయాలు మరియు వేడి నీటి బొబ్బలు'],
+      ml: ['തീപ്പൊള്ളലും നീറ്റലും'],
+      kn: ['ಸುಟ್ಟ ಗಾಯಗಳು ಮತ್ತು ಬೊಕ್ಕೆಗಳು']
+    },
+    commonSideEffects: {
+      en: ['Temporary local skin discoloration (grayish tinge due to silver)', 'Mild stinging upon application'],
+      hi: ['सिल्वर के कारण त्वचा का हल्का स्लेटी रंग होना', 'हल्की चुभन'],
+      gu: ['ચામડીનો રંગ થોડો બદલાવો'],
+      ta: ['தோல் நிறம் தற்காலிகமாக மாறுதல்'],
+      te: ['చర్మం రంగు మారడం'],
+      ml: ['ചർമ്മത്തിന്റെ നിറം മാറ്റം'],
+      kn: ['ಚರ್ಮದ ಬಣ್ಣ ತಾತ್ಕಾಲಿಕವಾಗಿ ಬದಲಾಗುವುದು']
+    },
+    warningAlerts: {
+      en: 'DO NOT use in late pregnancy or on premature infants. Seek immediate hospital emergency care for extensive 3rd-degree burns or facial burns.',
+      hi: 'गर्भावस्था के अंतिम समय में या नवजात शिशुओं पर उपयोग न करें। गंभीर या बड़े जलने पर तुरंत अस्पताल जाएं।',
+      gu: 'ગંભીર દાઝવા પર તાત્કાલિક હોસ્પિટલ પહોંચવું.',
+      ta: 'கடுமையான தீக்காயங்களுக்கு உடனடியாக மருத்துவமனை செல்லவும்.',
+      te: 'తీవ్రమైన కాలిన గాయాలకు వెంటనే ఆసుపత్రికి వెళ్ళండి.',
+      ml: 'ഗുരുതരമായ പൊള്ളലിന് ഉടൻ ആശുപത്രിയിൽ പോകുക.',
+      kn: 'ತೀವ್ರ ಸುಟ್ಟ ಗಾಯಗಳಿಗೆ ತಕ್ಷಣ ಆಸ್ಪತ್ರೆಗೆ ಭೇಟಿ ನೀಡಿ.'
+    },
+    doctorQuestions: ['Should the burn wound be covered with a sterile bandage after applying Silverex?'],
+    keywords: ['silverex', 'burnol', 'silver sulfadiazine', 'chlorhexidine', 'burn care', 'antiseptic']
+  },
+
+  // 42. T-BACT OINTMENT (Mupirocin)
+  {
+    id: 't-bact',
+    brandName: 'T-Bact Ointment',
+    genericName: 'Mupirocin',
+    productCategory: 'ointment',
+    therapeuticClass: 'Topical Antibacterial Specialist (Staphylococcal Skin Infections & Impetigo)',
+    manufacturer: 'GlaxoSmithKline Pharmaceuticals (GSK)',
+    commonBrands: ['T-Bact', 'TBact', 'Bactroban', 'Mupirocin Ointment', 'Supirocin'],
+    dosageForms: ['Ointment'],
+    commonStrengths: ['2% w/w (5 g)', '2% w/w (15 g)'],
+    activeIngredients: [
+      { name: 'Mupirocin', concentration: '2% w/w' }
+    ],
+    compositionText: 'Mupirocin I.P. 2.0% w/w in a water-soluble polyethylene glycol base',
+    schedule: 'Schedule H',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Impetigo contagiosa (crusted blisters)', 'Folliculitis and recurrent furunculosis (boils)', 'MRSA-colonized minor skin infections'],
+      hi: ['इम्पेटिगो (त्वचा पर पपड़ीदार छाले)', 'बालतोड़ और फुंसियां (फॉलिकुलिटिस)', 'संक्रमित त्वचा के घाव'],
+      gu: ['ઈમ્પેટીગો અને ચામડીના ફોલ્લા', 'ગુમડાં અને પરુવાળા ઘા'],
+      ta: ['பாக்டீரியா கொப்புளங்கள் மற்றும் சீழ் காயங்கள்'],
+      te: ['చర్మపు పొక్కులు మరియు చీము గడ్డలు'],
+      ml: ['പഴുപ്പുള്ള കുരുക്കളും തൊലിപ്പുറത്തെ അണുബാಧയും'],
+      kn: ['ಕೀವು ತುಂಬಿದ ಗುಳ್ಳೆಗಳು ಮತ್ತು ಚರ್ಮದ ಸೋಂಕು']
+    },
+    commonSideEffects: {
+      en: ['Mild local burning or stinging sensation', 'Localized itching or dryness'],
+      hi: ['लगाने पर हल्की जलन या खुजली'],
+      gu: ['હળવી બળતરા'],
+      ta: ['லேசான எரிச்சல்'],
+      te: ['తేలికపాటి మంట'],
+      ml: ['ചെറിയ പുകച്ചിൽ'],
+      kn: ['ಸ್ವಲ್ಪ ಉರಿ']
+    },
+    warningAlerts: {
+      en: 'DO NOT apply to eyes, intranasally, or large open burn surfaces (polyethylene glycol vehicle can cause systemic kidney toxicity if absorbed excessively).',
+      hi: 'आंखों या नाक के अंदर न लगाएं। बहुत बड़े खुले घावों पर न लगाएं।',
+      gu: 'આંખ કે નાકમાં ન નાખવું.',
+      ta: 'கண்கள் அல்லது மூக்கிற்குள் பயன்படுத்த வேண்டாம்.',
+      te: 'కళ్ళు లేదా ముక్కు లోపల రాయవద్దు.',
+      ml: 'കണ്ണിലോ മൂക്കിലോ ഉപയോഗിക്കരുത്.',
+      kn: 'ಕಣ್ಣು ಅಥವಾ ಮೂಗಿನೊಳಗೆ ಬಳಸಬೇಡಿ.'
+    },
+    doctorQuestions: ['Should this crusted area be washed before applying T-Bact?'],
+    keywords: ['tbact', 't-bact', 'mupirocin', 'gsk', 'impetigo', 'bactroban', 'antibiotic ointment']
+  },
+
+  // 43. CIPLADINE / BETADINE (Povidone Iodine 5%)
+  {
+    id: 'cipladine',
+    brandName: 'Cipladine Ointment',
+    genericName: 'Povidone Iodine',
+    productCategory: 'ointment',
+    therapeuticClass: 'Broad-Spectrum Microbicide & Antiseptic (Cuts, Wounds, Post-Surgical Dressings)',
+    manufacturer: 'Cipla Ltd',
+    commonBrands: ['Cipladine', 'Betadine', 'Wokadine', 'Povidone Iodine Ointment'],
+    dosageForms: ['Ointment', 'Solution'],
+    commonStrengths: ['5% w/w (10 g)', '5% w/w (20 g)', '10% w/w (100 ml)'],
+    activeIngredients: [
+      { name: 'Povidone Iodine', concentration: '5% w/w' }
+    ],
+    compositionText: 'Povidone-Iodine I.P. 5.0% w/w (0.5% w/w available Iodine) in a water-soluble base',
+    schedule: 'OTC',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Treatment and prevention of infection in cuts, wounds and abrasions', 'Minor burns and scalds', 'Post-operative wound dressing and disinfection'],
+      hi: ['कटने, छिलने व घावों में संक्रमण की रोकथाम', 'हल्के जले हुए भाग की सुरक्षा', 'ऑपरेशन के बाद घाव की पट्टी'],
+      gu: ['વાગેલા અને છોલાયેલા ઘામાં ચેપ અટકાવવા', 'નાના દાઝેલા ઘા'],
+      ta: ['காயங்கள் மற்றும் வெட்டுக்களில் கிருமித்தொற்று தடுப்பு'],
+      te: ['గాయాలు మరియు తెగిన చోట్ల ఇన్ఫెక్షన్ నివారణ'],
+      ml: ['മുറിവുകളിലെ അണുബാധ തടയാൻ'],
+      kn: ['ಗಾಯಗಳು ಮತ್ತು ಕಡಿತಗಳಲ್ಲಿ ಸೋಂಕು ತಡೆಗಟ್ಟಲು']
+    },
+    commonSideEffects: {
+      en: ['Temporary brown skin staining (washes out with water)', 'Mild local irritation in iodine-sensitive individuals'],
+      hi: ['त्वचा पर भूरा रंग लगना (धोने से साफ हो जाता है)', 'हल्की जलन'],
+      gu: ['ચામડી પર કથ્થઈ ડાઘ'],
+      ta: ['தோலில் பழுப்பு நிற கறை'],
+      te: ['చర్మంపై గోధుమ రంగు మచ్చలు'],
+      ml: ['തവിട്ടുനിറത്തിലുള്ള കറ'],
+      kn: ['ಕಂದು ಬಣ್ಣದ ಕಲೆ']
+    },
+    warningAlerts: {
+      en: 'DO NOT use in patients with thyroid disorders or known iodine hypersensitivity. Avoid prolonged application over large wound surfaces.',
+      hi: 'थायराइड के रोगी या आयोडीन एलर्जी वाले व्यक्ति इसका उपयोग न करें।',
+      gu: 'થાઈરોઈડના દર્દીઓએ વાપરવું નહીં.',
+      ta: 'தைராய்டு பிரச்சனை உள்ளவர்கள் தவிர்க்கவும்.',
+      te: 'థైరాయిడ్ సమస్య ఉన్నవారు వాడవద్దు.',
+      ml: 'തൈറോയ്ഡ് രോഗമുള്ളവർ ഒഴിവാക്കുക.',
+      kn: 'ಥೈರಾಯ್ಡ್ ಸಮಸ್ಯೆ ಇರುವವರು ಬಳಸಬೇಡಿ.'
+    },
+    doctorQuestions: ['Is Cipladine safe to apply directly onto an oozing wound?'],
+    keywords: ['cipladine', 'betadine', 'povidone iodine', 'antiseptic ointment', 'cipla', 'wound dressing']
+  },
+
+  // 44. BOROLINE ANTISEPTIC AYURVEDIC CREAM
+  {
+    id: 'boroline',
+    brandName: 'Boroline Antiseptic Ayurvedic Cream',
+    genericName: 'Boric Acid + Zinc Oxide + Anhydrous Lanolin',
+    productCategory: 'cream',
+    therapeuticClass: 'Ayurvedic Antiseptic & Skin Protectant (Chapped Lips, Cracked Heels, Cuts)',
+    manufacturer: 'G.D. Pharmaceuticals Pvt Ltd',
+    commonBrands: ['Boroline', 'Boroplus', 'Boro Antiseptic'],
+    dosageForms: ['Cream'],
+    commonStrengths: ['20 g', '40 g', '80 g'],
+    activeIngredients: [
+      { name: 'Boric Acid (Tankan Amla)', concentration: '1% w/w' },
+      { name: 'Zinc Oxide (Jasad Bhasma)', concentration: '3% w/w' },
+      { name: 'Anhydrous Lanolin', concentration: 'q.s.' }
+    ],
+    compositionText: 'Boric Acid I.P. 1% + Zinc Oxide I.P. 3% in an Anhydrous Lanolin & Paraffin base',
+    schedule: 'OTC',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Severely cracked heels and rough elbows', 'Chapped lips in cold weather', 'Minor cuts, scrapes and dry eczema patches', 'Post-shave soothing'],
+      hi: ['फटी एड़ियां और खुरदुरी कोहनी', 'फटे होंठ', 'छोटे कटे-छिले घाव और रूखी त्वचा'],
+      gu: ['ફાટેલી એડી અને હોઠ', 'નાના કટ્સ અને સૂકી ત્વચા'],
+      ta: ['வெடித்த குதிகால் மற்றும் உதடுகள்', 'சிறு காயங்கள்'],
+      te: ['పగిలిన మడమలు మరియు పెదవులు', 'చిన్న గాయాలు'],
+      ml: ['വിണ്ടുകീറിയ ഉപ്പൂറ്റിയും ചുണ്ടുകളും'],
+      kn: ['ಒಡೆದ ಹಿಮ್ಮಡಿಗಳು ಮತ್ತು ತುಟಿಗಳು']
+    },
+    commonSideEffects: {
+      en: ['Safe formulation; rare mild greasiness on oily skin'],
+      hi: ['सुरक्षित आयुर्वेदिक दवा; अत्यंत दुर्लभ तैलीय प्रभाव'],
+      gu: ['સલામત આયુર્વેદિક ક્રીમ'],
+      ta: ['பாதுகாப்பானது'],
+      te: ['సురక్షితమైనది'],
+      ml: ['പാർശ്വഫലങ്ങൾ ഇല്ല'],
+      kn: ['ಸುರಕ್ಷಿತ']
+    },
+    warningAlerts: {
+      en: 'DO NOT apply into open deep puncture wounds or bleeding animal bites. Clean skin before night application for best healing.',
+      hi: 'गहरे खुले घावों या जानवरों के काटने पर न लगाएं। रात को सोने से पहले लगाना सबसे प्रभावी है।',
+      gu: 'ઊંડા ખુલ્લા ઘા પર ન લગાવવું.',
+      ta: 'ஆழமான காயங்களில் தடவ வேண்டாம்.',
+      te: 'లోతైన గాయాలపై రాయవద్దు.',
+      ml: 'ആഴത്തിലുള്ള മുറിവുകളിൽ ഉപയോഗിക്കരുത്.',
+      kn: 'ಆಳವಾದ ಗಾಯಗಳ ಮೇಲೆ ಹಚ್ಚಬೇಡಿ.'
+    },
+    doctorQuestions: ['How often can Boroline be applied for severe cracked heels?'],
+    keywords: ['boroline', 'boric acid', 'zinc oxide', 'gd pharma', 'cracked heels', 'antiseptic cream']
+  },
+
+  // 45. CIPLOX EYE / EAR DROPS (Ciprofloxacin 0.3%)
+  {
+    id: 'ciplox-drops',
+    brandName: 'Ciplox Eye/Ear Drops',
+    genericName: 'Ciprofloxacin',
+    productCategory: 'drops',
+    therapeuticClass: 'Fluoroquinolone Antibacterial Ophthalmic & Otic Drops (Conjunctivitis & Ear Infections)',
+    manufacturer: 'Cipla Ltd',
+    commonBrands: ['Ciplox', 'Cifran', 'Zoxan', 'Ciprosyn'],
+    dosageForms: ['Drops'],
+    commonStrengths: ['0.3% w/v (10 ml)'],
+    activeIngredients: [
+      { name: 'Ciprofloxacin Hydrochloride', concentration: '0.3% w/v' }
+    ],
+    compositionText: 'Ciprofloxacin Hydrochloride I.P. eq. to Ciprofloxacin 0.3% w/v + Benzalkonium Chloride 0.01% v/v (preservative)',
+    schedule: 'Schedule H',
+    foodTiming: 'external_use_only',
+    indications: {
+      en: ['Bacterial conjunctivitis (pink eye)', 'Corneal ulcers', 'Otitis externa (outer ear canal infection)', 'Purulent eye discharge'],
+      hi: ['आंख आना (बैक्टीरियल कंजक्टिवाइटिस)', 'आंख में कीचड़ और लालिमा', 'कान का बाहरी संक्रमण (ओटाइटिस)'],
+      gu: ['આંખો લાલ થવી અને ચીપડા વળવા', 'કાનનો ચેપ'],
+      ta: ['கண் வலி மற்றும் பாக்டீரியா கண் தொற்று', 'காது தொற்று'],
+      te: ['కళ్ళు కలక మరియు ఎరుపుదనం', 'చెవి ఇన్ఫెక్షన్'],
+      ml: ['കണ്ണ് ചുവക്കലും പഴുപ്പും', 'ചെവിയിലെ അണുബാധ'],
+      kn: ['ಕಣ್ಣು ಕೆಂಪಾಗುವುದು ಮತ್ತು ಕೀವು ಬರುವುದು', 'ಕಿವಿ ಸೋಂಕು']
+    },
+    commonSideEffects: {
+      en: ['Transient eye stinging or burning upon instillation', 'Temporary blurred vision for 1-2 minutes', 'White crystalline precipitate on cornea in frequent use'],
+      hi: ['डालने पर हल्की चुभन या जलन', '1-2 मिनट के लिए हल्का धुंधला दिखना'],
+      gu: ['આંખમાં ટીપું નાખ્યા પછી ક્ષણિક ઝાંખપ'],
+      ta: ['தற்காலிக மங்கலான பார்வை'],
+      te: ['క్షణికంగా మసకబారడం'],
+      ml: ['താൽക്കാലിക മങ്ങൽ'],
+      kn: ['ಕ್ಷಣಿಕ ಮಸುಕಾದ ದೃಷ್ಟಿ']
+    },
+    warningAlerts: {
+      en: 'DO NOT touch dropper tip to eye or fingers. Discard bottle 1 month after breaking seal. Remove contact lenses prior to application.',
+      hi: 'ड्रॉपर की नोक को आंख या उंगलियों से न छुएं। शीशी खोलने के 1 माह बाद बची हुई दवा फेंक दें। कॉन्टैक्ट लेंस हटाकर डालें।',
+      gu: 'ડ્રોપરની અણીને હાથ ન અડાડવો. 1 મહિના પછી બાટલી બદલવી.',
+      ta: 'ட்ராப்பர் முனையை தொடக்கூடாது. திறந்த 1 மாதத்திற்குள் பயன்படுத்தவும்.',
+      te: 'డ్రాపర్ కొనను తాకవద్దు. తెరిచిన నెల రోజుల తర్వాత వాడవద్దు.',
+      ml: 'ഡ്രോപ്പർ അഗ്രത്തിൽ തൊടരുത്. തുറന്ന് 1 മാസത്തിനകം ഉപയോഗിക്കുക.',
+      kn: 'ಡ್ರಾಪರ್ ತುದಿಯನ್ನು ಮುಟ್ಟಬೇಡಿ. ತೆರೆದ 1 ತಿಂಗಳ ನಂತರ ಬಳಸಬೇಡಿ.'
+    },
+    doctorQuestions: ['How many times per day should I instill drops in each eye?'],
+    keywords: ['ciplox', 'ciprofloxacin', 'cipla', 'eye drops', 'ear drops', 'conjunctivitis', 'pink eye']
   }
 ]
+
+const GENERIC_SYMPTOM_WORDS = new Set([
+  'sugar', 'fever', 'pain', 'cough', 'cold', 'pressure', 'heart', 'asthma', 'skin', 'rash',
+  'relief', 'syrup', 'tablet', 'capsule', 'drop', 'cream', 'gel', 'ointment', 'spray'
+])
 
 // Normalization utility
 export function normalizeText(text: string): string {
@@ -1567,16 +1978,31 @@ export function searchIndianMedicines(query: string): {
     // 1. Exact Brand Name match
     const brandClean = normalizeText(entry.brandName)
     if (clean === brandClean || clean.includes(brandClean)) {
-      return { match: entry, confidence: 0.95, matchedTerm: entry.brandName }
+      return { match: entry, confidence: 0.96, matchedTerm: entry.brandName }
     }
 
     // 2. Exact Generic Name match
     const genericClean = normalizeText(entry.genericName)
     if (clean.includes(genericClean)) {
-      return { match: entry, confidence: 0.92, matchedTerm: entry.genericName }
+      return { match: entry, confidence: 0.93, matchedTerm: entry.genericName }
     }
 
-    // 3. Check common brand aliases
+    // 3. Active Ingredients match (Critical for multi-ingredient creams & ointments)
+    if (entry.activeIngredients && entry.activeIngredients.length > 0) {
+      for (const ai of entry.activeIngredients) {
+        const aiClean = normalizeText(ai.name)
+        if (aiClean.length >= 4 && clean.includes(aiClean)) {
+          const score = 0.91
+          if (score > highestScore) {
+            highestScore = score
+            bestMatch = entry
+            bestTerm = ai.name
+          }
+        }
+      }
+    }
+
+    // 4. Check common brand aliases
     for (const cb of entry.commonBrands) {
       const cbClean = normalizeText(cb)
       if (clean === cbClean || clean.includes(cbClean)) {
@@ -1589,11 +2015,14 @@ export function searchIndianMedicines(query: string): {
       }
     }
 
-    // 4. Keyword token matching
+    // 5. Keyword token matching (differentiates true brand tokens from generic symptom words)
     for (const kw of entry.keywords) {
       const kwClean = normalizeText(kw)
+      const isGenericWord = GENERIC_SYMPTOM_WORDS.has(kwClean)
+
       if (clean.includes(kwClean)) {
-        const score = kwClean.length >= 5 ? 0.88 : 0.75
+        // Generic symptom words (like "sugar" or "pain") by themselves only get low confidence
+        const score = isGenericWord ? 0.52 : (kwClean.length >= 5 ? 0.82 : 0.70)
         if (score > highestScore) {
           highestScore = score
           bestMatch = entry
@@ -1603,7 +2032,7 @@ export function searchIndianMedicines(query: string): {
         // Token-level check
         for (const token of queryTokens) {
           if (token === kwClean && token.length >= 3) {
-            const score = token.length >= 5 ? 0.82 : 0.70
+            const score = isGenericWord ? 0.50 : (token.length >= 5 ? 0.78 : 0.65)
             if (score > highestScore) {
               highestScore = score
               bestMatch = entry
@@ -1643,28 +2072,41 @@ export function findIndianMedicineCandidates(
     const genericClean = normalizeText(entry.genericName)
 
     if (clean.includes(brandClean)) {
-      score = 0.95
+      score = 0.96
       matched = entry.brandName
     } else if (clean.includes(genericClean)) {
-      score = 0.90
+      score = 0.92
       matched = entry.genericName
     } else {
+      // Check active ingredients
+      if (entry.activeIngredients && entry.activeIngredients.length > 0) {
+        for (const ai of entry.activeIngredients) {
+          const aiClean = normalizeText(ai.name)
+          if (aiClean.length >= 4 && clean.includes(aiClean)) {
+            score = Math.max(score, 0.90)
+            matched = matched || ai.name
+          }
+        }
+      }
+
       for (const cb of entry.commonBrands) {
         const cbClean = normalizeText(cb)
         if (clean.includes(cbClean)) {
           score = Math.max(score, 0.88)
-          matched = cb
+          matched = matched || cb
         }
       }
+
       for (const kw of entry.keywords) {
         const kwClean = normalizeText(kw)
+        const isGenericWord = GENERIC_SYMPTOM_WORDS.has(kwClean)
         if (clean.includes(kwClean)) {
-          score = Math.max(score, kwClean.length >= 5 ? 0.82 : 0.70)
+          score = Math.max(score, isGenericWord ? 0.52 : (kwClean.length >= 5 ? 0.80 : 0.70))
           matched = matched || kw
         } else {
           for (const token of queryTokens) {
             if (token === kwClean && token.length >= 3) {
-              score = Math.max(score, token.length >= 5 ? 0.78 : 0.65)
+              score = Math.max(score, isGenericWord ? 0.50 : (token.length >= 5 ? 0.75 : 0.65))
               matched = matched || token
             }
           }
