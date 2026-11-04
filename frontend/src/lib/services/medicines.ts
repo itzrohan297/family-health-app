@@ -442,6 +442,40 @@ export interface MedicineScanCandidate {
   confidence?: number
 }
 
+export interface ProviderStatuses {
+  ocr?: {
+    status: 'success' | 'empty' | 'failed'
+    text_length?: number
+    extracted_fields?: {
+      strength?: boolean
+      expiry_date?: boolean
+      batch_number?: boolean
+      mrp?: boolean
+    }
+  }
+  gemini_vision?: {
+    status: 'success' | 'failed' | 'not_configured'
+    model?: string | null
+  }
+  ollama_vision?: {
+    status: 'success' | 'offline' | 'not_configured' | 'unsupported_model'
+    model?: string | null
+  }
+  indian_catalogue?: {
+    status: 'matched' | 'unmatched'
+    source?: string
+    confidence?: number
+    matched_brand?: string | null
+  }
+  external_drug_api?: {
+    status: 'verified' | 'not_found' | 'offline'
+    source?: string
+  }
+  search_grounding?: {
+    status: string
+  }
+}
+
 export interface MedicineScanResponse {
   success: boolean
   provider_used: string
@@ -453,6 +487,7 @@ export interface MedicineScanResponse {
   uncertain_fields: string[]
   source_text: string
   disclaimer: string
+  provider_statuses?: ProviderStatuses
   matched_formulary?: {
     brand_name: string
     generic_name: string
@@ -476,7 +511,14 @@ export interface MedicineScanResponse {
   } | null
 }
 
-export async function scanMedicinePhoto(file: File, memberId?: string, packagingType = 'auto'): Promise<MedicineScanResponse> {
+export async function scanMedicinePhoto(
+  file: File,
+  memberId?: string,
+  packagingType = 'auto',
+  backFile?: File | null,
+  clientOcrText?: string,
+  backOcrText?: string
+): Promise<MedicineScanResponse> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token || ''
 
@@ -484,11 +526,20 @@ export async function scanMedicinePhoto(file: File, memberId?: string, packaging
   try {
     const formData = new FormData()
     formData.append('file', file)
+    if (backFile) {
+      formData.append('back_file', backFile)
+    }
     if (memberId) {
       formData.append('member_id', memberId)
     }
     if (packagingType) {
       formData.append('packaging_type', packagingType)
+    }
+    if (clientOcrText) {
+      formData.append('client_ocr_text', clientOcrText)
+    }
+    if (backOcrText) {
+      formData.append('back_ocr_text', backOcrText)
     }
 
     const headers: Record<string, string> = {}
@@ -538,6 +589,7 @@ export async function scanMedicinePhoto(file: File, memberId?: string, packaging
           disclaimer: data.disclaimer || (hasIdentified
             ? 'Verified against Indian pharmaceutical formulary and CDSCO records.'
             : 'Packaging not confidently identified. Please verify photo clarity or select from suggested matches.'),
+          provider_statuses: data.provider_statuses || undefined,
           matched_formulary: data.matched_formulary || null,
           external_grounding: data.external_grounding || null,
         }

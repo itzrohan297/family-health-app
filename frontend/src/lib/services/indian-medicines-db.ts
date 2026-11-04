@@ -1252,8 +1252,8 @@ export const INDIAN_MEDICINE_DATABASE: IndianMedicineEntry[] = [
     genericName: 'Ciprofloxacin Hydrochloride',
     therapeuticClass: 'Fluoroquinolone Broad-Spectrum Antibiotic',
     manufacturer: 'Sun Pharmaceutical Industries Ltd',
-    commonBrands: ['Cifran', 'Ciplox', 'Ciprobid', 'Zoxan'],
-    dosageForms: ['Tablet', 'Eye/Ear Drops', 'Injection'],
+    commonBrands: ['Cifran', 'Ciprobid'],
+    dosageForms: ['Tablet', 'Injection'],
     commonStrengths: ['500 mg', '250 mg'],
     schedule: 'Schedule H1',
     foodTiming: 'any_time',
@@ -1285,7 +1285,7 @@ export const INDIAN_MEDICINE_DATABASE: IndianMedicineEntry[] = [
       kn: 'ಹಾಲಿನ ಉತ್ಪನ್ನಗಳೊಂದಿಗೆ ತೆಗೆದುಕೊಳ್ಳಬೇಡಿ.',
     },
     doctorQuestions: ['Can I take probiotics during this Ciprofloxacin course?'],
-    keywords: ['cifran', 'cifran500', 'ciprofloxacin', 'ciplox', 'sun pharma', 'antibiotic', 'uti'],
+    keywords: ['cifran', 'cifran500', 'ciprofloxacin', 'sun pharma', 'antibiotic', 'uti'],
   },
 
   // 30. O2 (Ofloxacin + Ornidazole)
@@ -1895,12 +1895,12 @@ export const INDIAN_MEDICINE_DATABASE: IndianMedicineEntry[] = [
   // 45. CIPLOX EYE / EAR DROPS (Ciprofloxacin 0.3%)
   {
     id: 'ciplox-drops',
-    brandName: 'Ciplox Eye/Ear Drops',
+    brandName: 'Ciplox Eye Drops',
     genericName: 'Ciprofloxacin',
     productCategory: 'drops',
     therapeuticClass: 'Fluoroquinolone Antibacterial Ophthalmic & Otic Drops (Conjunctivitis & Ear Infections)',
     manufacturer: 'Cipla Ltd',
-    commonBrands: ['Ciplox', 'Cifran', 'Zoxan', 'Ciprosyn'],
+    commonBrands: ['Ciplox', 'Ciplox Eye Drops', 'Ciplox Eye/Ear Drops', 'Ciplox Drops', 'Ciprosyn'],
     dosageForms: ['Drops'],
     commonStrengths: ['0.3% w/v (10 ml)'],
     activeIngredients: [
@@ -1974,20 +1974,46 @@ export function searchIndianMedicines(query: string): {
   let highestScore = 0
   let bestTerm: string | null = null
 
+  // 1. First priority: Exact Brand Name match across all entries
   for (const entry of INDIAN_MEDICINE_DATABASE) {
-    // 1. Exact Brand Name match
     const brandClean = normalizeText(entry.brandName)
     if (clean === brandClean || clean.includes(brandClean)) {
       return { match: entry, confidence: 0.96, matchedTerm: entry.brandName }
     }
+  }
 
-    // 2. Exact Generic Name match
+  // 2. Second priority: Brand aliases
+  for (const entry of INDIAN_MEDICINE_DATABASE) {
+    for (const cb of entry.commonBrands) {
+      const cbClean = normalizeText(cb)
+      if (clean === cbClean || (cbClean.length >= 4 && clean.includes(cbClean))) {
+        const score = 0.94
+        if (score > highestScore) {
+          highestScore = score
+          bestMatch = entry
+          bestTerm = cb
+        }
+      }
+    }
+  }
+
+  // If a strong brand alias matched, return immediately
+  if (bestMatch && highestScore >= 0.94) {
+    return { match: bestMatch, confidence: highestScore, matchedTerm: bestTerm }
+  }
+
+  // 3. Third priority: Generic Name, Active Ingredients, and Keywords
+  for (const entry of INDIAN_MEDICINE_DATABASE) {
     const genericClean = normalizeText(entry.genericName)
     if (clean.includes(genericClean)) {
-      return { match: entry, confidence: 0.93, matchedTerm: entry.genericName }
+      const score = 0.92
+      if (score > highestScore) {
+        highestScore = score
+        bestMatch = entry
+        bestTerm = entry.genericName
+      }
     }
 
-    // 3. Active Ingredients match (Critical for multi-ingredient creams & ointments)
     if (entry.activeIngredients && entry.activeIngredients.length > 0) {
       for (const ai of entry.activeIngredients) {
         const aiClean = normalizeText(ai.name)
@@ -2002,26 +2028,11 @@ export function searchIndianMedicines(query: string): {
       }
     }
 
-    // 4. Check common brand aliases
-    for (const cb of entry.commonBrands) {
-      const cbClean = normalizeText(cb)
-      if (clean === cbClean || clean.includes(cbClean)) {
-        const score = 0.90
-        if (score > highestScore) {
-          highestScore = score
-          bestMatch = entry
-          bestTerm = cb
-        }
-      }
-    }
-
-    // 5. Keyword token matching (differentiates true brand tokens from generic symptom words)
     for (const kw of entry.keywords) {
       const kwClean = normalizeText(kw)
       const isGenericWord = GENERIC_SYMPTOM_WORDS.has(kwClean)
 
       if (clean.includes(kwClean)) {
-        // Generic symptom words (like "sugar" or "pain") by themselves only get low confidence
         const score = isGenericWord ? 0.52 : (kwClean.length >= 5 ? 0.82 : 0.70)
         if (score > highestScore) {
           highestScore = score
@@ -2029,7 +2040,6 @@ export function searchIndianMedicines(query: string): {
           bestTerm = kw
         }
       } else {
-        // Token-level check
         for (const token of queryTokens) {
           if (token === kwClean && token.length >= 3) {
             const score = isGenericWord ? 0.50 : (token.length >= 5 ? 0.78 : 0.65)

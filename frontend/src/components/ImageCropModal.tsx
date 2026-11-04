@@ -51,7 +51,6 @@ export function ImageCropModal({
   useEffect(() => {
     const url = URL.createObjectURL(imageFile)
     const img = new Image()
-    img.crossOrigin = 'anonymous'
     img.onload = () => {
       setSourceImage(img)
       // Adjust default preset box based on aspect
@@ -63,12 +62,16 @@ export function ImageCropModal({
         setCropBox({ x: 0.1, y: 0.25, width: 0.8, height: 0.4 })
       }
     }
+    img.onerror = (err) => {
+      console.warn('[ImageCropModal] Image failed to render in crop canvas, using original file directly:', err)
+      onCropConfirmed(imageFile, url)
+    }
     img.src = url
 
     return () => {
       URL.revokeObjectURL(url)
     }
-  }, [imageFile])
+  }, [imageFile, onCropConfirmed])
 
   // Handle Preset Changes
   const applyPreset = useCallback((p: AspectPreset) => {

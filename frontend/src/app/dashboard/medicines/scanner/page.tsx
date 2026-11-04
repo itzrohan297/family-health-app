@@ -51,10 +51,10 @@ function MedicineScannerContent() {
   }, [initialMemberId])
 
   return (
-    <div className="min-h-screen bg-[#F7F1E8] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-[#F5F5F7] font-sans transition-colors pb-24 lg:pb-12">
+    <div className="min-h-screen bg-[#F7F1E8] dark:bg-[#0F2420] text-[#1D1D1F] dark:text-[#F5F5F7] font-sans transition-colors pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-12">
       <DashboardHeader userEmail={userEmail} />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-8 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:pb-8 space-y-6">
         {/* Navigation Breadcrumb */}
         <div className="flex items-center justify-between">
           <Link

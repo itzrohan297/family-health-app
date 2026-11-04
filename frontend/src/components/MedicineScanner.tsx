@@ -35,6 +35,7 @@ import {
   getMedicineClinicalInformation,
   ClinicalDrugInfo,
   CLINICAL_SAFETY_TEXTS,
+  SCANNER_UI_STRINGS,
 } from '@/lib/services/medicine-knowledge'
 import {
   INDIAN_MEDICINE_DATABASE,
@@ -76,14 +77,29 @@ export function MedicineScanner({
   const [packagingType, setPackagingType] = useState<string>('auto')
   const [activeQA, setActiveQA] = useState<'uses' | 'ingredients' | 'warnings' | 'timing' | 'storage' | null>(null)
 
+  // Multilingual UI Strings across 7 Indian languages
+  const uiText =
+    SCANNER_UI_STRINGS[selectedLanguage] ||
+    SCANNER_UI_STRINGS[language] ||
+    SCANNER_UI_STRINGS.en
+
   // Image Files & Previews (Supports Front & Back Packaging Capture)
   const [originalFile, setOriginalFile] = useState<File | null>(null)
   const [activeFile, setActiveFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [captureSide, setCaptureSide] = useState<'front' | 'back'>('front')
+  const [cropTarget, setCropTarget] = useState<'front' | 'back'>('front')
   const [backFile, setBackFile] = useState<File | null>(null)
   const [backPreviewUrl, setBackPreviewUrl] = useState<string | null>(null)
   const [qualityWarning, setQualityWarning] = useState<string | null>(null)
+
+  // Object URL Lifecycle cleanup
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl)
+      if (backPreviewUrl && backPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(backPreviewUrl)
+    }
+  }, [previewUrl, backPreviewUrl])
 
   // Scanning progress steps
   const [scanStepIndex, setScanStepIndex] = useState<number>(0)
@@ -126,25 +142,45 @@ export function MedicineScanner({
     setErrorMessage(null)
     setSaveSuccess(null)
     setQualityWarning(null)
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = e.target.files
+    if (!files || files.length === 0) {
+      // User cancelled picker or tapped outside: preserve existing state!
+      return
+    }
+    const file = files[0]
 
     if (file.size === 0) {
       setErrorMessage('The selected photo is empty (0 bytes). Please capture a clearer photo.')
+      e.target.value = ''
       return
     }
 
     if (file.size > 10 * 1024 * 1024) {
       setErrorMessage(`File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum limit is 10 MB.`)
+      e.target.value = ''
       return
     }
 
-    setOriginalFile(file)
-    setActiveFile(file)
-    setPreviewUrl(URL.createObjectURL(file))
-
-    // Move to crop stage so user can focus on the label text
-    setFlowState('cropping')
+    if (captureSide === 'back') {
+      setBackFile(file)
+      const newBackUrl = URL.createObjectURL(file)
+      setBackPreviewUrl((prev) => {
+        if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev)
+        return newBackUrl
+      })
+      setCaptureSide('front')
+      setFlowState('preview_ready')
+    } else {
+      setOriginalFile(file)
+      setActiveFile(file)
+      const newFrontUrl = URL.createObjectURL(file)
+      setPreviewUrl((prev) => {
+        if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev)
+        return newFrontUrl
+      })
+      // Immediately set preview_ready so user sees the selected photo right away!
+      setFlowState('preview_ready')
+    }
 
     // Reset input value so same file can be re-selected if retried
     e.target.value = ''
@@ -152,12 +188,18 @@ export function MedicineScanner({
 
   // Handle Crop Confirmation with Image Quality Check
   function handleCropConfirmed(croppedFile: File, croppedPreviewUrl: string) {
-    if (captureSide === 'back') {
+    if (cropTarget === 'back') {
       setBackFile(croppedFile)
-      setBackPreviewUrl(croppedPreviewUrl)
+      setBackPreviewUrl((prev) => {
+        if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev)
+        return croppedPreviewUrl
+      })
     } else {
       setActiveFile(croppedFile)
-      setPreviewUrl(croppedPreviewUrl)
+      setPreviewUrl((prev) => {
+        if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev)
+        return croppedPreviewUrl
+      })
     }
 
     // Inspect resolution and aspect ratio for blurry / miniature crops
@@ -190,7 +232,7 @@ export function MedicineScanner({
     const stepTimer2 = setTimeout(() => setScanStepIndex(2), 1100)
 
     try {
-      const res = await scanMedicinePhoto(activeFile, memberId, packagingType)
+      const res = await scanMedicinePhoto(activeFile, memberId, packagingType, backFile)
       clearTimeout(stepTimer1)
       clearTimeout(stepTimer2)
 
@@ -282,9 +324,15 @@ export function MedicineScanner({
 
   // Reset entire scanner
   function handleFullReset() {
+    if (previewUrl && previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl)
+    if (backPreviewUrl && backPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(backPreviewUrl)
     setOriginalFile(null)
     setActiveFile(null)
     setPreviewUrl(null)
+    setBackFile(null)
+    setBackPreviewUrl(null)
+    setCaptureSide('front')
+    setCropTarget('front')
     setScanResult(null)
     setClinicalInfo(null)
     setErrorMessage(null)
@@ -298,12 +346,12 @@ export function MedicineScanner({
   }
 
   return (
-    <div className={`bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 ${className}`}>
+    <div className={`bg-white dark:bg-[#122825] border border-[#E3EAE5] dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5 pb-8 sm:pb-6 ${className}`}>
       {/* Hidden Mobile Native Camera Capture Input */}
       <input
         ref={cameraInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/*,image/jpeg,image/png,image/webp,image/heic,image/heif"
         capture="environment"
         onChange={handleFileSelected}
         className="hidden"
@@ -313,17 +361,17 @@ export function MedicineScanner({
       <input
         ref={galleryInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/*,image/jpeg,image/png,image/webp,image/heic,image/heif"
         onChange={handleFileSelected}
         className="hidden"
       />
 
       {/* Interactive Crop Modal Component */}
-      {flowState === 'cropping' && activeFile && (
+      {flowState === 'cropping' && (
         <ImageCropModal
-          imageFile={activeFile}
+          imageFile={(cropTarget === 'back' && backFile) ? backFile : (activeFile || originalFile!)}
           onCropConfirmed={handleCropConfirmed}
-          onCancel={() => setFlowState(previewUrl ? 'preview_ready' : 'idle')}
+          onCancel={() => setFlowState('preview_ready')}
         />
       )}
 
@@ -335,13 +383,13 @@ export function MedicineScanner({
           </div>
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              Indian Medicine Scanner
+              {uiText.title}
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300">
                 CDSCO Formularies
               </span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Crop &amp; scan packaging or foil strips for verified compositions and safety alerts
+              {uiText.subtitle}
             </p>
           </div>
         </div>
@@ -391,10 +439,10 @@ export function MedicineScanner({
             </div>
 
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-              Capture or Upload Medicine Photo
+              {uiText.title}
             </h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
-              Position the medicine strip, carton or bottle in good lighting. You will crop directly to the medicine name before scanning.
+              {uiText.subtitle}
             </p>
 
             {/* Packaging Target Selector */}
@@ -428,20 +476,26 @@ export function MedicineScanner({
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
               <button
                 type="button"
-                onClick={() => cameraInputRef.current?.click()}
+                onClick={() => {
+                  setCaptureSide('front')
+                  cameraInputRef.current?.click()
+                }}
                 className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-semibold text-xs shadow-card active:scale-[0.98] transition-all"
               >
                 <Camera className="h-4 w-4" />
-                <span>Take Photo (Rear Camera)</span>
+                <span>{uiText.takePhoto}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => galleryInputRef.current?.click()}
+                onClick={() => {
+                  setCaptureSide('front')
+                  galleryInputRef.current?.click()
+                }}
                 className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] hover:bg-[#EEF4EF] text-[#123F3A] dark:text-[#EEF4EF] font-semibold text-xs transition-colors active:scale-[0.98]"
               >
                 <Upload className="h-4 w-4 text-[#237C70]" />
-                <span>Choose from Gallery</span>
+                <span>{uiText.chooseGallery}</span>
               </button>
             </div>
           </div>
@@ -454,17 +508,17 @@ export function MedicineScanner({
             </div>
             <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
               <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0" />
-              <span>Crop tightly to brand &amp; strength</span>
+              <span>Supports front &amp; back dual-side capture</span>
             </div>
             <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
               <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0" />
-              <span>Supports 70+ top Indian drugs</span>
+              <span>Supports 70+ top Indian drugs (creams, drops, strips)</span>
             </div>
           </div>
         </div>
       )}
 
-      {/* STAGE 2: PREVIEW READY (POST-CROP, PRE-SCAN CONFIRMATION) */}
+      {/* STAGE 2: PREVIEW READY (POST-SELECTION, PRE-SCAN CONFIRMATION) */}
       {flowState === 'preview_ready' && previewUrl && (
         <div className="space-y-4 animate-in fade-in duration-150">
           {qualityWarning && (
@@ -474,60 +528,204 @@ export function MedicineScanner({
             </div>
           )}
 
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center gap-4">
-            <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-xl overflow-hidden bg-black shrink-0 border-2 border-teal-500/40 shadow-inner flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewUrl}
-                alt="Cropped medicine preview"
-                className="h-full w-full object-contain"
-              />
+          {/* Cards for Front & Back Packaging Previews */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Front Photo Card */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-[10px] font-bold">
+                  <CheckCircle2 className="h-3 w-3" />
+                  <span>Front Side (Brand &amp; Strength)</span>
+                </span>
+                <span className="text-[10px] text-slate-400">Primary</span>
+              </div>
+
+              <div className="h-36 rounded-xl overflow-hidden bg-black border border-teal-500/30 flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewUrl}
+                  alt="Packaging Front"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCropTarget('front')
+                    setFlowState('cropping')
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-[11px] font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF]"
+                >
+                  <Crop className="h-3 w-3 text-[#237C70]" />
+                  <span>{uiText.adjustCrop}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCaptureSide('front')
+                    cameraInputRef.current?.click()
+                  }}
+                  className="inline-flex items-center justify-center gap-1 py-1.5 px-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#EEF4EF]"
+                  title="Retake front photo"
+                >
+                  <Camera className="h-3 w-3" />
+                  <span>Retake</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 space-y-2 text-center sm:text-left">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-[10px] font-bold">
-                <CheckCircle2 className="h-3 w-3" />
-                <span>Cropped Image Ready</span>
-              </div>
-              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
-                Ready to Extract Medicine Details
-              </h4>
-              <p className="text-xs text-slate-500 leading-relaxed max-w-md">
-                Ensure the brand name and strength are legible inside the cropped preview before proceeding.
-              </p>
+            {/* Back Photo Card or Add Back Photo Prompt */}
+            {backPreviewUrl ? (
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 text-[10px] font-bold">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>Back Side (Composition &amp; Expiry)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (backPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(backPreviewUrl)
+                      setBackFile(null)
+                      setBackPreviewUrl(null)
+                    }}
+                    className="text-[10px] text-rose-500 hover:text-rose-700 font-bold"
+                  >
+                    Remove
+                  </button>
+                </div>
 
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setFlowState('cropping')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
-                >
-                  <Crop className="h-3.5 w-3.5 text-[#237C70]" />
-                  <span>Adjust Crop</span>
-                </button>
+                <div className="h-36 rounded-xl overflow-hidden bg-black border border-blue-500/30 flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={backPreviewUrl}
+                    alt="Packaging Back"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
 
-                <button
-                  type="button"
-                  onClick={handleFullReset}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
-                >
-                  <RefreshCw className="h-3.5 w-3.5 text-[#697873]" />
-                  <span>Choose Another</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCropTarget('back')
+                      setFlowState('cropping')
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-[11px] font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF]"
+                  >
+                    <Crop className="h-3 w-3 text-[#237C70]" />
+                    <span>{uiText.adjustCrop}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaptureSide('back')
+                      cameraInputRef.current?.click()
+                    }}
+                    className="inline-flex items-center justify-center gap-1 py-1.5 px-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#EEF4EF]"
+                    title="Retake back photo"
+                  >
+                    <Camera className="h-3 w-3" />
+                    <span>Retake</span>
+                  </button>
+                </div>
               </div>
+            ) : (
+              <div className="p-3.5 rounded-2xl border-2 border-dashed border-teal-200 dark:border-teal-900/60 bg-teal-50/10 dark:bg-teal-950/10 flex flex-col items-center justify-center text-center space-y-2.5">
+                <div className="h-10 w-10 rounded-xl bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <Plus className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Add Back Side Photo (Optional)
+                  </h4>
+                  <p className="text-[11px] text-slate-500 max-w-xs mt-0.5">
+                    Especially helpful for tubes &amp; strips to read active ingredients (% w/w), batch no, and expiry date.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaptureSide('back')
+                      cameraInputRef.current?.click()
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-50 dark:bg-teal-900/40 border border-teal-300 dark:border-teal-700 text-teal-800 dark:text-teal-200 text-[11px] font-semibold hover:bg-teal-100"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>Take Back Photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaptureSide('back')
+                      galleryInputRef.current?.click()
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#122825] border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-50"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>From Gallery</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Packaging Form Pill Selector */}
+          <div className="p-3 bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+              Package Type:
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'auto', label: 'Auto' },
+                { id: 'cream', label: '🧴 Cream / Ointment' },
+                { id: 'blister', label: '💊 Strip' },
+                { id: 'bottle', label: '🍾 Syrup' },
+                { id: 'drops', label: '💧 Drops' },
+                { id: 'inhaler', label: '🌬️ Inhaler' },
+                { id: 'carton', label: '📦 Carton' },
+                { id: 'prescription', label: '📄 Prescription' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPackagingType(p.id)}
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-all ${
+                    packagingType === p.id
+                      ? 'bg-[#237C70] text-white border-[#237C70] shadow-2xs'
+                      : 'bg-white dark:bg-[#122825] border-[#E3EAE5] dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-[#EEF4EF]'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Primary Action Button: Tap to Identify */}
-          <button
-            type="button"
-            onClick={handleRunScan}
-            className="w-full py-3.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-bold text-xs sm:text-sm shadow-card active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-          >
-            <Sparkles className="h-4 w-4 text-[#DDF2E8]" />
-            <span>Identify Medicine (Run Analysis)</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          {/* Action Row */}
+          <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleFullReset}
+              className="w-full sm:w-auto px-5 py-3 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors"
+            >
+              {uiText.chooseAnother}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRunScan}
+              className="w-full sm:flex-1 py-3.5 rounded-full bg-[#237C70] hover:bg-[#123F3A] text-white font-bold text-xs sm:text-sm shadow-card active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            >
+              <Sparkles className="h-4 w-4 text-[#DDF2E8]" />
+              <span>{uiText.identifyButton}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -580,19 +778,33 @@ export function MedicineScanner({
       {/* STAGE 4: RESULTS VIEW (ZERO BLANK FORM) */}
       {flowState === 'results' && scanResult && (
         <div className="space-y-5 animate-in fade-in duration-150">
-          {/* Top Bar with Thumbnail, Provider Tag & Re-Scan */}
+          {/* Top Bar with Thumbnail(s), Provider Tag & Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-3 w-full sm:w-auto">
-              {previewUrl && (
-                <div className="h-12 w-12 rounded-lg overflow-hidden bg-black shrink-0 border border-slate-200 dark:border-slate-700">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={previewUrl}
-                    alt="Medicine thumbnail"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              )}
+              <div className="flex items-center gap-1.5 shrink-0">
+                {previewUrl && (
+                  <div className="h-12 w-12 rounded-lg overflow-hidden bg-black shrink-0 border border-slate-200 dark:border-slate-700 relative" title="Packaging Front">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewUrl}
+                      alt="Front thumbnail"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute bottom-0 right-0 bg-teal-600 text-white text-[8px] font-bold px-1 rounded-tl">F</span>
+                  </div>
+                )}
+                {backPreviewUrl && (
+                  <div className="h-12 w-12 rounded-lg overflow-hidden bg-black shrink-0 border border-slate-200 dark:border-slate-700 relative" title="Packaging Back">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={backPreviewUrl}
+                      alt="Back thumbnail"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute bottom-0 right-0 bg-blue-600 text-white text-[8px] font-bold px-1 rounded-tl">B</span>
+                  </div>
+                )}
+              </div>
               <div className="min-w-0">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block truncate">
                   {confirmedName || 'Scanned Packaging'}
@@ -613,23 +825,59 @@ export function MedicineScanner({
                 className="px-3.5 py-1.5 rounded-full border border-teal-500/30 bg-teal-50 dark:bg-teal-950/50 text-xs font-semibold text-teal-800 dark:text-teal-200 hover:bg-teal-100 transition-colors active:scale-[0.98]"
                 title="Scan back of tube or strip to read active ingredients, batch & expiry date"
               >
-                Scan Back Side
+                {uiText.scanBackSide}
               </button>
               <button
                 type="button"
-                onClick={() => setFlowState('cropping')}
+                onClick={() => {
+                  setCropTarget('front')
+                  setFlowState('cropping')
+                }}
                 className="px-3.5 py-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#123F3A] dark:text-[#EEF4EF] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
               >
-                Re-crop
+                {uiText.adjustCrop}
               </button>
               <button
                 type="button"
                 onClick={handleFullReset}
                 className="px-3.5 py-1.5 rounded-full border border-[#E3EAE5] dark:border-white/10 bg-white dark:bg-[#122825] text-xs font-semibold text-[#697873] hover:bg-[#EEF4EF] transition-colors active:scale-[0.98]"
               >
-                New Photo
+                {uiText.chooseAnother}
               </button>
             </div>
+          </div>
+
+          {/* Transparent Verification Engine Breakdown */}
+          <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 text-[10px]">
+            <span className="font-bold uppercase tracking-wider text-slate-500 mr-1">
+              Verification Pipeline:
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-300">
+              <CheckCircle2 className="h-3 w-3 text-teal-600" />
+              <span>CDSCO Formularies Grounding</span>
+            </span>
+            {scanResult.provider_statuses?.gemini_vision?.status === 'success' ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 border border-blue-300">
+                <Sparkles className="h-3 w-3 text-blue-600" />
+                <span>Gemini 1.5 Flash Vision</span>
+              </span>
+            ) : scanResult.provider_statuses?.ollama_vision?.status === 'success' ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 border border-purple-300">
+                <Sparkles className="h-3 w-3 text-purple-600" />
+                <span>Ollama Vision</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300">
+                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                <span>₹0 In-Browser OCR Preprocessed</span>
+              </span>
+            )}
+            {scanResult.external_grounding?.verified && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300 border border-indigo-300">
+                <Sparkles className="h-3 w-3 text-indigo-600" />
+                <span>openFDA Monograph</span>
+              </span>
+            )}
           </div>
 
           {/* STATE A: CONFIDENT IDENTIFICATION */}
@@ -699,7 +947,7 @@ export function MedicineScanner({
                 {scanResult.candidate?.active_ingredients && scanResult.candidate.active_ingredients.length > 0 && (
                   <div className="p-3 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-teal-500/20 space-y-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 block">
-                      Active Composition &amp; Strengths:
+                      {uiText.activeComposition}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {scanResult.candidate.active_ingredients.map((ing, idx) => (
@@ -894,7 +1142,7 @@ export function MedicineScanner({
                     {/* Primary Uses */}
                     <div>
                       <h4 className="font-bold text-slate-900 dark:text-slate-100 mb-1">
-                        Common Medical Uses:
+                        {uiText.commonUses}
                       </h4>
                       <ul className="list-disc list-inside space-y-0.5 text-slate-700 dark:text-slate-300 leading-relaxed">
                         {clinicalInfo.commonUses.map((u, i) => (
@@ -908,7 +1156,7 @@ export function MedicineScanner({
                       <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 space-y-1">
                         <div className="flex items-center gap-1.5 font-bold text-[11px]">
                           <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0" />
-                          <span>Important Safety Warning:</span>
+                          <span>{uiText.safetyWarning}</span>
                         </div>
                         <p className="text-[11px] leading-relaxed">
                           {clinicalInfo.seriousWarningSigns[0]}
@@ -920,7 +1168,7 @@ export function MedicineScanner({
                     {clinicalInfo.commonSideEffects.length > 0 && (
                       <div>
                         <h4 className="font-bold text-slate-900 dark:text-slate-100 mb-1">
-                          Potential Side Effects:
+                          {uiText.potentialSideEffects}
                         </h4>
                         <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
                           {clinicalInfo.commonSideEffects.join(', ')}
@@ -943,10 +1191,10 @@ export function MedicineScanner({
               <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-2">
                 <div className="flex items-center gap-2 font-bold">
                   <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
-                  <span>Medicine Not Confidently Identified</span>
+                  <span>{uiText.unidentifiedTitle}</span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300">
-                  {scanResult.disclaimer || 'The printed label was unclear or partially obscured. Select from potential matches detected on your packaging or search below.'}
+                  {scanResult.disclaimer || uiText.unidentifiedDesc}
                 </p>
               </div>
 
@@ -954,7 +1202,7 @@ export function MedicineScanner({
               {scanResult.suggestions && scanResult.suggestions.length > 0 && (
                 <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
                   <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">
-                    Potential Matches Detected on Package (Tap to confirm):
+                    {uiText.potentialMatches}
                   </span>
                   <div className="flex flex-col sm:flex-row flex-wrap gap-2">
                     {scanResult.suggestions.map((s, idx) => (
@@ -992,7 +1240,7 @@ export function MedicineScanner({
               {/* Instant Search against Indian Formulary */}
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
                 <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">
-                  Search Indian Medicine Database:
+                  {uiText.searchDatabase}
                 </span>
                 <div className="relative">
                   <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
@@ -1000,7 +1248,7 @@ export function MedicineScanner({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Type brand name (e.g., Dolo, Pan, Augmentin, Glycomet, Telma)..."
+                    placeholder={uiText.searchPlaceholder}
                     className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
                 </div>
@@ -1042,39 +1290,39 @@ export function MedicineScanner({
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
             <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
               <Pill className="h-4 w-4 text-teal-600" />
-              <span>Confirm &amp; Add to Family Schedule</span>
+              <span>{uiText.confirmAndAdd}</span>
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
-                  Medicine / Brand Name *
+                  {uiText.medicineNameLabel}
                 </label>
                 <input
                   type="text"
                   value={confirmedName}
                   onChange={(e) => setConfirmedName(e.target.value)}
-                  placeholder="e.g. Dolo 650, Pan 40, Augmentin"
+                  placeholder="e.g. Dolo 650, Pan 40, Augmentin, Soframycin"
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
-                  Strength / Unit
+                  {uiText.strengthLabel}
                 </label>
                 <input
                   type="text"
                   value={confirmedStrength}
                   onChange={(e) => setConfirmedStrength(e.target.value)}
-                  placeholder="e.g. 650 mg, 500 mg, 40 mg"
+                  placeholder="e.g. 650 mg, 1% w/w, 0.1% w/w, 40 mg"
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
-                  Dosage Form
+                  {uiText.dosageFormLabel}
                 </label>
                 <select
                   value={confirmedDosageForm}
@@ -1084,11 +1332,12 @@ export function MedicineScanner({
                   <option value="">Select form</option>
                   <option value="Tablet">Tablet</option>
                   <option value="Capsule">Capsule</option>
+                  <option value="Cream">Cream / Ointment</option>
+                  <option value="Gel">Gel</option>
                   <option value="Syrup">Syrup / Liquid</option>
                   <option value="Suspension">Suspension</option>
                   <option value="Inhaler">Inhaler</option>
-                  <option value="Drops">Drops</option>
-                  <option value="Ointment">Ointment / Gel</option>
+                  <option value="Drops">Eye / Ear Drops</option>
                   <option value="Injection">Injection</option>
                 </select>
               </div>
@@ -1120,7 +1369,7 @@ export function MedicineScanner({
               ) : (
                 <>
                   <Plus className="h-4 w-4" />
-                  <span>Add &quot;{confirmedName || 'Medicine'}&quot; to Family Schedule</span>
+                  <span>{uiText.saveButton} (&quot;{confirmedName || 'Medicine'}&quot;)</span>
                 </>
               )}
             </button>
@@ -1133,7 +1382,7 @@ export function MedicineScanner({
               onClick={() => setShowRawOcr((prev) => !prev)}
               className="w-full p-3 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 font-medium hover:bg-slate-100 transition-colors"
             >
-              <span>View Raw OCR Text &amp; Technical Debug Info</span>
+              <span>View Raw Extraction &amp; Provider Breakdown</span>
               {showRawOcr ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </button>
 
@@ -1141,16 +1390,26 @@ export function MedicineScanner({
               <div className="p-3 bg-white dark:bg-slate-900 text-[11px] font-mono space-y-2 border-t border-slate-200 dark:border-slate-800">
                 <div>
                   <span className="font-bold block text-slate-700 dark:text-slate-300">
-                    Provider Used:
+                    Primary Provider:
                   </span>
                   <p className="text-slate-500">{scanResult.provider_used}</p>
                 </div>
+                {scanResult.provider_statuses && (
+                  <div>
+                    <span className="font-bold block text-slate-700 dark:text-slate-300">
+                      Provider Statuses:
+                    </span>
+                    <pre className="p-2 rounded bg-slate-100 dark:bg-slate-800 whitespace-pre-wrap text-[10px] text-slate-700 dark:text-slate-300 max-h-36 overflow-y-auto">
+                      {JSON.stringify(scanResult.provider_statuses, null, 2)}
+                    </pre>
+                  </div>
+                )}
                 <div>
                   <span className="font-bold block text-slate-700 dark:text-slate-300">
-                    Extracted Text from Image:
+                    Extracted Text from Packaging:
                   </span>
                   <pre className="p-2 rounded bg-slate-100 dark:bg-slate-800 whitespace-pre-wrap text-[10px] text-slate-700 dark:text-slate-300 max-h-36 overflow-y-auto">
-                    {scanResult.source_text || '(No text characters detected in cropped region)'}
+                    {scanResult.source_text || '(No text detected in cropped region)'}
                   </pre>
                 </div>
               </div>

@@ -122,10 +122,12 @@ export async function POST(req: NextRequest) {
     // 2. Parse Multipart Form Data
     const formData = await req.formData()
     const file = formData.get('file') as File | null
+    const backFile = formData.get('back_file') as File | null
     const memberId = formData.get('member_id') as string | null
     const language = (formData.get('language') as string) || 'en'
     const packagingType = (formData.get('packaging_type') as string) || 'auto'
     const clientOcrText = (formData.get('client_ocr_text') as string) || ''
+    const backOcrText = (formData.get('back_ocr_text') as string) || ''
 
     if (!file) {
       return NextResponse.json(
@@ -154,9 +156,20 @@ export async function POST(req: NextRequest) {
     const base64Image = buffer.toString('base64')
     const mimeType = file.type || 'image/jpeg'
 
+    let backBase64Image: string | null = null
+    let backMimeType = 'image/jpeg'
+    if (backFile && backFile.size > 0 && backFile.size <= 10 * 1024 * 1024) {
+      const backArrayBuffer = await backFile.arrayBuffer()
+      backBase64Image = Buffer.from(backArrayBuffer).toString('base64')
+      backMimeType = backFile.type || 'image/jpeg'
+    }
+
     let extractedData: ExtractedMedicinePayload = {}
     let providerUsed = 'Indian Formulary Grounding Engine'
     let isFallback = true
+    let geminiStatus: 'success' | 'failed' | 'not_configured' = GEMINI_API_KEY ? 'failed' : 'not_configured'
+    let ollamaStatus: 'success' | 'offline' | 'not_configured' | 'unsupported_model' = 'not_configured'
+    let detectedOllamaModel: string | null = null
 
     // 4. ATTEMPT 1: Google Gemini 1.5 Flash Vision Multimodal (when key configured)
     if (GEMINI_API_KEY) {
@@ -164,6 +177,7 @@ export async function POST(req: NextRequest) {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
         const promptText =
           `You are an expert pharmaceutical analyst examining Indian medicine packaging (${packagingType !== 'auto' ? packagingType : 'blister strip, carton box, ointment/cream tube, bottle, inhaler, or eye drops'}).\n` +
+          `${backBase64Image ? 'Two photos are provided: FRONT side and BACK side of this packaging. Correlate brand name from front with composition, batch number, and expiry date from back.\n' : ''}` +
           `Carefully inspect all visibly printed text on this packaging. Pay special attention to creams, ointments, gels, tablets, and drops.\n` +
           `Extract strictly accurate details in JSON format without markdown code blocks:\n` +
           `{\n` +
@@ -187,18 +201,19 @@ export async function POST(req: NextRequest) {
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), 9000)
 
+        const multimodalParts: Array<{ inlineData?: { mimeType: string; data: string }; text?: string }> = [
+          { inlineData: { mimeType, data: base64Image } },
+        ]
+        if (backBase64Image) {
+          multimodalParts.push({ inlineData: { mimeType: backMimeType, data: backBase64Image } })
+        }
+        multimodalParts.push({ text: promptText })
+
         const geminiRes = await fetch(geminiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { inlineData: { mimeType, data: base64Image } },
-                  { text: promptText },
-                ],
-              },
-            ],
+            contents: [{ parts: multimodalParts }],
             generationConfig: {
               temperature: 0.1,
               maxOutputTokens: 800,
@@ -225,6 +240,7 @@ export async function POST(req: NextRequest) {
                 extractedData = parsed
                 providerUsed = 'Google Gemini 1.5 Flash (Multimodal Vision)'
                 isFallback = false
+                geminiStatus = 'success'
               }
             } catch {
               // Ignore JSON parse error, move to next stage
@@ -246,8 +262,8 @@ export async function POST(req: NextRequest) {
       }
 
       if (targetOllama) {
+        ollamaStatus = 'offline'
         try {
-          // Check if installed models support vision (e.g. moondream, llava, llama3.2-vision)
           const tagsController = new AbortController()
           const tagsTimer = setTimeout(() => tagsController.abort(), 2000)
           const tagsRes = await fetch(`${targetOllama}/api/tags`, { signal: tagsController.signal })
@@ -262,9 +278,10 @@ export async function POST(req: NextRequest) {
             )
             if (foundVision) {
               visionModelName = foundVision.name
+              detectedOllamaModel = visionModelName
             } else {
-              // No vision model installed in Ollama, skip to avoid hangs
               targetOllama = null
+              ollamaStatus = 'unsupported_model'
             }
           }
 
@@ -280,7 +297,7 @@ export async function POST(req: NextRequest) {
                 model: visionModelName,
                 prompt:
                   'Analyze this medicine packaging photo. Return JSON with keys: brand_name, generic_name, product_type, strength, dosage_form, manufacturer, batch_number, expiry_date.',
-                images: [base64Image],
+                images: backBase64Image ? [base64Image, backBase64Image] : [base64Image],
                 stream: false,
               }),
             })
@@ -303,6 +320,7 @@ export async function POST(req: NextRequest) {
                     extractedData = parsed
                     providerUsed = `Ollama Vision (${visionModelName})`
                     isFallback = false
+                    ollamaStatus = 'success'
                   }
                 } catch {
                   // Non-JSON response, ignore
@@ -317,7 +335,9 @@ export async function POST(req: NextRequest) {
     }
 
     // 6. ATTEMPT 3: Client OCR Text or Server Regex Heuristics
-    const ocrSource = clientOcrText || extractedData.source_text || ''
+    const ocrSource = [clientOcrText, backOcrText, extractedData.source_text || '']
+      .filter(Boolean)
+      .join('\n')
 
     if (ocrSource) {
       // Regex extraction for batch, expiry, and strength if not yet populated
@@ -445,6 +465,39 @@ export async function POST(req: NextRequest) {
       confidence: scanConfidence,
       provider_used: providerUsed,
       is_fallback: isFallback,
+      provider_statuses: {
+        ocr: {
+          status: ocrSource ? 'success' : 'empty',
+          text_length: ocrSource.length,
+          extracted_fields: {
+            strength: Boolean(extractedData.strength || finalStrength),
+            expiry_date: Boolean(extractedData.expiry_date),
+            batch_number: Boolean(extractedData.batch_number),
+            mrp: Boolean(extractedData.mrp),
+          },
+        },
+        gemini_vision: {
+          status: geminiStatus,
+          model: GEMINI_API_KEY ? 'gemini-1.5-flash' : null,
+        },
+        ollama_vision: {
+          status: ollamaStatus,
+          model: detectedOllamaModel,
+        },
+        indian_catalogue: {
+          status: dbMatch.match ? 'matched' : 'unmatched',
+          source: 'CDSCO National List of Essential Medicines & Formularies',
+          confidence: dbMatch.confidence,
+          matched_brand: dbMatch.match?.brandName || null,
+        },
+        external_drug_api: {
+          status: externalGrounding?.verified ? 'verified' : 'not_found',
+          source: externalGrounding?.source || 'RxNorm / openFDA (₹0 Free Grounding)',
+        },
+        search_grounding: {
+          status: dbMatch.match ? 'grounded_catalogue_verified' : 'not_invoked',
+        },
+      },
       candidates: suggestions,
       matched_formulary: dbMatch.match
         ? {
