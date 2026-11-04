@@ -5,7 +5,8 @@ load_dotenv()
 
 # General AI Settings
 AI_PROVIDER = os.getenv("AI_PROVIDER", "ollama")
-PROVIDER_PRIORITY = [p.strip().lower() for p in os.getenv("PROVIDER_PRIORITY", "ollama,gemini,openai,anthropic,local").split(",") if p.strip()]
+# Zero-budget priority: Local Ollama -> Gemini Free Tier -> Local Deterministic Fallback. Paid APIs (OpenAI/Anthropic) are optional and disabled by default.
+PROVIDER_PRIORITY = [p.strip().lower() for p in os.getenv("PROVIDER_PRIORITY", "ollama,gemini,local").split(",") if p.strip()]
 CLOUD_MEDICAL_DATA_CONSENT = os.getenv("CLOUD_MEDICAL_DATA_CONSENT", "false").lower() in ["true", "1", "yes"]
 GOOGLE_SEARCH_GROUNDING_ENABLED = os.getenv("GOOGLE_SEARCH_GROUNDING_ENABLED", "true").lower() in ["true", "1", "yes"]
 

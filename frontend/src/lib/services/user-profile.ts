@@ -177,6 +177,22 @@ export async function updateUserProfile(payload: {
     throw new Error(error?.message || 'Failed to update profile')
   }
 
+  // Mirror to public.user_profiles table for relational consistency
+  try {
+    await supabase.from('user_profiles').upsert({
+      id: data.user.id,
+      display_name: cleanDisplayName,
+      full_name: payload.fullName?.trim() || null,
+      avatar_url: payload.avatarUrl || null,
+      avatar_choice: payload.avatarChoice || null,
+      avatar_storage_path: payload.avatarStoragePath || null,
+      preferred_language: payload.preferredLanguage || null,
+      updated_at: new Date().toISOString(),
+    })
+  } catch {
+    // Silent fail if table not yet migrated
+  }
+
   const updatedProfile: UserProfile = {
     id: data.user.id,
     email: data.user.email,
@@ -273,4 +289,29 @@ export async function removeUserAvatar(): Promise<void> {
     avatarStoragePath: null,
     avatarChoice: null,
   })
+}
+
+/**
+ * Records an immutable security audit event into public.audit_logs.
+ */
+export async function logAuditEvent(
+  action: string,
+  entityType: string,
+  entityId?: string,
+  metadata?: Record<string, unknown>
+): Promise<void> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    await supabase.from('audit_logs').insert({
+      user_id: user.id,
+      action,
+      entity_type: entityType,
+      entity_id: entityId || null,
+      metadata: metadata || {},
+    })
+  } catch {
+    // Silent fail if audit table not present
+  }
 }
