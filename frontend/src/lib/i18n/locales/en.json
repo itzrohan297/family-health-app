@@ -6,13 +6,18 @@
   "signOut": "Sign Out",
   "signingOut": "Signing out...",
   "primaryAccount": "Primary Account",
-
   "nav": {
     "dashboard": "Dashboard",
     "members": "Family Members",
-    "documents": "Medical Records"
+    "documents": "Medical Records",
+    "medicines": "Medicines",
+    "vitals": "Vitals & Trends",
+    "timeline": "Medical Timeline",
+    "emergency": "Emergency Card",
+    "assistant": "AI Assistant",
+    "settings": "Settings",
+    "profile": "Profile & Security"
   },
-
   "banner": {
     "title": "Family Health Overview",
     "welcome": "Welcome",
@@ -26,7 +31,6 @@
     "attentionItems": "Attention Items",
     "vaultSecurity": "Vault Security"
   },
-
   "members": {
     "title": "Family Members",
     "active": "Active",
@@ -46,7 +50,6 @@
     "lastCheckup": "Last checkup",
     "view": "View"
   },
-
   "reports": {
     "title": "Recent Medical Reports",
     "shown": "Shown",
@@ -60,7 +63,6 @@
     "noReportsSubtitle": "No medical records match your current filters. Try resetting search or category filter.",
     "resetFilters": "Reset Filters"
   },
-
   "quickActions": {
     "title": "Health Quick Actions",
     "uploadTitle": "Upload New Medical Report",
@@ -70,7 +72,6 @@
     "addMemberTitle": "Add Family Member",
     "addMemberSubtitle": "Create new family profile with vitals, allergies, & contacts"
   },
-
   "categories": {
     "all": "All",
     "bloodTest": "Blood Test",
@@ -80,14 +81,12 @@
     "labResult": "Lab Result",
     "general": "General"
   },
-
   "status": {
     "normal": "Normal",
     "attention": "Attention Needed",
     "critical": "Critical",
     "processing": "Processing"
   },
-
   "modal": {
     "addMemberTitle": "Add Family Member",
     "addMemberSubtitle": "Add profile to family health circle",
@@ -106,13 +105,11 @@
     "submitMember": "Add Member",
     "saveChanges": "Save Changes",
     "saving": "Saving...",
-
     "confirmDeleteTitle": "Delete Family Member",
     "warningHeader": "Warning: Permanent Action",
     "confirmDeleteWarning": "Are you sure you want to delete this family member? Deleting a member may also permanently remove all linked medical reports, vitals, and prescription records.",
     "deleteConfirmBtn": "Yes, Delete Member",
     "deleting": "Deleting...",
-
     "uploadTitle": "Upload Report",
     "uploadSubtitle": "Supports PDF, PNG, JPG (up to 15MB)",
     "reportTitle": "Report Title",
@@ -122,13 +119,11 @@
     "submitUpload": "Upload & Analyze",
     "successTitle": "Report Added & Analyzed!",
     "successSubtitle": "Added to family health records.",
-
     "emergencyTitle": "Emergency Medical Pass",
     "emergencySubtitle": "Scan for instant vital & contact info",
     "selectMember": "Select Family Member",
     "copyInfo": "Copy Details",
     "copied": "Copied Info",
-
     "close": "Close",
     "patient": "Patient",
     "date": "Date",
@@ -136,7 +131,6 @@
     "hospital": "Hospital",
     "aiAnalysis": "AI Comprehensive Analysis"
   },
-
   "relationships": {
     "self": "Self",
     "spouse": "Spouse",
@@ -146,13 +140,11 @@
     "grandparent": "Grandparent",
     "other": "Other"
   },
-
   "viewer": {
     "ocrPendingTitle": "OCR & AI Extraction Pending",
     "ocrPendingSubtitle": "This document has been safely uploaded and stored in your private family health vault. Optical Character Recognition (OCR) and automated medical data extraction will process in the next phase. No artificial or fake medical conclusions have been generated.",
     "disclaimerTitle": "Medical Disclaimer:"
   },
-
   "ocr": {
     "ocrProcessing": "OCR Processing",
     "ocrPending": "OCR Processing Pending",
@@ -171,7 +163,6 @@
     "retryOcr": "Run / Retry OCR",
     "pageNavigation": "Page Navigation"
   },
-
   "reminders": {
     "todaysDoses": "Today's Medication",
     "todaysSubtitle": "Scheduled dosage schedule, real-time status tracking, and dose recording.",
@@ -197,5 +188,54 @@
     "scheduledTime": "Scheduled Time",
     "actionTime": "Action Timestamp",
     "timezone": "Timezone"
+  },
+  "medicinesPage": {
+    "title": "Prescriptions & Medicines",
+    "subtitle": "Track daily dosages, reminder schedules, and drug safety interactions.",
+    "todayTab": "Today's Doses",
+    "activeTab": "Active Medications",
+    "historyTab": "Dose History",
+    "interactionsTab": "Drug Interactions",
+    "addMed": "Add Medicine",
+    "searchPlaceholder": "Search medicine name, salt or brand..."
+  },
+  "scannerPage": {
+    "title": "Medicine Scanner",
+    "subtitle": "Scan blister foils, packaging cartons, bottles, and doctor prescriptions.",
+    "identifyBtn": "Identify Medicine",
+    "confidenceLabel": "Match Confidence",
+    "indications": "Approved Indications",
+    "foodTiming": "Food Timing",
+    "safetyAdvisory": "Safety Advisory"
+  },
+  "metricsPage": {
+    "title": "Vitals & Physiological Trends",
+    "bpTitle": "Blood Pressure (AHA Guidelines)",
+    "glucoseTitle": "Blood Glucose (ADA Guidelines)",
+    "logMeasurement": "Log Measurement"
+  },
+  "emergencyPage": {
+    "title": "Emergency Medical Pass",
+    "dial108": "Call 108 Ambulance",
+    "dial112": "Call 112 Emergency",
+    "qrNotice": "Scan QR for first responder access to allergies, blood group, & critical conditions."
+  },
+  "assistantPage": {
+    "title": "AI Health Assistant",
+    "disclaimer": "Educational guidance only. Always consult a licensed doctor for medical treatment.",
+    "inputPlaceholder": "Ask questions about medicines, reports, or test ranges..."
+  },
+  "settingsPage": {
+    "title": "Sanctuary Settings",
+    "languagePref": "Application Language",
+    "whatsappIntegration": "WhatsApp Meta Cloud API",
+    "aiDiagnostics": "AI Provider Diagnostics"
+  },
+  "authPage": {
+    "signIn": "Sign In",
+    "signUp": "Create Account",
+    "googleSignIn": "Continue with Google",
+    "emailPlaceholder": "you@example.com",
+    "passwordPlaceholder": "Enter private password"
   }
 }

@@ -73,6 +73,8 @@ export function MedicineScanner({
   // Flow State
   const [flowState, setFlowState] = useState<ScannerFlowState>('idle')
   const [selectedLanguage, setSelectedLanguage] = useState<string>(language || 'en')
+  const [packagingType, setPackagingType] = useState<string>('auto')
+  const [activeQA, setActiveQA] = useState<'uses' | 'ingredients' | 'warnings' | 'timing' | 'storage' | null>(null)
 
   // Image Files & Previews
   const [originalFile, setOriginalFile] = useState<File | null>(null)
@@ -164,7 +166,7 @@ export function MedicineScanner({
     const stepTimer2 = setTimeout(() => setScanStepIndex(2), 1100)
 
     try {
-      const res = await scanMedicinePhoto(activeFile, memberId)
+      const res = await scanMedicinePhoto(activeFile, memberId, packagingType)
       clearTimeout(stepTimer1)
       clearTimeout(stepTimer2)
 
@@ -367,9 +369,34 @@ export function MedicineScanner({
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
               Capture or Upload Medicine Photo
             </h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-6">
+            <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
               Position the medicine strip, carton or bottle in good lighting. You will crop directly to the medicine name before scanning.
             </p>
+
+            {/* Packaging Target Selector */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 pb-4">
+              <span className="text-[10px] uppercase font-bold text-slate-500 mr-1">Package Form:</span>
+              {[
+                { id: 'auto', label: 'Auto Detect' },
+                { id: 'blister', label: '💊 Blister Strip' },
+                { id: 'bottle', label: '🍾 Syrup/Bottle' },
+                { id: 'carton', label: '📦 Carton Box' },
+                { id: 'prescription', label: '📄 Prescription' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPackagingType(p.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                    packagingType === p.id
+                      ? 'bg-[#237C70] text-white border-[#237C70] shadow-sm'
+                      : 'bg-white dark:bg-[#122825] border-[#E3EAE5] dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-[#EEF4EF]'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
               <button
@@ -601,6 +628,20 @@ export function MedicineScanner({
                         {clinicalInfo.foodTiming.replace('_', ' ').toUpperCase()}
                       </span>
                     )}
+                    {scanResult?.confidence !== undefined && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          scanResult.confidence >= 0.85
+                            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300'
+                            : scanResult.confidence >= 0.70
+                            ? 'bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-300'
+                            : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300'
+                        }`}
+                        title="Dynamic confidence calculated from OCR and Indian Formulary match"
+                      >
+                        {Math.round(scanResult.confidence * 100)}% Match
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -617,7 +658,73 @@ export function MedicineScanner({
                       Class: {clinicalInfo.drugClass}
                     </span>
                   )}
+                  {scanResult?.packaging_detected && (
+                    <span className="text-slate-500 text-[11px] capitalize">
+                      Format: {scanResult.packaging_detected}
+                    </span>
+                  )}
                 </div>
+              </div>
+
+              {/* Interactive Medicine Q&A Chips */}
+              <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Interactive Medicine Insights:
+                  </span>
+                  {activeQA && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveQA(null)}
+                      className="text-[10px] text-slate-400 hover:text-slate-600"
+                    >
+                      Close insight &times;
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'uses', label: '💡 What is it used for?' },
+                    { id: 'ingredients', label: '🧪 Active Ingredients?' },
+                    { id: 'warnings', label: '⚠️ Precautions & Warnings?' },
+                    { id: 'timing', label: '🕒 Food & Timing?' },
+                    { id: 'storage', label: '📦 Storage Advisory?' },
+                  ].map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setActiveQA(activeQA === chip.id ? null : chip.id as any)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                        activeQA === chip.id
+                          ? 'bg-[#237C70] text-white border-[#237C70] shadow-sm'
+                          : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Active Q&A Slide-down Response */}
+                {activeQA && (
+                  <div className="p-3 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-900/60 text-xs space-y-1 animate-in fade-in">
+                    <div className="font-bold text-teal-900 dark:text-teal-200 text-[11px]">
+                      {activeQA === 'uses' && 'Clinical Indications & Therapeutic Purpose'}
+                      {activeQA === 'ingredients' && 'Composition & Pharmaceutical Ingredients'}
+                      {activeQA === 'warnings' && 'Safety & Precaution Advisory'}
+                      {activeQA === 'timing' && 'Administration & Meal Timing'}
+                      {activeQA === 'storage' && 'Preservation & Storage Conditions'}
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-teal-950 dark:text-teal-100">
+                      {activeQA === 'uses' && (clinicalInfo?.commonUses?.join(', ') || 'Prescribed for clinical symptom management.')}
+                      {activeQA === 'ingredients' && `Generic Salt: ${clinicalInfo?.genericName || confirmedName} (${confirmedStrength || 'standard therapeutic dose'}). Therapeutic Class: ${clinicalInfo?.drugClass || 'Indian Formulary Entry'}.`}
+                      {activeQA === 'warnings' && (clinicalInfo?.seriousWarningSigns?.[0] || 'Adhere strictly to prescribed dose. Consult prescribing physician if unexpected side effects develop.')}
+                      {activeQA === 'timing' && `Take ${clinicalInfo?.foodTiming ? clinicalInfo.foodTiming.replace('_', ' ') : 'as directed by doctor'}. Daily schedule reminder: ${selectedReminderTime}.`}
+                      {activeQA === 'storage' && 'Store below 25°C in a dry place protected from direct sunlight, heat, and moisture. Keep safely out of reach of children.'}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* 7-Language Switcher for Clinical Interpretation */}

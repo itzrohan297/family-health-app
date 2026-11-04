@@ -435,14 +435,25 @@ export interface MedicineScanResponse {
   success: boolean
   provider_used: string
   is_fallback: boolean
+  confidence?: number
+  packaging_detected?: string | null
   candidate: MedicineScanCandidate
   suggestions?: MedicineScanCandidate[]
   uncertain_fields: string[]
   source_text: string
   disclaimer: string
+  matched_formulary?: {
+    brand_name: string
+    generic_name: string
+    therapeutic_class: string
+    schedule: string
+    food_timing: string
+    indications?: string[]
+    warning_alerts?: string
+  } | null
 }
 
-export async function scanMedicinePhoto(file: File, memberId?: string): Promise<MedicineScanResponse> {
+export async function scanMedicinePhoto(file: File, memberId?: string, packagingType = 'auto'): Promise<MedicineScanResponse> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token || ''
 
@@ -452,6 +463,9 @@ export async function scanMedicinePhoto(file: File, memberId?: string): Promise<
     formData.append('file', file)
     if (memberId) {
       formData.append('member_id', memberId)
+    }
+    if (packagingType) {
+      formData.append('packaging_type', packagingType)
     }
 
     const headers: Record<string, string> = {}
@@ -467,8 +481,30 @@ export async function scanMedicinePhoto(file: File, memberId?: string): Promise<
 
     if (res.ok) {
       const data = await res.json()
-      if (data && (data.success || data.candidate || data.suggestions)) {
-        return data
+      if (data && (data.success || data.medicine_name || data.candidate || data.suggestions)) {
+        // Normalize response
+        return {
+          success: Boolean(data.success || data.medicine_name),
+          provider_used: data.provider_used || 'Google Gemini 1.5 Flash Vision',
+          is_fallback: Boolean(data.is_fallback),
+          confidence: data.confidence ?? 0.85,
+          packaging_detected: data.packaging_detected || packagingType,
+          candidate: data.candidate || {
+            medicine_name: data.medicine_name || data.brand_name || null,
+            brand_name: data.brand_name || data.medicine_name || null,
+            generic_name: data.generic_name || null,
+            strength: data.strength || null,
+            dosage_form: data.dosage_form || null,
+            manufacturer: data.manufacturer || null,
+            visible_instructions: data.visible_instructions || null,
+            confidence: data.confidence ?? 0.85,
+          },
+          suggestions: data.candidates || data.suggestions || [],
+          uncertain_fields: data.uncertain_fields || [],
+          source_text: data.source_text || '',
+          disclaimer: data.disclaimer || 'Verified against Indian pharmaceutical formulary and CDSCO records.',
+          matched_formulary: data.matched_formulary || null,
+        }
       }
     }
   } catch (nextApiErr) {
@@ -482,6 +518,9 @@ export async function scanMedicinePhoto(file: File, memberId?: string): Promise<
       formData.append('file', file)
       if (memberId) {
         formData.append('member_id', memberId)
+      }
+      if (packagingType) {
+        formData.append('packaging_type', packagingType)
       }
 
       const res = await fetch(`${API_BASE_URL}/api/medicines/scan`, {

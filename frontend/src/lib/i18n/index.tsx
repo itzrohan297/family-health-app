@@ -1,6 +1,7 @@
 'use client'
 
-import React, { createContext, useContext, useState, useSyncExternalStore } from 'react'
+import React, { createContext, useContext, useState, useEffect, useSyncExternalStore } from 'react'
+import { supabase } from '@/lib/supabase'
 
 import en from './locales/en.json'
 import hi from './locales/hi.json'
@@ -84,6 +85,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const language = overrideLang || persistedLang
 
+  // Sync with user's authenticated Supabase account profile across devices
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      const cloudPref = user?.user_metadata?.preferred_language as LanguageCode | undefined
+      if (cloudPref && dictionaries[cloudPref] && cloudPref !== language) {
+        setOverrideLang(cloudPref)
+        try {
+          localStorage.setItem(STORAGE_KEY, cloudPref)
+          listeners.forEach((l) => l())
+        } catch {
+          // Ignore storage error
+        }
+      }
+    }).catch(() => {})
+  }, [])
+
   const setLanguage = (lang: LanguageCode) => {
     if (dictionaries[lang]) {
       setOverrideLang(lang)
@@ -93,10 +110,21 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage write error
       }
+
+      // Persist to user's account for cross-device consistency (Phone <-> Laptop)
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        if (user) {
+          supabase.auth.updateUser({
+            data: { preferred_language: lang },
+          }).catch((err) => {
+            console.warn('Could not sync language preference to Supabase account:', err)
+          })
+        }
+      }).catch(() => {})
     }
   }
 
-  // Nested object value lookup by path e.g. "banner.title"
+  // Nested object value lookup by path e.g. "banner.title" with missing-key detection
   const t = (key: string, defaultValue?: string): string => {
     const keys = key.split('.')
     let dict: unknown = dictionaries[language as LanguageCode]
@@ -125,7 +153,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (typeof fallback === 'string') {
+      if (process.env.NODE_ENV === 'development' && language !== 'en') {
+        console.warn(`[i18n] Missing key "${key}" in "${language}", falling back to English.`)
+      }
       return fallback
+    }
+
+    if (process.env.NODE_ENV === 'development') {
+      console.warn(`[i18n] Missing translation key "${key}" in all dictionaries.`)
     }
 
     return defaultValue || key

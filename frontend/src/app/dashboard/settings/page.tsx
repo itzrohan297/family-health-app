@@ -74,7 +74,7 @@ export default function SettingsPage() {
     try {
       const res = await requestWhatsAppLinkCode(phoneNumberInput)
       setActiveCodeData(res)
-      setLinkCodeInput(res.link_code)
+      setLinkCodeInput(res.link_code || '')
       setStatusMessage({
         type: 'success',
         text: 'Verification code generated! Send it from WhatsApp or verify below.',

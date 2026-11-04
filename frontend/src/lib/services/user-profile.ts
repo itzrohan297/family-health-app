@@ -6,7 +6,9 @@ export interface UserProfile {
   displayName: string
   fullName?: string
   avatarUrl?: string | null
+  avatarStoragePath?: string | null
   avatarChoice?: string | null
+  preferredLanguage?: string | null
   isProfileSetup: boolean
 }
 
@@ -87,7 +89,7 @@ export async function ensureUserProfileExists(): Promise<void> {
 
 /**
  * Retrieves the authenticated user's profile from Supabase Auth metadata.
- * Does not guess names from email addresses.
+ * Dynamically resolves persistent storage keys to secure fresh signed URLs.
  */
 export async function fetchUserProfile(): Promise<UserProfile | null> {
   const { data: { user }, error } = await supabase.auth.getUser()
@@ -98,13 +100,35 @@ export async function fetchUserProfile(): Promise<UserProfile | null> {
   const meta = user.user_metadata || {}
   const savedDisplayName = (meta.display_name || meta.full_name || meta.name || '').trim()
 
+  // 1. Check persistent storage key in Supabase private bucket
+  let resolvedAvatarUrl: string | null = null
+  const storagePath = meta.avatar_storage_path as string | undefined
+
+  if (storagePath) {
+    try {
+      const { data: signedData } = await supabase.storage
+        .from('family-health-files')
+        .createSignedUrl(storagePath, 3600 * 24 * 7) // 7 days fresh signed URL
+      resolvedAvatarUrl = signedData?.signedUrl || null
+    } catch (err) {
+      console.warn('Could not generate signed URL for avatar_storage_path:', err)
+    }
+  }
+
+  // 2. Fallback to direct external photo (Google OAuth avatar or legacy URL)
+  if (!resolvedAvatarUrl && (meta.avatar_url || meta.picture)) {
+    resolvedAvatarUrl = (meta.avatar_url || meta.picture) as string
+  }
+
   return {
     id: user.id,
     email: user.email,
     displayName: savedDisplayName,
     fullName: meta.full_name || undefined,
-    avatarUrl: meta.avatar_url || null,
+    avatarUrl: resolvedAvatarUrl,
+    avatarStoragePath: storagePath || null,
     avatarChoice: meta.avatar_choice || null,
+    preferredLanguage: meta.preferred_language || null,
     isProfileSetup: Boolean(savedDisplayName),
   }
 }
@@ -116,7 +140,9 @@ export async function updateUserProfile(payload: {
   displayName: string
   fullName?: string
   avatarUrl?: string | null
+  avatarStoragePath?: string | null
   avatarChoice?: string | null
+  preferredLanguage?: string | null
 }): Promise<UserProfile> {
   const cleanDisplayName = payload.displayName.trim()
   if (!cleanDisplayName) {
@@ -133,8 +159,14 @@ export async function updateUserProfile(payload: {
   if (payload.avatarUrl !== undefined) {
     updateData.avatar_url = payload.avatarUrl
   }
+  if (payload.avatarStoragePath !== undefined) {
+    updateData.avatar_storage_path = payload.avatarStoragePath
+  }
   if (payload.avatarChoice !== undefined) {
     updateData.avatar_choice = payload.avatarChoice
+  }
+  if (payload.preferredLanguage !== undefined) {
+    updateData.preferred_language = payload.preferredLanguage
   }
 
   const { data, error } = await supabase.auth.updateUser({
@@ -151,7 +183,9 @@ export async function updateUserProfile(payload: {
     displayName: cleanDisplayName,
     fullName: (updateData.full_name as string) || undefined,
     avatarUrl: (updateData.avatar_url as string) || null,
+    avatarStoragePath: (updateData.avatar_storage_path as string) || null,
     avatarChoice: (updateData.avatar_choice as string) || null,
+    preferredLanguage: (updateData.preferred_language as string) || null,
     isProfileSetup: true,
   }
 
@@ -167,6 +201,7 @@ export async function updateUserProfile(payload: {
 
 /**
  * Uploads user profile photo to Supabase private storage and updates user profile.
+ * Stores persistent storage path rather than ephemeral signed URL.
  */
 export async function uploadUserAvatar(file: File): Promise<string> {
   const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -178,8 +213,8 @@ export async function uploadUserAvatar(file: File): Promise<string> {
     throw new Error('No image file selected')
   }
 
-  if (file.size > 2 * 1024 * 1024) {
-    throw new Error('Profile avatar must be smaller than 2 MB')
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Profile avatar must be smaller than 5 MB')
   }
 
   const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
@@ -201,20 +236,21 @@ export async function uploadUserAvatar(file: File): Promise<string> {
     throw new Error(`Avatar upload failed: ${uploadError.message}`)
   }
 
-  // 1-year signed URL for private bucket
+  // Generate 7-day signed URL for initial client-side display
   const { data: urlData } = await supabase.storage
     .from('family-health-files')
-    .createSignedUrl(storageKey, 31536000)
+    .createSignedUrl(storageKey, 3600 * 24 * 7)
 
   const finalUrl = urlData?.signedUrl || storageKey
 
-  // Update profile with new URL and clear built-in avatar choice
+  // Update profile with PERSISTENT storage path and clear built-in avatar choice
   const meta = user.user_metadata || {}
   const currentName = meta.display_name || meta.full_name || meta.name || ''
 
   await updateUserProfile({
     displayName: currentName || 'User',
     avatarUrl: finalUrl,
+    avatarStoragePath: storageKey,
     avatarChoice: null,
   })
 
@@ -234,6 +270,7 @@ export async function removeUserAvatar(): Promise<void> {
   await updateUserProfile({
     displayName: currentName || 'User',
     avatarUrl: null,
+    avatarStoragePath: null,
     avatarChoice: null,
   })
 }

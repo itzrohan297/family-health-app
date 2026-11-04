@@ -1,3 +1,5 @@
+import { supabase } from '@/lib/supabase'
+
 export interface CheckupReminder {
   id: string
   memberId: string
@@ -15,6 +17,26 @@ export interface CheckupReminder {
 const STORAGE_KEY_PREFIX = 'sanctuary_checkup_reminders_'
 
 export async function getCheckupReminders(userId: string): Promise<CheckupReminder[]> {
+  // 1. Attempt to fetch from Supabase user metadata for cross-device synchronization
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user?.user_metadata?.checkup_reminders && Array.isArray(user.user_metadata.checkup_reminders)) {
+      const cloudReminders = user.user_metadata.checkup_reminders as CheckupReminder[]
+      // Update local storage mirror
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(`${STORAGE_KEY_PREFIX}${userId}`, JSON.stringify(cloudReminders))
+        } catch {
+          // ignore local quota error
+        }
+      }
+      return cloudReminders
+    }
+  } catch (err) {
+    console.warn('Silent fallback to local cache for reminders:', err)
+  }
+
+  // 2. Fallback to localStorage for offline cache
   if (typeof window === 'undefined') return []
   try {
     const raw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${userId}`)
@@ -28,11 +50,24 @@ export async function getCheckupReminders(userId: string): Promise<CheckupRemind
 }
 
 export async function saveCheckupReminders(userId: string, reminders: CheckupReminder[]): Promise<void> {
-  if (typeof window === 'undefined') return
+  // 1. Always update local cache immediately for zero-latency UI
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(`${STORAGE_KEY_PREFIX}${userId}`, JSON.stringify(reminders))
+    } catch (err) {
+      console.warn('Error saving checkup reminders to storage:', err)
+    }
+  }
+
+  // 2. Synchronize to Supabase user metadata for cross-device consistency (Phone <-> Laptop)
   try {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}${userId}`, JSON.stringify(reminders))
+    await supabase.auth.updateUser({
+      data: {
+        checkup_reminders: reminders,
+      },
+    })
   } catch (err) {
-    console.warn('Error saving checkup reminders to storage:', err)
+    console.warn('Could not sync reminders to cloud user metadata:', err)
   }
 }
 

@@ -5,7 +5,9 @@ import { searchIndianMedicines } from '@/lib/services/indian-medicines-db'
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || ''
-const OLLAMA_BASE_URL = process.env.LOCAL_AI_BASE_URL || 'http://127.0.0.1:11434'
+const REMOTE_OLLAMA_URL = process.env.REMOTE_OLLAMA_URL || ''
+const LOCAL_OLLAMA_URL = process.env.LOCAL_AI_BASE_URL || 'http://127.0.0.1:11434'
+const isCloudOrVercel = process.env.VERCEL === '1' || Boolean(process.env.AWS_REGION)
 
 export async function POST(req: NextRequest) {
   try {
@@ -69,83 +71,154 @@ export async function POST(req: NextRequest) {
 
     const startTime = Date.now()
 
-    // 3. ATTEMPT 1: Google Gemini (if API Key is configured)
+    // 3. ATTEMPT 1: Google Gemini with optional Google Search Grounding
     if (GEMINI_API_KEY) {
       try {
-        const systemPrompt = `You are the Family Health AI Assistant. You answer health inquiries calmly and accurately for ${member.name}.
-Strict rules:
-1. Ground answers strictly in the patient's verified records:
+        const langMap: Record<string, string> = {
+          hi: 'Hindi',
+          gu: 'Gujarati',
+          ta: 'Tamil',
+          te: 'Telugu',
+          ml: 'Malayalam',
+          kn: 'Kannada',
+          en: 'English',
+        }
+        const targetLang = langMap[language] || 'English'
+
+        const systemPrompt = `You are the Family Health AI Clinical Assistant. You provide calm, accurate, and responsible health guidance for ${member.name}.
+Clinical Grounding Context:
 ${contextLines.join('\n')}
-2. Never prescribe or advise stopping medication without consulting their doctor.
-3. If asking about a medicine, explain what it is used for and its standard precautions.
-4. Reply in ${language === 'hi' ? 'Hindi' : language === 'gu' ? 'Gujarati' : language === 'ta' ? 'Tamil' : language === 'te' ? 'Telugu' : language === 'ml' ? 'Malayalam' : language === 'kn' ? 'Kannada' : 'English'}.`
+
+Guidelines:
+1. Ground answers strictly in the patient's verified health records above whenever applicable.
+2. If discussing medications, explain indication, general mechanism, and common precautions.
+3. NEVER prescribe new prescription drugs or instruct a patient to discontinue physician-prescribed treatments.
+4. If web search grounding is enabled, provide factual citations from verified medical sources.
+5. Answer clearly in ${targetLang}.`
 
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
+        
+        const payload: Record<string, unknown> = {
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: `${systemPrompt}\n\nPatient Query: ${message}` }],
+            },
+          ],
+          generationConfig: {
+            maxOutputTokens: 900,
+            temperature: 0.2,
+          },
+        }
+
+        // Add Google Search Grounding tool if requested
+        if (enable_search_grounding) {
+          payload.tools = [{ googleSearch: {} }]
+        }
+
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 8000)
+
         const geminiRes = await fetch(geminiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              { role: 'user', parts: [{ text: `${systemPrompt}\n\nUser Question: ${message}` }] },
-            ],
-            generationConfig: { maxOutputTokens: 800, temperature: 0.2 },
-          }),
+          body: JSON.stringify(payload),
+          signal: controller.signal,
         })
+        clearTimeout(timeout)
 
         if (geminiRes.ok) {
           const gData = await geminiRes.json()
-          const text = gData?.candidates?.[0]?.content?.parts?.[0]?.text
+          const candidate = gData?.candidates?.[0]
+          const text = candidate?.content?.parts?.[0]?.text
+
           if (text) {
+            // Extract authentic grounding sources from Google Search metadata
+            const groundingSources: Array<{ title: string; url: string }> = []
+            if (candidate.groundingMetadata?.groundingChunks) {
+              for (const chunk of candidate.groundingMetadata.groundingChunks) {
+                if (chunk.web?.uri) {
+                  groundingSources.push({
+                    title: chunk.web.title || chunk.web.uri,
+                    url: chunk.web.uri,
+                  })
+                }
+              }
+            }
+
+            const actuallyGrounded = groundingSources.length > 0
+
             return NextResponse.json({
               response_text: text,
               sources_used: sourcesUsed,
+              grounding_sources: groundingSources,
               uncertain_information: [],
-              provider_used: 'Google Gemini 1.5 Flash',
+              provider_used: actuallyGrounded ? 'Google Gemini 1.5 Flash (Google Search Grounded)' : 'Google Gemini 1.5 Flash',
               is_fallback: false,
-              grounded_search_used: enable_search_grounding,
+              grounded_search_used: actuallyGrounded,
               language,
               latency_ms: Date.now() - startTime,
-              disclaimer: 'Generated by AI clinical assistant. Always verify recommendations with a licensed doctor.',
+              disclaimer: 'Generated by AI clinical assistant with vault grounding. Always verify with your personal physician.',
               generated_at: new Date().toISOString(),
             })
           }
         }
       } catch (geminiErr) {
-        console.warn('Gemini chat attempt notice:', geminiErr)
+        console.warn('Gemini chat attempt failed or timed out:', geminiErr)
       }
     }
 
-    // 4. ATTEMPT 2: Local Ollama (if in local development and online)
-    try {
-      const ollamaRes = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'qwen2.5:0.5b',
-          prompt: `Patient: ${member.name}. Known context: ${contextLines.join('. ')}. User asks: ${message}. Answer concisely in 2-3 sentences.`,
-          stream: false,
-        }),
-      })
+    // 4. ATTEMPT 2: Ollama (Remote GPU or Local Host)
+    // Avoid attempting local 127.0.0.1 on Vercel/serverless cloud environments
+    let ollamaEndpoint: string | null = null
+    let isRemoteOllama = false
 
-      if (ollamaRes.ok) {
-        const oData = await ollamaRes.json()
-        if (oData.response) {
-          return NextResponse.json({
-            response_text: oData.response.trim(),
-            sources_used: sourcesUsed,
-            uncertain_information: [],
-            provider_used: 'Local Ollama (qwen2.5:0.5b)',
-            is_fallback: false,
-            grounded_search_used: false,
-            language,
-            latency_ms: Date.now() - startTime,
-            disclaimer: 'Processed locally on-device. Does not constitute medical diagnosis.',
-            generated_at: new Date().toISOString(),
-          })
+    if (REMOTE_OLLAMA_URL) {
+      ollamaEndpoint = REMOTE_OLLAMA_URL
+      isRemoteOllama = true
+    } else if (!isCloudOrVercel && process.env.NODE_ENV !== 'production') {
+      ollamaEndpoint = LOCAL_OLLAMA_URL
+      isRemoteOllama = false
+    }
+
+    if (ollamaEndpoint) {
+      try {
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 3500)
+
+        const ollamaRes = await fetch(`${ollamaEndpoint}/api/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'qwen2.5:0.5b',
+            prompt: `Patient: ${member.name}. Known context: ${contextLines.join('. ')}. User asks: ${message}. Answer concisely in 2-3 sentences.`,
+            stream: false,
+          }),
+          signal: controller.signal,
+        })
+        clearTimeout(timeout)
+
+        if (ollamaRes.ok) {
+          const oData = await ollamaRes.json()
+          if (oData.response) {
+            return NextResponse.json({
+              response_text: oData.response.trim(),
+              sources_used: sourcesUsed,
+              grounding_sources: [],
+              uncertain_information: [],
+              provider_used: isRemoteOllama ? 'Remote Ollama Cluster (qwen2.5:0.5b)' : 'Local Host Ollama (qwen2.5:0.5b)',
+              is_fallback: false,
+              grounded_search_used: false,
+              language,
+              latency_ms: Date.now() - startTime,
+              disclaimer: 'Processed via offline/private LLM engine. Does not constitute medical diagnosis.',
+              generated_at: new Date().toISOString(),
+            })
+          }
         }
+      } catch {
+        // Ollama offline or timed out, gracefully fallback to deterministic engine
       }
-    } catch {
-      // Ollama offline, proceed to deterministic clinical assistant
     }
 
     // 5. ATTEMPT 3: Deterministic Clinical Knowledge Engine (₹0-budget, zero hallucination)
@@ -190,6 +263,7 @@ ${contextLines.join('\n')}
     return NextResponse.json({
       response_text: responseText,
       sources_used: sourcesUsed,
+      grounding_sources: [],
       uncertain_information: [],
       provider_used: 'Sanctuary Clinical Engine (Deterministic)',
       is_fallback: true,

@@ -8,7 +8,69 @@ import {
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || ''
-const OLLAMA_BASE_URL = process.env.LOCAL_AI_BASE_URL || 'http://127.0.0.1:11434'
+const REMOTE_OLLAMA_URL = process.env.REMOTE_OLLAMA_URL || ''
+const LOCAL_OLLAMA_URL = process.env.LOCAL_AI_BASE_URL || 'http://127.0.0.1:11434'
+const isCloudOrVercel = process.env.VERCEL === '1' || Boolean(process.env.AWS_REGION)
+
+/**
+ * Dynamically calculate confidence score based on extracted fields,
+ * token match overlap, and Indian Formulary validation.
+ */
+function calculateDynamicConfidence(
+  extracted: {
+    medicine_name?: string | null
+    brand_name?: string | null
+    generic_name?: string | null
+    strength?: string | null
+    dosage_form?: string | null
+    manufacturer?: string | null
+    source_text?: string
+  },
+  formularyMatchConfidence: number,
+  isFormularyMatched: boolean
+): number {
+  let score = 0.35 // base recognition score
+
+  // 1. Name presence
+  if (extracted.brand_name || extracted.medicine_name) {
+    score += 0.20
+  }
+
+  // 2. Generic salt presence
+  if (extracted.generic_name) {
+    score += 0.15
+  }
+
+  // 3. Clinical strength presence (e.g. 650 mg, 500 mg, 40 mg)
+  if (extracted.strength && /\d+\s*(mg|mcg|g|ml|iu|%)/i.test(extracted.strength)) {
+    score += 0.15
+  }
+
+  // 4. Dosage form (Tablet, Capsule, Syrup, Drops, Inhaler)
+  if (extracted.dosage_form) {
+    score += 0.05
+  }
+
+  // 5. Manufacturer identified
+  if (extracted.manufacturer) {
+    score += 0.05
+  }
+
+  // 6. Formulary Grounding Adjustment
+  if (isFormularyMatched) {
+    if (formularyMatchConfidence >= 0.90) {
+      score += 0.10
+    } else if (formularyMatchConfidence >= 0.70) {
+      score += 0.05
+    }
+  } else {
+    // Penalty if not recognized in Indian pharmaceutical formulary
+    score -= 0.10
+  }
+
+  // Bound between 0.45 and 0.98
+  return Math.max(0.45, Math.min(0.98, Number(score.toFixed(2))))
+}
 
 export async function POST(req: NextRequest) {
   const startTime = Date.now()
@@ -34,6 +96,7 @@ export async function POST(req: NextRequest) {
     const file = formData.get('file') as File | null
     const memberId = formData.get('member_id') as string | null
     const language = (formData.get('language') as string) || 'en'
+    const packagingType = (formData.get('packaging_type') as string) || 'auto'
 
     if (!file) {
       return NextResponse.json(
@@ -70,21 +133,21 @@ export async function POST(req: NextRequest) {
       dosage_form?: string | null
       manufacturer?: string | null
       visible_instructions?: string | null
+      packaging_detected?: string | null
       source_text?: string
     } = {}
 
     let providerUsed = 'Indian Formulary Matcher'
     let isFallback = true
-    let scanConfidence = 0.5
 
     // 4. ATTEMPT 1: Google Gemini 1.5 Flash Vision (if key configured)
     if (GEMINI_API_KEY) {
       try {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
         const promptText =
-          'Analyze this image of medicine packaging, blister foil strip, carton, or bottle from India.\n' +
+          `Analyze this image of Indian medicine packaging (${packagingType !== 'auto' ? packagingType : 'blister strip, bottle, carton box, tube, or prescription'}).\n` +
           'Extract ONLY visibly printed information. Strict rules:\n' +
-          '1. Identify the brand name, active generic salt, strength (e.g. 650 mg, 500 mg, 40 mg), dosage form (Tablet, Capsule, Syrup, Inhaler), and manufacturer.\n' +
+          '1. Identify the brand name, active generic salt, strength (e.g. 650 mg, 500 mg, 40 mg), dosage form (Tablet, Capsule, Syrup, Inhaler, Gel), packaging type, and manufacturer.\n' +
           '2. Return STRICT JSON without markdown code blocks:\n' +
           '{\n' +
           '  "medicine_name": "string or null",\n' +
@@ -94,8 +157,12 @@ export async function POST(req: NextRequest) {
           '  "dosage_form": "string or null",\n' +
           '  "manufacturer": "string or null",\n' +
           '  "visible_instructions": "string or null",\n' +
+          '  "packaging_detected": "string or null",\n' +
           '  "source_text": "all readable printed text"\n' +
           '}'
+
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 9000)
 
         const geminiRes = await fetch(geminiUrl, {
           method: 'POST',
@@ -114,7 +181,9 @@ export async function POST(req: NextRequest) {
               maxOutputTokens: 600,
             },
           }),
+          signal: controller.signal,
         })
+        clearTimeout(timeout)
 
         if (geminiRes.ok) {
           const gData = await geminiRes.json()
@@ -132,7 +201,6 @@ export async function POST(req: NextRequest) {
               extractedData = parsed
               providerUsed = 'Google Gemini 1.5 Flash (Multimodal Vision)'
               isFallback = false
-              scanConfidence = 0.95
             }
           }
         }
@@ -141,52 +209,62 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 5. ATTEMPT 2: Local Ollama Vision (if local development environment has Ollama online)
+    // 5. ATTEMPT 2: Ollama Vision (Remote GPU or Local Host)
     if (isFallback) {
-      try {
-        const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), 8000)
+      let targetOllama: string | null = null
+      if (REMOTE_OLLAMA_URL) {
+        targetOllama = REMOTE_OLLAMA_URL
+      } else if (!isCloudOrVercel && process.env.NODE_ENV !== 'production') {
+        targetOllama = LOCAL_OLLAMA_URL
+      }
 
-        const oRes = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            model: 'moondream',
-            prompt:
-              'Analyze this medicine packaging photo. Return JSON with keys: medicine_name, generic_name, strength, dosage_form, manufacturer.',
-            images: [base64Image],
-            stream: false,
-          }),
-        })
-        clearTimeout(timer)
+      if (targetOllama) {
+        try {
+          const controller = new AbortController()
+          const timer = setTimeout(() => controller.abort(), 6000)
 
-        if (oRes.ok) {
-          const oData = await oRes.json()
-          const raw = oData?.response?.trim()
-          if (raw) {
-            let clean = raw
-            if (clean.includes('```json')) {
-              clean = clean.split('```json')[1].split('```')[0].trim()
-            } else if (clean.includes('```')) {
-              clean = clean.split('```')[1].split('```')[0].trim()
-            }
+          const oRes = await fetch(`${targetOllama}/api/generate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model: 'moondream',
+              prompt:
+                'Analyze this medicine packaging photo. Return JSON with keys: medicine_name, generic_name, strength, dosage_form, manufacturer.',
+              images: [base64Image],
+              stream: false,
+            }),
+          })
+          clearTimeout(timer)
 
-            try {
-              const parsed = JSON.parse(clean)
-              if (parsed.medicine_name || parsed.brand_name) {
-                extractedData = parsed
-                providerUsed = 'Local Ollama Vision (moondream:latest)'
-                isFallback = false
-                scanConfidence = 0.85
+          if (oRes.ok) {
+            const oData = await oRes.json()
+            const raw = oData?.response?.trim()
+            if (raw) {
+              let clean = raw
+              if (clean.includes('```json')) {
+                clean = clean.split('```json')[1].split('```')[0].trim()
+              } else if (clean.includes('```')) {
+                clean = clean.split('```')[1].split('```')[0].trim()
               }
-            } catch {
-              // Non-JSON response, parse heuristics
+
+              try {
+                const parsed = JSON.parse(clean)
+                if (parsed.medicine_name || parsed.brand_name) {
+                  extractedData = parsed
+                  providerUsed = REMOTE_OLLAMA_URL
+                    ? 'Remote Ollama Vision (moondream)'
+                    : 'Local Ollama Vision (moondream)'
+                  isFallback = false
+                }
+              } catch {
+                // Non-JSON response, ignore
+              }
             }
           }
+        } catch {
+          // Ollama unavailable, standard for remote / serverless cloud environments
         }
-      } catch {
-        // Ollama offline, standard for remote / serverless cloud environments
       }
     }
 
@@ -221,52 +299,60 @@ export async function POST(req: NextRequest) {
       finalManufacturer = finalManufacturer || dbMatch.match.manufacturer
       finalStrength = finalStrength || dbMatch.match.commonStrengths[0]
       finalForm = finalForm || dbMatch.match.dosageForms[0]
-      scanConfidence = Math.max(scanConfidence, dbMatch.confidence)
-    } else if (suggestions.length > 0 && (suggestions[0].confidence ?? 0) >= 0.65) {
-      finalName = finalName || suggestions[0].medicine_name || null
-      finalGeneric = suggestions[0].generic_name || null
-      finalManufacturer = finalManufacturer || suggestions[0].manufacturer || null
-      finalStrength = finalStrength || suggestions[0].strength || null
-      finalForm = finalForm || suggestions[0].dosage_form || null
     }
 
-    const isConfident = Boolean(finalName) && scanConfidence >= 0.60
-
-    return NextResponse.json({
-      success: isConfident,
-      provider_used: providerUsed,
-      is_fallback: isFallback,
-      candidate: {
+    // Dynamic confidence calculation: honest, non-hardcoded score
+    const scanConfidence = calculateDynamicConfidence(
+      {
         medicine_name: finalName,
-        brand_name: finalName,
+        brand_name: extractedData.brand_name,
         generic_name: finalGeneric,
         strength: finalStrength,
         dosage_form: finalForm,
         manufacturer: finalManufacturer,
-        visible_instructions: extractedData.visible_instructions || null,
-        confidence: scanConfidence,
+        source_text: extractedData.source_text,
       },
-      suggestions: suggestions.filter((s) => s.medicine_name !== finalName),
-      uncertain_fields: [
-        ...(finalName ? [] : ['medicine_name']),
-        ...(finalStrength ? [] : ['strength']),
-        ...(finalForm ? [] : ['dosage_form']),
-      ],
-      source_text: extractedData.source_text || '',
-      disclaimer: isConfident
-        ? `Identified with ${(scanConfidence * 100).toFixed(0)}% confidence using ${providerUsed}. Verified against CDSCO Indian Pharmaceutical Formulary. Please verify physical packaging.`
-        : 'Medicine not confidently identified from this photo. Please crop closer to the medicine name or select from verified Indian suggestions below.',
+      dbMatch.confidence,
+      Boolean(dbMatch.match)
+    )
+
+    const finalResponse = {
+      success: Boolean(finalName),
+      medicine_name: finalName,
+      brand_name: extractedData.brand_name || finalName,
+      generic_name: finalGeneric,
+      strength: finalStrength,
+      dosage_form: finalForm,
+      manufacturer: finalManufacturer,
+      visible_instructions: extractedData.visible_instructions || null,
+      packaging_detected: extractedData.packaging_detected || packagingType,
+      confidence: scanConfidence,
+      provider_used: providerUsed,
+      is_fallback: isFallback,
+      candidates: suggestions,
+      matched_formulary: dbMatch.match
+        ? {
+            brand_name: dbMatch.match.brandName,
+            generic_name: dbMatch.match.genericName,
+            therapeutic_class: dbMatch.match.therapeuticClass,
+            schedule: dbMatch.match.schedule,
+            food_timing: dbMatch.match.foodTiming,
+            indications: dbMatch.match.indications[language] || dbMatch.match.indications.en,
+            warning_alerts: dbMatch.match.warningAlerts[language] || dbMatch.match.warningAlerts.en,
+          }
+        : null,
       latency_ms: Date.now() - startTime,
-      metadata: {
-        userId,
-        memberId,
-        language,
-      },
-    })
+      processed_at: new Date().toISOString(),
+    }
+
+    return NextResponse.json(finalResponse)
   } catch (err: unknown) {
-    console.error('[Medicine Scan API Error]:', err)
+    console.error('Fatal in Medicine Scan API:', err)
     return NextResponse.json(
-      { detail: 'Internal server error processing medicine scan' },
+      {
+        detail: err instanceof Error ? err.message : 'Internal error processing medicine label',
+        latency_ms: Date.now() - startTime,
+      },
       { status: 500 }
     )
   }

@@ -6,11 +6,17 @@
   "signOut": "साइन आउट",
   "signingOut": "साइन आउट हो रहा है...",
   "primaryAccount": "प्राथमिक खाता",
-
   "nav": {
     "dashboard": "डैशबोर्ड",
     "members": "परिवार के सदस्य",
-    "documents": "मेडिकल रिकॉर्ड"
+    "documents": "मेडिकल रिकॉर्ड",
+    "medicines": "दवाइयाँ",
+    "vitals": "वाइटल्स और रुझान",
+    "timeline": "मेडिकल टाइमलाइन",
+    "emergency": "आपातकालीन कार्ड",
+    "assistant": "एआई सहायक",
+    "settings": "सेटिंग्स",
+    "profile": "प्रोफ़ाइल और सुरक्षा"
   },
   "banner": {
     "title": "पारिवारिक स्वास्थ्य अवलोकन",
@@ -182,5 +188,54 @@
     "scheduledTime": "निर्धारित समय",
     "actionTime": "कार्रवाई का समय",
     "timezone": "समय क्षेत्र (Timezone)"
+  },
+  "medicinesPage": {
+    "title": "नुस्खे और दवाइयाँ",
+    "subtitle": "दैनिक खुराक, रिमाइंडर शेड्यूल और दवा सुरक्षा इंटरैक्शन ट्रैक करें।",
+    "todayTab": "आज की खुराक",
+    "activeTab": "सक्रिय दवाइयाँ",
+    "historyTab": "खुराक इतिहास",
+    "interactionsTab": "दवा इंटरैक्शन",
+    "addMed": "दवा जोड़ें",
+    "searchPlaceholder": "दवा का नाम, साल्ट या ब्रांड खोजें..."
+  },
+  "scannerPage": {
+    "title": "मेडिसिन स्कैनर",
+    "subtitle": "ब्लिस्टर फ़ॉइल, पैकेजिंग कार्टन, बोतलें और डॉक्टर के पर्चे स्कैन करें।",
+    "identifyBtn": "दवा पहचानें",
+    "confidenceLabel": "मिलान सटीकता",
+    "indications": "स्वीकृत उपयोग",
+    "foodTiming": "भोजन का समय",
+    "safetyAdvisory": "सुरक्षा सलाह"
+  },
+  "metricsPage": {
+    "title": "वाइटल्स और शारीरिक रुझान",
+    "bpTitle": "रक्तचाप (AHA दिशानिर्देश)",
+    "glucoseTitle": "रक्त शर्करा (ADA दिशानिर्देश)",
+    "logMeasurement": "माप दर्ज करें"
+  },
+  "emergencyPage": {
+    "title": "आपातकालीन मेडिकल पास",
+    "dial108": "108 एम्बुलेंस को कॉल करें",
+    "dial112": "112 आपातकालीन कॉल",
+    "qrNotice": "एलर्जी, रक्त समूह और महत्वपूर्ण स्थितियों की जानकारी के लिए क्यूआर स्कैन करें।"
+  },
+  "assistantPage": {
+    "title": "एआई स्वास्थ्य सहायक",
+    "disclaimer": "केवल शैक्षिक मार्गदर्शन। चिकित्सा उपचार के लिए हमेशा लाइसेंस प्राप्त डॉक्टर से परामर्श लें।",
+    "inputPlaceholder": "दवाइयों, रिपोर्ट या परीक्षण श्रेणियों के बारे में प्रश्न पूछें..."
+  },
+  "settingsPage": {
+    "title": "सेटिंग्स और प्राथमिकताएँ",
+    "languagePref": "एप्लिकेशन भाषा",
+    "whatsappIntegration": "व्हाट्सएप मेटा क्लाउड एपीआई",
+    "aiDiagnostics": "एआई प्रदाता डायग्नोस्टिक्स"
+  },
+  "authPage": {
+    "signIn": "साइन इन करें",
+    "signUp": "खाता बनाएँ",
+    "googleSignIn": "Google के साथ जारी रखें",
+    "emailPlaceholder": "aap@example.com",
+    "passwordPlaceholder": "पासवर्ड दर्ज करें"
   }
 }

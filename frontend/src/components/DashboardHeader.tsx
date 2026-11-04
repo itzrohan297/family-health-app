@@ -179,8 +179,9 @@ export function DashboardHeader({ userEmail, userName }: DashboardHeaderProps) {
                   <span className="text-base sm:text-lg font-bold tracking-tight text-[#1D1D1F] dark:text-[#EEF4EF] truncate">
                     Family Health
                   </span>
-                  <span className="hidden sm:inline-flex items-center rounded-full bg-[#E3FAF2] dark:bg-[#193833] px-2 py-0.5 text-[10px] font-semibold text-[#006241] dark:text-[#E3FAF2] shrink-0 border border-[#006241]/20">
-                    <ShieldCheck className="mr-0.5 h-3 w-3 text-[#006241] dark:text-[#38A394]" /> Sanctuary
+                  <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0 border border-emerald-500/20 font-mono tracking-tight">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>VAULT ACTIVE</span>
                   </span>
                 </div>
                 <p className="text-[11px] text-[#64666A] dark:text-[#8FA69F] hidden xl:block truncate">

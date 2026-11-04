@@ -62,8 +62,8 @@ export function EditProfileModal({
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > 2 * 1024 * 1024) {
-      setErrorMessage('Avatar image size must be smaller than 2 MB')
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMessage('Avatar image size must be smaller than 5 MB')
       return
     }
 
@@ -211,7 +211,7 @@ export function EditProfileModal({
                 )}
               </div>
               <p className="text-[11px] text-[#697873] dark:text-[#8FA69F] mt-0.5">
-                Upload JPG/PNG (max 2 MB) or choose a peaceful illustrated avatar below.
+                Upload JPG/PNG/WEBP (max 5 MB) from laptop or mobile camera, or choose an illustrated avatar.
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <input

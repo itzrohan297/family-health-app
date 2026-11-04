@@ -9,7 +9,14 @@
   "nav": {
     "dashboard": "ડેશબોર્ડ",
     "members": "પરિવારના સભ્યો",
-    "documents": "મેડિકલ રેકોર્ડ"
+    "documents": "મેડિકલ રેકોર્ડ",
+    "medicines": "દવાઓ",
+    "vitals": "વાઇટલ્સ અને વલણો",
+    "timeline": "તબીબી સમયરેખા",
+    "emergency": "ઇમરજન્સી કાર્ડ",
+    "assistant": "એઆઈ સહાયક",
+    "settings": "સેટિંગ્સ",
+    "profile": "પ્રોફાઇલ અને સુરક્ષા"
   },
   "banner": {
     "title": "કૌટુંબિક સ્વાસ્થ્ય સમીક્ષા",
@@ -181,5 +188,54 @@
     "scheduledTime": "નિર્ધારિત સમય",
     "actionTime": "ક્રિયાનો સમય",
     "timezone": "ટાઇમઝોન (Timezone)"
+  },
+  "medicinesPage": {
+    "title": "પ્રિસ્ક્રિપ્શન્સ અને દવાઓ",
+    "subtitle": "દૈનિક માત્રા, રીમાઇન્ડર શેડ્યૂલ અને દવા સલામતી ક્રિયાપ્રતિક્રિયાઓ ટ્રૅક કરો.",
+    "todayTab": "આજના ડોઝ",
+    "activeTab": "સક્રિય દવાઓ",
+    "historyTab": "ડોઝ ઇતિહાસ",
+    "interactionsTab": "દવા ક્રિયાપ્રતિક્રિયા",
+    "addMed": "દવા ઉમેરો",
+    "searchPlaceholder": "દવાનું નામ, સોલ્ટ અથવા બ્રાન્ડ શોધો..."
+  },
+  "scannerPage": {
+    "title": "દવા સ્કેનર",
+    "subtitle": "બ્લિસ્ટર ફોઇલ, પેકેજિંગ કાર્ટન, બોટલ અને ડૉક્ટરના પ્રિસ્ક્રિપ્શન સ્કેન કરો.",
+    "identifyBtn": "દવા ઓળખો",
+    "confidenceLabel": "મેળ ચોક્કસતા",
+    "indications": "માન્ય ઉપયોગો",
+    "foodTiming": "ખોરાકનો સમય",
+    "safetyAdvisory": "સલામતી સલાહ"
+  },
+  "metricsPage": {
+    "title": "વાઇટલ્સ અને શારીરિક વલણો",
+    "bpTitle": "રક્તચાપ (AHA માર્ગદર્શિકા)",
+    "glucoseTitle": "બ્લડ ગ્લુકોઝ (ADA માર્ગદર્શિકા)",
+    "logMeasurement": "માપ નોંધો"
+  },
+  "emergencyPage": {
+    "title": "ઇમરજન્સી મેડિકલ પાસ",
+    "dial108": "108 એમ્બ્યુલન્સને કૉલ કરો",
+    "dial112": "112 ઇમરજન્સી કૉલ",
+    "qrNotice": "એલર્જી, બ્લડ ગ્રૂપ અને ગંભીર પરિસ્થિતિઓની માહિતી માટે ક્યૂઆર સ્કેન કરો."
+  },
+  "assistantPage": {
+    "title": "એઆઈ આરોગ્ય સહાયક",
+    "disclaimer": "માત્ર શૈક્ષણિક માર્ગદર્શન. તબીબી સારવાર માટે હંમેશા લાયસન્સ પ્રાપ્ત ડૉક્ટરની સલાહ લો.",
+    "inputPlaceholder": "દવાઓ, રિપોર્ટ્સ અથવા પરીક્ષણ રેન્જ વિશે પ્રશ્નો પૂછો..."
+  },
+  "settingsPage": {
+    "title": "સેટિંગ્સ અને પસંદગીઓ",
+    "languagePref": "એપ્લિકેશન ભાષા",
+    "whatsappIntegration": "વોટ્સએપ મેટા ક્લાઉડ એપીઆઈ",
+    "aiDiagnostics": "એઆઈ પ્રોવાઇડર ડાયગ્નોસ્ટિક્સ"
+  },
+  "authPage": {
+    "signIn": "સાઇન ઇન કરો",
+    "signUp": "ખાતું બનાવો",
+    "googleSignIn": "Google સાથે ચાલુ રાખો",
+    "emailPlaceholder": "તમે@example.com",
+    "passwordPlaceholder": "પાસવર્ડ દાખલ કરો"
   }
 }
