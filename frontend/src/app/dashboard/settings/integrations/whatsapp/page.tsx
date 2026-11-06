@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import {
   MessageSquare,
@@ -17,6 +17,14 @@ import {
   Info,
   Clock,
   Sparkles,
+  Bell,
+  Check,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  AlertCircle,
+  HelpCircle,
 } from 'lucide-react'
 import { DashboardHeader } from '@/components/DashboardHeader'
 import { supabase } from '@/lib/supabase'
@@ -26,7 +34,11 @@ import {
   verifyWhatsAppCode,
   sendTestWhatsAppAlert,
   disconnectWhatsApp,
+  fetchWhatsAppLogs,
+  updateWhatsAppPreferences,
   WhatsAppMetaStatus,
+  WhatsAppMessageLog,
+  WhatsAppPreferences,
 } from '@/lib/services/whatsapp'
 
 const COUNTRY_CODES = [
@@ -42,14 +54,23 @@ const COUNTRY_CODES = [
 export default function WhatsAppIntegrationPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [metaStatus, setMetaStatus] = useState<WhatsAppMetaStatus | null>(null)
+  const [logs, setLogs] = useState<WhatsAppMessageLog[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshingLogs, setRefreshingLogs] = useState(false)
+
+  // Preferences
+  const [prefs, setPrefs] = useState<WhatsAppPreferences>({
+    medication_reminders_enabled: true,
+    emergency_alerts_enabled: true,
+  })
+  const [savingPrefs, setSavingPrefs] = useState(false)
 
   // Linking form state
   const [selectedCountry, setSelectedCountry] = useState('+91')
   const [phoneNumberInput, setPhoneNumberInput] = useState('')
   const [verificationCodeInput, setVerificationCodeInput] = useState('')
   const [awaitingVerification, setAwaitingVerification] = useState(false)
-  const [verificationExpiry, setVerificationExpiry] = useState<string | null>(null)
+  const [, setVerificationExpiry] = useState<string | null>(null)
 
   // Action states
   const [submittingLink, setSubmittingLink] = useState(false)
@@ -57,20 +78,43 @@ export default function WhatsAppIntegrationPage() {
   const [sendingTest, setSendingTest] = useState(false)
   const [disconnecting, setDisconnecting] = useState(false)
 
+  // UI state
+  const [showSetupGuide, setShowSetupGuide] = useState(false)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+
   // Feedback notifications
   const [successBanner, setSuccessBanner] = useState<string | null>(null)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
 
-  const loadStatus = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     setErrorBanner(null)
     try {
-      const status = await fetchWhatsAppMetaStatus()
+      const [status, messageLogs] = await Promise.all([
+        fetchWhatsAppMetaStatus(),
+        fetchWhatsAppLogs().catch(() => []),
+      ])
       setMetaStatus(status)
+      setLogs(messageLogs)
+      if (status.preferences) {
+        setPrefs(status.preferences)
+      }
     } catch (err: unknown) {
       setErrorBanner(err instanceof Error ? err.message : 'Could not reach server')
     } finally {
       setLoading(false)
+    }
+  }, [])
+
+  const reloadLogs = async () => {
+    setRefreshingLogs(true)
+    try {
+      const freshLogs = await fetchWhatsAppLogs()
+      setLogs(freshLogs)
+    } catch {
+      // silent catch
+    } finally {
+      setRefreshingLogs(false)
     }
   }
 
@@ -80,13 +124,35 @@ export default function WhatsAppIntegrationPage() {
         setUserEmail(user.email || null)
       }
     })
-    loadStatus()
-  }, [])
+    loadData()
+  }, [loadData])
 
   // Full E.164 phone number compute
   const cleanDigits = phoneNumberInput.replace(/\D/g, '')
   const fullE164Number = `${selectedCountry}${cleanDigits}`
   const isValidPhoneNumber = cleanDigits.length >= 7 && cleanDigits.length <= 12
+
+  const handleCopy = (text: string, key: string) => {
+    navigator.clipboard.writeText(text)
+    setCopiedKey(key)
+    setTimeout(() => setCopiedKey(null), 2000)
+  }
+
+  const handleTogglePref = async (key: 'medication_reminders_enabled' | 'emergency_alerts_enabled') => {
+    const updated = { ...prefs, [key]: !prefs[key] }
+    setPrefs(updated)
+    setSavingPrefs(true)
+    try {
+      await updateWhatsAppPreferences(updated)
+      setSuccessBanner('Notification preferences saved.')
+      setTimeout(() => setSuccessBanner(null), 3000)
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to update preferences.')
+      setPrefs(prefs) // revert
+    } finally {
+      setSavingPrefs(false)
+    }
+  }
 
   const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -129,7 +195,7 @@ export default function WhatsAppIntegrationPage() {
       setAwaitingVerification(false)
       setVerificationCodeInput('')
       setPhoneNumberInput('')
-      await loadStatus()
+      await loadData()
     } catch (err: unknown) {
       setErrorBanner(err instanceof Error ? err.message : 'Verification failed. Please check the code.')
     } finally {
@@ -144,7 +210,10 @@ export default function WhatsAppIntegrationPage() {
 
     try {
       const res = await sendTestWhatsAppAlert()
-      setSuccessBanner(`Test alert dispatched via Meta Cloud API! (ID: ${res.meta_message_id})`)
+      setSuccessBanner(
+        `Test alert dispatched to Meta Cloud API! ID: ${res.message_id || 'Accepted'}. Delivery status will update via webhook.`
+      )
+      await reloadLogs()
     } catch (err: unknown) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to send test alert.')
     } finally {
@@ -165,7 +234,7 @@ export default function WhatsAppIntegrationPage() {
       await disconnectWhatsApp()
       setSuccessBanner('WhatsApp has been unlinked from your account.')
       setAwaitingVerification(false)
-      await loadStatus()
+      await loadData()
     } catch (err: unknown) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to unlink WhatsApp.')
     } finally {
@@ -173,11 +242,47 @@ export default function WhatsAppIntegrationPage() {
     }
   }
 
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'read':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <Check className="w-3 h-3 text-indigo-500 stroke-[3]" /> Read
+          </span>
+        )
+      case 'delivered':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Delivered
+          </span>
+        )
+      case 'sent':
+      case 'dispatched':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+            <Clock className="w-3 h-3 text-blue-500" /> Dispatched to Meta
+          </span>
+        )
+      case 'failed':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/20">
+            <AlertCircle className="w-3 h-3 text-red-500" /> Failed
+          </span>
+        )
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
+            {status}
+          </span>
+        )
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#09090b] text-[#1D1D1F] dark:text-[#fafafa] flex flex-col font-sans transition-colors duration-200">
       <DashboardHeader userEmail={userEmail} />
 
-      {/* Sub Header Navigation Bar with SBWOC glass styling */}
+      {/* Navigation Subheader */}
       <div className="border-b border-black/[0.06] dark:border-white/[0.08] bg-white/70 dark:bg-[#0f0f12]/80 backdrop-blur-md sticky top-0 z-20">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8 text-xs">
           <div className="flex items-center gap-3">
@@ -197,20 +302,29 @@ export default function WhatsAppIntegrationPage() {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={loadStatus}
+              onClick={() => setShowSetupGuide(!showSetupGuide)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-black/40 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#fafafa] hover:border-[#0066CC] transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#0066CC] dark:text-[#5b8cff]" />
+              <span>{showSetupGuide ? 'Hide Meta Guide' : 'Meta Setup Guide'}</span>
+              {showSetupGuide ? <ChevronUp className="w-3 h-3 ml-0.5" /> : <ChevronDown className="w-3 h-3 ml-0.5" />}
+            </button>
+
+            <button
+              onClick={loadData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-black/40 text-[11px] font-medium text-[#7A7A7A] dark:text-[#a1a1aa] hover:text-[#1D1D1F] dark:hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-black/40 text-[11px] font-medium text-[#7A7A7A] dark:text-[#a1a1aa] hover:text-[#1D1D1F] dark:hover:text-white transition-colors"
               title="Refresh connection status"
             >
               <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh Status</span>
+              <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
         </div>
       </div>
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-12 space-y-6">
-        {/* Banner Messages */}
+        {/* Banner Feedback */}
         {successBanner && (
           <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-emerald-900 dark:text-emerald-200 text-sm animate-in fade-in">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -234,10 +348,10 @@ export default function WhatsAppIntegrationPage() {
                 <span>Production Meta Cloud API Integration</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#fafafa]">
-                WhatsApp Health Alerts & Vault
+                WhatsApp Health Alerts & Reminders
               </h1>
               <p className="text-sm text-[#7A7A7A] dark:text-[#a1a1aa] max-w-xl leading-relaxed">
-                Receive instant medication dosage reminders, critical lab report summaries, and emergency vitals notifications directly on your verified WhatsApp.
+                Connect your personal WhatsApp to receive automated medication dosage alerts, acute emergency broadcasts, and checkup notifications directly from your Family Health Sanctuary.
               </p>
             </div>
 
@@ -271,30 +385,135 @@ export default function WhatsAppIntegrationPage() {
           </div>
         </div>
 
-        {/* Server Configuration Notice if credentials missing */}
-        {!loading && !metaStatus?.configured && (
-          <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-5 sm:p-6 text-xs sm:text-sm space-y-3">
-            <div className="flex items-start gap-3">
-              <Info className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div className="space-y-1.5">
-                <h3 className="font-semibold text-amber-900 dark:text-amber-200">
-                  Meta WhatsApp Cloud API Credentials Not Configured
-                </h3>
-                <p className="text-amber-800/90 dark:text-amber-300/80 leading-relaxed text-xs">
-                  To send and receive real WhatsApp messages, the server requires Meta Business WhatsApp credentials. No mock simulation or fake messages will be shown.
-                </p>
-                <div className="bg-black/5 dark:bg-black/40 rounded-lg p-3 font-mono text-[11px] text-[#1D1D1F] dark:text-[#fafafa] space-y-1 border border-black/[0.06] dark:border-white/[0.08]">
-                  <div>WHATSAPP_ACCESS_TOKEN=&lt;EAAG...YourMetaSystemUserToken&gt;</div>
-                  <div>WHATSAPP_PHONE_NUMBER_ID=&lt;1000...YourPhoneNumberId&gt;</div>
-                  <div>WHATSAPP_VERIFY_TOKEN=&lt;YourWebhookVerificationSecret&gt;</div>
-                </div>
-                <div className="pt-1 text-[11px] text-amber-800/80 dark:text-amber-300/70">
-                  Configure these in your environment variables on Vercel or in <code className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono">.env.local</code> for local development.
-                </div>
+        {/* Step-by-Step Meta Developer Setup Guide Card */}
+        {showSetupGuide && (
+          <div className="rounded-2xl border border-[#0066CC]/20 bg-[#0066CC]/[0.03] dark:bg-[#0066CC]/[0.08] p-6 space-y-4 text-xs animate-in fade-in">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-bold text-sm text-[#0066CC] dark:text-[#5b8cff]">
+                <FileText className="w-4 h-4" />
+                <span>Meta WhatsApp Cloud API Setup Guide (Free Tier / ₹0 Cost)</span>
               </div>
+              <a
+                href="https://developers.facebook.com/apps"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-[#0066CC] dark:text-[#5b8cff] hover:underline"
+              >
+                <span>Open Meta Developers</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
+
+            <ol className="space-y-3 text-[#1D1D1F] dark:text-[#fafafa] list-decimal list-inside leading-relaxed">
+              <li>
+                <strong>Register on Meta Developers:</strong> Go to <a href="https://developers.facebook.com" target="_blank" rel="noreferrer" className="text-[#0066CC] underline">developers.facebook.com</a> and sign in with your Facebook account.
+              </li>
+              <li>
+                <strong>Create an App:</strong> Click <em>Create App</em> &gt; Choose <em>Other</em> &gt; Next &gt; Select <em>Business</em> &gt; Name it <em>Family Health Sanctuary</em>.
+              </li>
+              <li>
+                <strong>Add WhatsApp:</strong> On the App Dashboard, find <em>WhatsApp</em> and click <em>Set up</em>.
+              </li>
+              <li>
+                <strong>Obtain Credentials (API Setup):</strong>
+                <ul className="list-disc list-inside ml-4 mt-1 space-y-1 text-[#7A7A7A] dark:text-[#a1a1aa]">
+                  <li>Copy <strong>Temporary Access Token</strong> (or create a permanent System User Token) &rarr; <code className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono text-[11px]">WHATSAPP_ACCESS_TOKEN</code></li>
+                  <li>Copy <strong>Phone number ID</strong> &rarr; <code className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono text-[11px]">WHATSAPP_PHONE_NUMBER_ID</code></li>
+                  <li>Set a secret verification string &rarr; <code className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono text-[11px]">WHATSAPP_VERIFY_TOKEN</code></li>
+                  <li>Copy <strong>App Secret</strong> from App Settings &gt; Basic &rarr; <code className="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono text-[11px]">META_APP_SECRET</code></li>
+                </ul>
+              </li>
+              <li>
+                <strong>Add Your Recipient Number:</strong> In the <em>To</em> dropdown, click <em>Manage phone number list</em>, add your personal WhatsApp number, and enter the 6-digit SMS verification code.
+              </li>
+              <li>
+                <strong>Configure Webhooks:</strong> In WhatsApp &gt; Configuration &gt; Webhook:
+                <div className="bg-black/5 dark:bg-black/40 p-2.5 rounded-lg font-mono text-[11px] mt-1.5 space-y-1">
+                  <div>Callback URL: <strong>https://family-health-app-ashen.vercel.app/api/whatsapp/webhook</strong></div>
+                  <div>Verify Token: <strong>&lt;Your WHATSAPP_VERIFY_TOKEN&gt;</strong></div>
+                  <div>Webhook fields: Subscribe to <strong>messages</strong></div>
+                </div>
+              </li>
+            </ol>
           </div>
         )}
+
+        {/* Server Environment Variable Status & Diagnostics */}
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0f0f12] p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+            <div className="flex items-center gap-2">
+              <Info className="w-4 h-4 text-[#0066CC] dark:text-[#5b8cff]" />
+              <h2 className="text-sm font-bold text-[#1D1D1F] dark:text-[#fafafa]">
+                Environment Variables &amp; Health Diagnostics
+              </h2>
+            </div>
+            <span className="text-[11px] font-mono text-[#7A7A7A] dark:text-[#71717a]">
+              API Version: {metaStatus?.api_version || 'v21.0'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            {[
+              {
+                name: 'WHATSAPP_ACCESS_TOKEN',
+                desc: 'Meta Graph API User/System Token',
+                missing: metaStatus?.missing_env_vars?.includes('WHATSAPP_ACCESS_TOKEN'),
+              },
+              {
+                name: 'WHATSAPP_PHONE_NUMBER_ID',
+                desc: 'Meta Business Cloud Phone Number ID',
+                missing: metaStatus?.missing_env_vars?.includes('WHATSAPP_PHONE_NUMBER_ID'),
+              },
+              {
+                name: 'WHATSAPP_VERIFY_TOKEN',
+                desc: 'Webhook Challenge Verification Secret',
+                missing: metaStatus?.missing_env_vars?.includes('WHATSAPP_VERIFY_TOKEN'),
+              },
+              {
+                name: 'META_APP_SECRET',
+                desc: 'SHA-256 HMAC Webhook Payload Signature',
+                missing: metaStatus?.missing_env_vars?.includes('META_APP_SECRET'),
+              },
+            ].map((v) => (
+              <div
+                key={v.name}
+                className="flex items-center justify-between p-3 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-black/[0.01] dark:bg-white/[0.01]"
+              >
+                <div className="space-y-0.5">
+                  <div className="font-mono font-semibold text-[11px] text-[#1D1D1F] dark:text-[#fafafa] flex items-center gap-1.5">
+                    <span>{v.name}</span>
+                    <button
+                      onClick={() => handleCopy(v.name, v.name)}
+                      className="text-[#7A7A7A] hover:text-[#1D1D1F] dark:hover:text-white"
+                      title="Copy variable name"
+                    >
+                      {copiedKey === v.name ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
+                  <div className="text-[10px] text-[#7A7A7A] dark:text-[#71717a]">{v.desc}</div>
+                </div>
+
+                <div>
+                  {v.missing ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                      Missing
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                      Configured
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {metaStatus?.error && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-900 dark:text-red-200 text-xs font-mono">
+              Provider Message: {metaStatus.error}
+            </div>
+          )}
+        </div>
 
         {/* User Account Linking Status Card */}
         <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0f0f12] p-6 sm:p-8 space-y-6">
@@ -354,6 +573,68 @@ export default function WhatsAppIntegrationPage() {
                     <Unlink className="w-3.5 h-3.5" />
                     <span>{disconnecting ? 'Unlinking...' : 'Unlink Number'}</span>
                   </button>
+                </div>
+              </div>
+
+              {/* Notification Preferences & Consent Controls */}
+              <div className="p-5 rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-black/[0.01] dark:bg-white/[0.01] space-y-4">
+                <div className="flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-[#0066CC] dark:text-[#5b8cff]" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D1D1F] dark:text-[#fafafa]">
+                    Notification Consent &amp; Preferences
+                  </h3>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-semibold text-xs text-[#1D1D1F] dark:text-[#fafafa]">
+                        Medication Dosage Reminders
+                      </div>
+                      <div className="text-[11px] text-[#7A7A7A] dark:text-[#71717a]">
+                        Receive automated alerts when prescribed medicine is due.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingPrefs}
+                      onClick={() => handleTogglePref('medication_reminders_enabled')}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        prefs.medication_reminders_enabled ? 'bg-[#0066CC]' : 'bg-neutral-300 dark:bg-neutral-700'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          prefs.medication_reminders_enabled ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-black/[0.04] dark:border-white/[0.04]">
+                    <div>
+                      <div className="font-semibold text-xs text-[#1D1D1F] dark:text-[#fafafa]">
+                        Acute Emergency Broadcasts
+                      </div>
+                      <div className="text-[11px] text-[#7A7A7A] dark:text-[#71717a]">
+                        Receive urgent broadcasts for family health emergencies with 108/112 quick-dial.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingPrefs}
+                      onClick={() => handleTogglePref('emergency_alerts_enabled')}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        prefs.emergency_alerts_enabled ? 'bg-[#0066CC]' : 'bg-neutral-300 dark:bg-neutral-700'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          prefs.emergency_alerts_enabled ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -487,7 +768,68 @@ export default function WhatsAppIntegrationPage() {
           )}
         </div>
 
-        {/* Security, Privacy & Indian Emergency Protocols */}
+        {/* Recent WhatsApp Message Activity & Real Delivery Receipts */}
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0f0f12] p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-[#0066CC] dark:text-[#5b8cff]" />
+              <h2 className="text-sm font-bold text-[#1D1D1F] dark:text-[#fafafa]">
+                Recent WhatsApp Message Activity &amp; Delivery Receipts
+              </h2>
+            </div>
+            <button
+              onClick={reloadLogs}
+              disabled={refreshingLogs}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7A7A7A] hover:text-[#0066CC] dark:text-[#a1a1aa] dark:hover:text-[#5b8cff]"
+            >
+              <RefreshCw className={`w-3 h-3 ${refreshingLogs ? 'animate-spin' : ''}`} />
+              <span>Refresh Log</span>
+            </button>
+          </div>
+
+          {logs.length === 0 ? (
+            <div className="text-center py-8 text-xs text-[#7A7A7A] dark:text-[#71717a]">
+              No WhatsApp messages recorded yet. Send a test health alert above to verify delivery.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-[#7A7A7A] dark:text-[#71717a]">
+                    <th className="py-2.5 font-semibold">Type</th>
+                    <th className="py-2.5 font-semibold">Recipient</th>
+                    <th className="py-2.5 font-semibold">Preview</th>
+                    <th className="py-2.5 font-semibold">Status</th>
+                    <th className="py-2.5 font-semibold">Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
+                  {logs.map((log) => (
+                    <tr key={log.id} className="hover:bg-black/[0.01] dark:hover:bg-white/[0.01]">
+                      <td className="py-3 font-medium capitalize text-[#1D1D1F] dark:text-[#fafafa]">
+                        {log.message_type.replace('_', ' ')}
+                      </td>
+                      <td className="py-3 font-mono text-[#7A7A7A] dark:text-[#a1a1aa]">
+                        {log.recipient_phone}
+                      </td>
+                      <td className="py-3 max-w-xs truncate text-[#7A7A7A] dark:text-[#a1a1aa]" title={log.body_preview || ''}>
+                        {log.body_preview || 'Template message'}
+                      </td>
+                      <td className="py-3">
+                        {getStatusBadge(log.status)}
+                      </td>
+                      <td className="py-3 text-[#7A7A7A] dark:text-[#71717a]">
+                        {new Date(log.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Security, Privacy & Emergency Protocols */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="p-5 rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0f0f12] space-y-2">
             <div className="flex items-center gap-2 font-semibold text-[#1D1D1F] dark:text-[#fafafa]">

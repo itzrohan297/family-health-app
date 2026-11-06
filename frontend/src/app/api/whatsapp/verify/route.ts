@@ -1,3 +1,4 @@
+// frontend/src/app/api/whatsapp/verify/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -15,7 +16,10 @@ export async function POST(req: NextRequest) {
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${token}` } },
     })
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
 
     if (authError || !user) {
       return NextResponse.json({ detail: 'Invalid authentication session' }, { status: 401 })
@@ -61,6 +65,21 @@ export async function POST(req: NextRequest) {
         pending_whatsapp_expires_at: null,
       },
     })
+
+    // Upsert into whatsapp_preferences
+    try {
+      await supabase.from('whatsapp_preferences').upsert({
+        user_id: user.id,
+        phone_number: pendingPhone,
+        is_verified: true,
+        medication_reminders_enabled: true,
+        emergency_alerts_enabled: true,
+        consent_given_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+    } catch {
+      // Non-fatal if table not migrated yet
+    }
 
     return NextResponse.json({
       success: true,

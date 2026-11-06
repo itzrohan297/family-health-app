@@ -47,6 +47,7 @@ import { DrugInteractionCheckItem, fetchMemberInteractions } from '@/lib/service
 import { DrugSafetyInspector } from '@/components/DrugSafetyInspector'
 import { DashboardHeader } from '@/components/DashboardHeader'
 import { supabase } from '@/lib/supabase'
+import { triggerWhatsAppReminder } from '@/lib/services/whatsapp'
 
 export default function MedicinesPage() {
   const { t } = useTranslation()
@@ -90,6 +91,8 @@ export default function MedicinesPage() {
   const [selectedMedForReminder, setSelectedMedForReminder] = useState<MedicineItem | null>(null)
   const [reminderTimes, setReminderTimes] = useState<string[]>(['08:00'])
   const [newTimeInput, setNewTimeInput] = useState<string>('12:00')
+  const [sendingWhatsAppTest, setSendingWhatsAppTest] = useState<boolean>(false)
+  const [whatsAppTestStatus, setWhatsAppTestStatus] = useState<string | null>(null)
 
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false)
   const [addFormData, setAddFormData] = useState({
@@ -335,6 +338,29 @@ export default function MedicinesPage() {
 
   const handleRemoveReminderTime = (timeStr: string) => {
     setReminderTimes(reminderTimes.filter((t) => t !== timeStr))
+  }
+
+  const handleSendWhatsAppReminderTest = async () => {
+    if (!selectedMedForReminder) return
+    setSendingWhatsAppTest(true)
+    setWhatsAppTestStatus(null)
+    try {
+      const selectedMemberObj = members.find((m: FamilyMember) => m.id === selectedMemberId)
+      await triggerWhatsAppReminder({
+        medicine_name: selectedMedForReminder.medicine_name,
+        dosage: selectedMedForReminder.dosage || undefined,
+        instructions: selectedMedForReminder.instructions || undefined,
+        scheduled_time: reminderTimes[0] || '08:00',
+        member_name: selectedMemberObj?.name || 'Sanctuary Member',
+        medicine_id: selectedMedForReminder.id,
+      })
+      setWhatsAppTestStatus('Reminder dispatched to your linked WhatsApp!')
+      setTimeout(() => setWhatsAppTestStatus(null), 4000)
+    } catch (err: unknown) {
+      setWhatsAppTestStatus(err instanceof Error ? err.message : 'Could not dispatch WhatsApp reminder')
+    } finally {
+      setSendingWhatsAppTest(false)
+    }
   }
 
   // Add Manual Medicine
@@ -1485,19 +1511,37 @@ export default function MedicinesPage() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end space-x-2">
+            {whatsAppTestStatus && (
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
+                {whatsAppTestStatus}
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <button
-                onClick={() => setSelectedMedForReminder(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl"
+                type="button"
+                onClick={handleSendWhatsAppReminderTest}
+                disabled={sendingWhatsAppTest}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow-sm transition disabled:opacity-50"
               >
-                Cancel
+                <Bell className="w-3.5 h-3.5" />
+                <span>{sendingWhatsAppTest ? 'Dispatching...' : 'Send WhatsApp Test'}</span>
               </button>
-              <button
-                onClick={handleSaveReminders}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-sm"
-              >
-                Save Schedule
-              </button>
+
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setSelectedMedForReminder(null)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs rounded-xl"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveReminders}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-sm"
+                >
+                  Save Schedule
+                </button>
+              </div>
             </div>
           </div>
         </div>

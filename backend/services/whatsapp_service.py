@@ -26,10 +26,10 @@ class WhatsAppService:
     def __init__(self):
         self.enabled = os.getenv("WHATSAPP_ENABLED", "false").lower() in ("true", "1", "yes")
         self.verify_token = os.getenv("WHATSAPP_VERIFY_TOKEN", "family_health_verify_token_secret")
-        self.access_token = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
-        self.phone_number_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
-        self.api_version = os.getenv("WHATSAPP_API_VERSION", "v18.0")
-        self.app_secret = os.getenv("WHATSAPP_APP_SECRET", "")
+        self.access_token = os.getenv("WHATSAPP_ACCESS_TOKEN") or os.getenv("META_WA_ACCESS_TOKEN", "")
+        self.phone_number_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID") or os.getenv("META_WA_PHONE_NUMBER_ID", "")
+        self.api_version = os.getenv("WHATSAPP_API_VERSION", "v21.0")
+        self.app_secret = os.getenv("META_APP_SECRET") or os.getenv("WHATSAPP_APP_SECRET", "")
 
         # In-memory stores for testing, sessions, idempotency & rate-limiting
         self._processed_message_ids = set()
@@ -45,10 +45,10 @@ class WhatsAppService:
         """Reload environment settings."""
         self.enabled = os.getenv("WHATSAPP_ENABLED", "false").lower() in ("true", "1", "yes")
         self.verify_token = os.getenv("WHATSAPP_VERIFY_TOKEN", "family_health_verify_token_secret")
-        self.access_token = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
-        self.phone_number_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
-        self.api_version = os.getenv("WHATSAPP_API_VERSION", "v18.0")
-        self.app_secret = os.getenv("WHATSAPP_APP_SECRET", "")
+        self.access_token = os.getenv("WHATSAPP_ACCESS_TOKEN") or os.getenv("META_WA_ACCESS_TOKEN", "")
+        self.phone_number_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID") or os.getenv("META_WA_PHONE_NUMBER_ID", "")
+        self.api_version = os.getenv("WHATSAPP_API_VERSION", "v21.0")
+        self.app_secret = os.getenv("META_APP_SECRET") or os.getenv("WHATSAPP_APP_SECRET", "")
 
     def verify_webhook_challenge(self, mode: Optional[str], token: Optional[str], challenge: Optional[str]) -> str:
         """

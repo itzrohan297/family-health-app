@@ -1,11 +1,13 @@
+// frontend/src/app/api/whatsapp/send-test/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import {
+  getWhatsAppEnvConfig,
+  sendMetaWhatsAppMessage,
+} from '@/lib/services/whatsapp-server'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-
-const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || process.env.META_WA_ACCESS_TOKEN || ''
-const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || process.env.META_WA_PHONE_NUMBER_ID || ''
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,7 +20,10 @@ export async function POST(req: NextRequest) {
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${token}` } },
     })
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
 
     if (authError || !user) {
       return NextResponse.json({ detail: 'Invalid authentication session' }, { status: 401 })
@@ -34,58 +39,55 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID) {
+    const config = getWhatsAppEnvConfig()
+    if (!config.isConfigured) {
       return NextResponse.json(
-        { detail: 'Meta WhatsApp Cloud API credentials are not configured on the server.' },
+        {
+          detail: `Meta WhatsApp Cloud API credentials not configured on server. Missing: ${config.missingVars.join(', ')}`,
+          missing_env_vars: config.missingVars,
+        },
         { status: 503 }
       )
     }
 
     const body = await req.json().catch(() => ({}))
-    const customMessage = body.message ||
-      `🌿 *Family Health Sanctuary Test Alert*\n\nYour WhatsApp connection is active and operational!\n\nYou will receive timely reminders for medication doses, blood pressure logs, and critical lab results.`
+    const customMessage =
+      body.message ||
+      `🌿 *Family Health Sanctuary Test Alert*\n\n` +
+      `Your WhatsApp connection is active and operational!\n\n` +
+      `• *Recipient:* ${linkedPhone}\n` +
+      `• *Environment:* Production Meta Cloud API\n` +
+      `• *Security:* End-to-End TLS Encryption\n\n` +
+      `You will receive timely reminders for medication doses, blood pressure logs, and critical lab results.`
 
-    const metaMessageUrl = `https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`
-    const metaPayload = {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: String(linkedPhone).replace('+', ''),
-      type: 'text',
-      text: {
-        body: customMessage,
-      },
-    }
+    const idempotencyKey = `test-${user.id}-${Date.now()}`
 
-    const metaRes = await fetch(metaMessageUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(metaPayload),
+    const result = await sendMetaWhatsAppMessage({
+      userId: user.id,
+      recipientPhone: linkedPhone,
+      text: customMessage,
+      messageType: 'test',
+      idempotencyKey,
     })
 
-    if (!metaRes.ok) {
-      const errJson = await metaRes.json().catch(() => ({}))
-      console.error('[WhatsApp Test Message] Meta error:', errJson)
+    if (!result.success) {
       return NextResponse.json(
         {
-          detail: `Meta API delivery failed: ${errJson?.error?.message || `HTTP ${metaRes.status}`}`,
-          meta_error: errJson?.error || null,
+          detail: result.error || 'Failed to dispatch WhatsApp test message to Meta.',
+          status: 'failed',
+          recipient: result.recipient,
         },
         { status: 502 }
       )
     }
 
-    const metaResult = await metaRes.json()
-    const messageId = metaResult?.messages?.[0]?.id || null
-
     return NextResponse.json({
       success: true,
-      message_id: messageId,
+      message_id: result.message_id,
       recipient: linkedPhone,
       timestamp: new Date().toISOString(),
       status: 'dispatched_to_meta',
+      note: 'Message accepted by Meta Cloud API. Delivery receipt will be confirmed via incoming webhook.',
     })
   } catch (err: unknown) {
     console.error('Error in WhatsApp send-test API:', err)

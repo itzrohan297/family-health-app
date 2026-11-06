@@ -1,11 +1,13 @@
+// frontend/src/app/api/whatsapp/link/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import {
+  getWhatsAppEnvConfig,
+  sendMetaWhatsAppMessage,
+} from '@/lib/services/whatsapp-server'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-
-const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN || process.env.META_WA_ACCESS_TOKEN || ''
-const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || process.env.META_WA_PHONE_NUMBER_ID || ''
 
 // E.164 standard phone regex: + followed by 7 to 15 digits
 const E164_REGEX = /^\+[1-9]\d{6,14}$/
@@ -22,7 +24,10 @@ export async function POST(req: NextRequest) {
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: `Bearer ${token}` } },
     })
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
 
     if (authError || !user) {
       return NextResponse.json({ detail: 'Invalid authentication session' }, { status: 401 })
@@ -51,11 +56,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if Meta Cloud API is configured on server
-    if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID) {
+    const config = getWhatsAppEnvConfig()
+    if (!config.isConfigured) {
       return NextResponse.json(
         {
-          detail: 'Meta WhatsApp Cloud API is not configured on the server. Please add WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID to your environment variables to send real WhatsApp messages.',
+          detail: `Meta WhatsApp Cloud API is not configured on the server. Missing: ${config.missingVars.join(', ')}`,
           configured: false,
+          missing_env_vars: config.missingVars,
         },
         { status: 503 }
       )
@@ -66,41 +73,30 @@ export async function POST(req: NextRequest) {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
     // 2. Send real WhatsApp message via official Meta Graph API
-    const metaMessageUrl = `https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`
-    const metaPayload = {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: phoneNumber.replace('+', ''), // Meta requires country code without leading +
-      type: 'text',
-      text: {
-        body: `🔐 Family Health Sanctuary Verification\n\nYour 6-digit account linking code is: *${verificationCode}*\n\nThis code will expire in 10 minutes. Do not share this code with anyone.`,
-      },
-    }
+    const textMessage =
+      `🔐 *Family Health Sanctuary Verification*\n\n` +
+      `Your 6-digit account linking code is: *${verificationCode}*\n\n` +
+      `This code will expire in 10 minutes. Do not share this code with anyone.`
 
-    const metaRes = await fetch(metaMessageUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(metaPayload),
+    const idempotencyKey = `link-${user.id}-${Date.now()}`
+
+    const sendResult = await sendMetaWhatsAppMessage({
+      userId: user.id,
+      recipientPhone: phoneNumber,
+      text: textMessage,
+      messageType: 'verification',
+      idempotencyKey,
     })
 
-    if (!metaRes.ok) {
-      const errJson = await metaRes.json().catch(() => ({}))
-      const metaErrorMsg = errJson?.error?.message || `Meta API HTTP ${metaRes.status}`
-      console.error('[WhatsApp Link API] Meta dispatch error:', errJson)
+    if (!sendResult.success) {
       return NextResponse.json(
         {
-          detail: `Meta WhatsApp API error: ${metaErrorMsg}. Note that for Meta test numbers, the recipient must be added to your Meta Developer Allowed Phone Numbers list.`,
-          meta_error: errJson?.error || null,
+          detail: `Meta WhatsApp API error: ${sendResult.error}. (Note: When using Meta test numbers, the recipient must be added to your Meta Developer Allowed Phone Numbers list).`,
+          meta_error: sendResult.error,
         },
         { status: 502 }
       )
     }
-
-    const metaResult = await metaRes.json()
-    const metaMessageId = metaResult?.messages?.[0]?.id || null
 
     // 3. Store pending verification in user metadata
     await supabase.auth.updateUser({
@@ -115,7 +111,7 @@ export async function POST(req: NextRequest) {
       success: true,
       phone_number: phoneNumber,
       expires_at: expiresAt,
-      message_id: metaMessageId,
+      message_id: sendResult.message_id,
       instructions: 'A 6-digit verification code has been dispatched to your WhatsApp number.',
     })
   } catch (err: unknown) {
